@@ -1,0 +1,108 @@
+/* M2-09 · Tutorías asignadas. Figma 1440 × 1024: "Tutorías asignadas" (1:15596), "Nueva tutoría" (1:16652), "Gestionar tutoría" (1:16712).
+   Prefijo m2t-. El layout del M1 resetea los button: por eso los botones propios llevan selector doble. */
+.m2t { position: relative; padding: 24px 0 48px; color: #0f172a; font-family: "Inter Variable", Inter, sans-serif; }
+.m2t h1, .m2t h2, .m2t h3, .m2t p { margin: 0; }
+.m2t-ruta { color: #64748b; font-size: 12px; line-height: 15px; }
+
+.m2t-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-top: 12px; }
+.m2t-cabecera h1 { font-size: 28px; font-weight: 700; line-height: 34px; }
+.m2t-cabecera p { margin-top: 8px; color: #475569; font-size: 14px; line-height: 21px; }
+.m2t-periodo { flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 16px; border-radius: 16px; background: #eff6ff;
+  color: #102d8a; font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+/* Filtros */
+.m2t-filtros { display: flex; align-items: flex-end; gap: 16px; margin-top: 24px; padding: 16px 20px; border-radius: 16px; background: white;
+  box-shadow: inset 0 0 0 1px #e2e8f0; }
+.m2t-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.m2t-campo label { color: #64748b; font-size: 11px; line-height: 13px; }
+.m2t-campo input, .m2t-campo select { box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px; border: 1px solid #e2e8f0; border-radius: 8px;
+  background: white; color: #0f172a; font: inherit; font-size: 13px; outline: none; }
+.m2t-campo input::placeholder { color: #94a3b8; }
+.m2t-campo input:focus, .m2t-campo select:focus { border-color: #0ea5a8; box-shadow: 0 0 0 3px rgba(14, 165, 168, .18); }
+.m2t-campo select { appearance: none; padding-right: 30px; cursor: pointer;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2364748b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center; }
+.m2t-campo select.m2t-vacio { color: #475569; }
+.m2t-campo select:disabled, .m2t-campo input.m2t-fijo { background-color: #f8fafc; color: #64748b; cursor: not-allowed; }
+.m2t-campo-buscar { flex: 1 1 320px; }
+.m2t-campo-filtro { flex: 0 0 160px; }
+.m2t .m2t-nueva { flex: none; min-width: 0; width: 150px; margin-left: auto; }
+
+/* Lista */
+.m2t-titulo-lista { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 28px; }
+.m2t-titulo-lista h2 { font-size: 17px; font-weight: 700; line-height: 21px; }
+.m2t-titulo-lista p { margin-top: 4px; color: #64748b; font-size: 12px; line-height: 15px; }
+.m2t-titulo-lista > span { color: #475569; font-size: 12px; white-space: nowrap; }
+
+.m2t-tarjeta { border-radius: 16px; background: white; box-shadow: inset 0 0 0 1px #e2e8f0, 0 2px 0 rgba(15, 47, 95, .035); }
+.m2t-tabla-tarjeta { margin-top: 12px; padding: 8px; overflow-x: auto; }
+.m2t-tabla { width: 100%; min-width: 720px; border-collapse: collapse; }
+.m2t-tabla th { height: 38px; padding: 0 12px; background: #f8fafc; color: #64748b; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-align: left; text-transform: uppercase; }
+.m2t-tabla th:first-child { border-radius: 8px 0 0 8px; }
+.m2t-tabla th:last-child { border-radius: 0 8px 8px 0; }
+.m2t-tabla td { height: 73px; padding: 0 12px; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-size: 13px; font-weight: 600; }
+.m2t-tabla tbody tr:last-child td { border-bottom: 0; }
+.m2t-docente { display: flex; align-items: center; gap: 12px; }
+.m2t-docente i { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #eff6ff; color: #102d8a;
+  font-size: 12px; font-style: normal; font-weight: 700; }
+.m2t-docente small { display: block; max-width: 220px; margin-top: 2px; overflow: hidden; color: #64748b; font-size: 11px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.m2t-estado { display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 11px; font-size: 11px; font-weight: 700; }
+.m2t-estado-activo { background: #dcfce7; color: #166534; }
+.m2t-estado-inactivo { background: #f1f5f9; color: #64748b; }
+.m2t .m2t-gestionar { box-sizing: border-box; height: 34px; padding: 0 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; color: #123b7a;
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.m2t .m2t-gestionar:hover { background: #f8fafc; }
+.m2t .m2t-gestionar:focus-visible, .m2t .m2t-enlace:focus-visible { outline: 2px solid #0ea5a8; outline-offset: 2px; }
+
+.m2t-esqueleto td { height: 73px; }
+.m2t-esqueleto span { display: block; height: 14px; border-radius: 7px; background: linear-gradient(90deg, #f1f5f9, #e2e8f0, #f1f5f9); background-size: 200% 100%; animation: m2t-brillo 1.2s linear infinite; }
+@keyframes m2t-brillo { to { background-position: -200% 0; } }
+
+.m2t-vacio-estado { display: grid; gap: 6px; justify-items: center; padding: 40px 16px 48px; text-align: center; }
+.m2t-vacio-estado strong { font-size: 15px; }
+.m2t-vacio-estado p { color: #64748b; font-size: 13px; }
+.m2t .m2t-enlace { margin-top: 4px; padding: 0; border: 0; background: none; color: #0b54e8; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+.m2t-control { margin-top: 24px; padding: 16px 24px; border-radius: 16px; background: white; box-shadow: inset 0 0 0 1px #cbd5e1; }
+.m2t-control h3 { font-size: 13px; font-weight: 700; line-height: 17px; }
+.m2t-control p { margin-top: 4px; color: #64748b; font-size: 12px; line-height: 15px; }
+
+.m2t-aviso { position: fixed; right: 32px; bottom: 32px; z-index: 60; max-width: min(420px, calc(100vw - 48px)); padding: 14px 18px; border-radius: 12px;
+  background: #0f172a; color: white; font-size: 13px; font-weight: 600; box-shadow: 0 12px 30px rgba(15, 23, 42, .3); }
+
+/* Modales: 560 px, radio 20 (la superposición y el radio vienen de base/componentes) */
+.m2t-modal { box-sizing: border-box; width: 560px; padding: 32px 40px 32px; font-family: "Inter Variable", Inter, sans-serif; }
+.m2t-modal-titulo { margin: 0; font-size: 22px; font-weight: 700; line-height: 27px; }
+.m2t-modal-sub { margin: 8px 0 0; color: #64748b; font-size: 13px; line-height: 16px; }
+.m2t-formulario { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; margin-top: 28px; }
+.m2t-completo { grid-column: 1 / -1; }
+.m2t-nota { margin: 20px 0 0; color: #334155; font-size: 12px; line-height: 15px; }
+.m2t-nota-error { padding: 10px 12px; border-radius: 8px; background: #fef2f2; color: #b91c1c; font-weight: 600; }
+.m2t-acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 56px; }
+.m2t-modal .m2t-cancelar { min-width: 0; width: 112px; }
+.m2t-modal .m2t-guardar { min-width: 0; width: 154px; }
+.m2t-modal .m2-boton:disabled { border-color: #e2e8f0 !important; background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+.m2t .m2-boton:disabled { border-color: #e2e8f0 !important; background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+
+/* Tablet y móvil */
+@media (max-width: 900px) {
+  .m2t-filtros { flex-wrap: wrap; }
+  .m2t-campo-buscar { flex-basis: 100%; }
+  .m2t-campo-filtro { flex: 1 1 140px; }
+  .m2t .m2t-nueva { width: 100%; margin-left: 0; }
+}
+@media (max-width: 760px) {
+  .m2t-cabecera, .m2t-titulo-lista { flex-direction: column; align-items: flex-start; }
+  .m2t-cabecera h1 { font-size: 24px; }
+  .m2t-tabla-tarjeta { padding: 4px 12px; overflow: visible; }
+  .m2t-tabla { min-width: 0; }
+  .m2t-tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .m2t-tabla, .m2t-tabla tbody, .m2t-tabla tr, .m2t-tabla td { display: block; }
+  .m2t-tabla tbody tr { padding: 12px 0; border-bottom: 1px solid #e2e8f0; }
+  .m2t-tabla tbody tr:last-child { border-bottom: 0; }
+  .m2t-tabla td { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: auto; min-height: 30px; padding: 4px 0; border-bottom: 0; }
+  .m2t-tabla td::before { content: attr(data-label); color: #64748b; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+  .m2t-aviso { right: 16px; bottom: 16px; left: 16px; max-width: none; }
+  .m2t-modal { width: 100%; padding: 24px 20px; }
+  .m2t-formulario { grid-template-columns: minmax(0, 1fr); }
+  .m2t-acciones { margin-top: 32px; }
+}
