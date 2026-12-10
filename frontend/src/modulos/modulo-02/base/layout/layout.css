@@ -1,0 +1,86 @@
+/* Figma: M2 · Disposición adaptable · Menú y contenido (3897:908). Menú 256 px (compacto 72 px) + área de trabajo. */
+.m2-layout { display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: 100dvh; background: #f8fafc;
+  font-family: "Inter Variable", Inter, sans-serif; color: #0f172a; }
+.m2-layout.m2-layout-compacto { grid-template-columns: 72px minmax(0, 1fr); }
+.m2-layout button { padding: 0; border: 0; border-radius: 0; font-size: inherit; }
+.m2-saltar { position: fixed; left: 8px; top: 8px; z-index: 60; padding: 8px 12px; border-radius: 8px; background: white; transform: translateY(-160%); }
+.m2-saltar:focus { transform: none; }
+
+/* ── Menú lateral (C2N · Navegación local) ── */
+.m2-menu { position: sticky; top: 0; height: 100dvh; min-height: 640px; overflow: hidden; background: #132e87; color: white; }
+.m2-menu-logo { position: absolute; left: 16px; top: 24px; width: 40px; height: 40px; object-fit: contain; }
+.m2-menu-identidad { position: absolute; left: 64px; top: 27px; display: flex; flex-direction: column; gap: 3px; white-space: nowrap; }
+.m2-menu-identidad strong { font-size: 13px; font-weight: 700; line-height: 16px; }
+.m2-menu-identidad span { font-size: 11px; line-height: 13px; }
+.m2-menu-alternar { position: absolute !important; left: 208px; top: 84px; width: 32px; height: 32px; border-radius: 8px !important; overflow: hidden; }
+.m2-menu-alternar img { display: block; }
+.m2-menu-alternar:hover { filter: brightness(1.15); }
+
+.m2-menu-lista { position: absolute; left: 16px; top: 131px; bottom: 157px; width: 224px; display: flex; flex-direction: column; gap: 3px;
+  overflow-y: auto; scrollbar-width: none; }
+.m2-menu-lista::-webkit-scrollbar { display: none; }
+.m2-menu-item { position: relative; flex: none; display: flex; align-items: center; gap: 12px; width: 224px; height: 44px; padding-left: 10px !important;
+  border-radius: 8px !important; background: #102d8a !important; color: #e2e8f0 !important; font-size: 13px !important; font-weight: 700; line-height: 17px; text-align: left; }
+.m2-menu-item:hover { background: #163a9e !important; }
+.m2-menu-item[aria-current="page"] { border-radius: 10px !important; background: #17566f !important; color: white !important; }
+.m2-menu-item[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 2px; width: 3px; height: 40px; border-radius: 2px; background: #0ea5a8; }
+.m2-menu-icono { flex: none; display: grid; place-items: center; width: 18px; height: 18px; }
+.m2-menu-icono img { display: block; max-width: none; }
+
+.m2-menu-acordeon { flex: none; display: flex; flex-direction: column; width: 224px; }
+.m2-menu-encabezado { cursor: pointer; }
+.m2-menu-doble { height: 56px; }
+.m2-menu-chevron { position: absolute; right: 8px; top: 50%; margin-top: -2.75px; transition: transform .15s ease; }
+.m2-menu-chevron-cerrado { transform: rotate(-90deg); }
+.m2-menu-hijos { display: flex; flex-direction: column; gap: 1px; padding-left: 32px; }
+.m2-menu-hijos[hidden] { display: none; }
+.m2-menu-hijos a { display: flex; align-items: center; width: 184px; height: 28px; padding-left: 8px; border-radius: 6px; background: #102d8a;
+  color: #bbcbe0; font-size: 12px; line-height: 15px; white-space: nowrap; }
+.m2-menu-hijos a:hover { background: #163a9e; color: white; }
+.m2-menu-hijos a[aria-current="page"] { background: #17566f; color: white; }
+
+.m2-menu-cuenta { position: absolute; left: 21px; right: 16px; bottom: 28px; display: flex; flex-direction: column; gap: 8px; height: 121px;
+  padding-top: 9px; border-top: 1px solid #344d96; }
+.m2-menu-cuenta button { display: flex; align-items: center; gap: 12px; height: 44px; padding-left: 11px !important; border-radius: 8px !important;
+  color: white !important; font-size: 14px !important; line-height: 17px; text-align: left; }
+.m2-menu-cuenta button:hover { background: #102d8a !important; }
+.m2-menu-cuenta img { flex: none; }
+
+/* Menú compacto uniforme (3897:924) */
+.m2-menu-compacto .m2-menu-identidad { display: none; }
+.m2-menu-compacto .m2-menu-alternar { left: 20px; }
+.m2-menu-compacto .m2-menu-alternar img { transform: scaleX(-1); }
+.m2-menu-rail { position: absolute; left: 16px; top: 130px; display: flex; flex-direction: column; gap: 8px; }
+.m2-menu-rail a { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; }
+.m2-menu-rail a:hover { background: #102d8a; }
+.m2-menu-rail a[aria-current="page"] { background: #17566f; }
+.m2-menu-compacto .m2-menu-cuenta { left: 16px; right: 16px; bottom: 38px; height: auto; gap: 12px; padding-top: 0; border-top: 0; }
+.m2-menu-compacto .m2-menu-cuenta button { justify-content: center; width: 40px; height: 40px; padding-left: 0 !important; border-radius: 10px !important; }
+.m2-menu-compacto .m2-menu-cuenta span { display: none; }
+
+/* ── Área de trabajo ── */
+.m2-area { min-width: 0; display: flex; flex-direction: column; }
+.m2-barra { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; flex: none; height: 72px; padding: 0 48px 0 32px;
+  border-bottom: 1px solid #e2e8f0; background: white; }
+.m2-barra-ruta { flex: 1; padding-top: 5px; color: #64748b; font-size: 12px; line-height: 15px; }
+.m2-barra-campana { margin-right: 28px; }
+.m2-barra-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #eff6ff; color: #102d8a;
+  font-size: 12px; font-weight: 700; }
+.m2-barra-avatar-chico { width: 36px; height: 36px; margin-right: -16px; background: #ddeaf7; font-size: 11px; line-height: 13px; }
+.m2-barra-texto { flex: 1; margin: 0; color: #64748b; font-size: 14px; line-height: 21px; }
+.m2-contenido { flex: 1; min-width: 0; padding: 0 32px; outline: none; }
+
+/* ── Móvil (≤ 760 px): el menú se abre como panel sobre el contenido ── */
+.m2-layout.m2-layout-movil { grid-template-columns: minmax(0, 1fr); }
+.m2-menu-fondo { position: fixed; inset: 0; z-index: 40; background: rgba(15, 23, 42, .55); }
+.m2-menu.m2-menu-movil { position: fixed; left: 0; top: 0; bottom: 0; z-index: 41; width: 256px; max-width: 86vw; min-height: 0;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, .28); }
+.m2-menu-movil .m2-menu-alternar img { transform: none; }
+.m2-barra-menu { display: flex; flex: none; flex-direction: column; justify-content: center; gap: 4px; width: 40px; height: 40px;
+  margin-right: 12px; padding: 0 10px !important; border-radius: 10px !important; background: #f1f5f9 !important; cursor: pointer; }
+.m2-barra-menu span { display: block; height: 2px; border-radius: 1px; background: #102d8a; }
+.m2-layout-movil .m2-barra { padding: 0 16px; }
+.m2-layout-movil .m2-barra-ruta, .m2-layout-movil .m2-barra-texto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m2-layout-movil .m2-barra-campana { margin-right: 14px; }
+.m2-layout-movil .m2-barra-avatar-chico { margin-right: 0; }
+.m2-layout-movil .m2-contenido { padding: 0 16px; }

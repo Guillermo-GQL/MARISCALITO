@@ -1,0 +1,22 @@
+/* Componentes compartidos del Módulo 2. */
+.m2-superposicion { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; overflow: auto;
+  background: rgba(15, 23, 42, .55); backdrop-filter: blur(2px); font-family: "Inter Variable", Inter, sans-serif; }
+.m2-modal { position: relative; max-width: 100%; border-radius: 20px; background: white; box-shadow: 0 20px 45px rgba(15, 23, 42, .28); outline: none; }
+.m2-superposicion button { padding: 0; border: 0; border-radius: 0; font-size: inherit; }
+.m2-modal-x { position: absolute; top: 17px; right: 33px; width: 32px; height: 34px; color: #64748b !important; font-size: 24px !important; line-height: 34px; text-align: left; }
+.m2-modal-x:hover { color: #0f172a !important; }
+
+.m2-boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 160px; height: 40px; padding: 0 18px !important;
+  border-radius: 8px !important; font-size: 13px !important; font-weight: 700; font-family: inherit; cursor: pointer; }
+.m2-boton-principal { border: 1px solid #0ea5a8 !important; background: #0ea5a8; color: white; }
+.m2-boton-principal:hover { background: #0c9194; }
+.m2-boton-secundario { border: 1px solid #cbd5e1 !important; background: white; color: #123b7a; }
+.m2-boton-secundario:hover { background: #f8fafc; }
+
+.m2-en-construccion { display: grid; gap: 12px; justify-items: start; max-width: 560px; margin-top: 24px; padding: 32px;
+  border: 1px dashed #cbd5e1; border-radius: 16px; background: white; }
+.m2-en-construccion h1 { margin: 0; color: #0f172a; font-size: 28px; font-weight: 700; }
+.m2-en-construccion p { margin: 0; color: #64748b; font-size: 14px; }
+.m2-en-construccion a { color: #0b54e8; font-size: 13px; font-weight: 700; }
+.m2-estado-acceso { border-style: solid; }
+.m2-estado-enlaces { display: flex; flex-wrap: wrap; gap: 20px; }
