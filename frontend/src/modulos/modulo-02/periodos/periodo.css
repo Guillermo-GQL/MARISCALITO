@@ -1,0 +1,145 @@
+/* M2-02 · Periodo lectivo (1:9632), registrado (81:788), Registrar año (32:935) y ventanas (1:10324, 1:10298). */
+.m2p-periodo { display: flex; flex-direction: column; gap: 18px; padding: 26px 0 20px; color: #1e293b; }
+.m2p-periodo button { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.m2p-periodo h1, .m2p-periodo h2, .m2p-periodo p { margin: 0; }
+
+.m2p-periodo-encabezado { display: flex; flex-direction: column; justify-content: center; gap: 6px; height: 80px; }
+.m2p-periodo-encabezado h1 { font-size: 30px; font-weight: 600; line-height: 36px; }
+.m2p-periodo-encabezado p { color: #64748b; font-size: 14px; line-height: 17px; }
+
+.m2p-periodo-anios, .m2p-periodo-ficha { border: 1px solid #e2e8f0; background: white;
+  box-shadow: 0 4px 16px rgba(15, 23, 41, .05), 0 1px 3px rgba(15, 23, 41, .03); }
+.m2p-periodo-anios { display: flex; align-items: center; gap: 12px; box-sizing: border-box; height: 74px; padding: 0 20px; border-radius: 14px; }
+.m2p-periodo-anios h2 { font-size: 14px; font-weight: 600; line-height: 17px; }
+.m2p-periodo-lista-anios { display: flex; gap: 12px; }
+.m2p-periodo-lista-anios button { width: 88px; height: 42px; border: 1px solid #e2e8f0 !important; border-radius: 8px !important; background: white !important;
+  color: #102d8a !important; font-size: 14px !important; font-weight: 600 !important; }
+.m2p-periodo-lista-anios button:hover { background: #f1f6fc !important; }
+.m2p-periodo-lista-anios button[aria-pressed="true"] { background: #ddeaf7 !important; }
+.m2p-periodo .m2p-periodo-registrar { display: flex; align-items: center; justify-content: center; gap: 8px; width: 166px; height: 42px; margin-left: auto;
+  border-radius: 9px; background: #102d8a; color: white; font-size: 14px; font-weight: 600; box-shadow: 0 3px 6px rgba(16, 45, 138, .13); }
+.m2p-periodo .m2p-periodo-registrar:hover, .m2p-periodo .m2p-periodo-boton:hover { background: #0c2470; }
+
+.m2p-periodo-ficha { display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; }
+.m2p-periodo-resumen { display: flex; align-items: center; gap: 12px; height: 66px; padding: 0 24px; }
+.m2p-periodo-icono { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: #ddeaf7; }
+.m2p-periodo-resumen h2 { font-size: 20px; font-weight: 600; line-height: 24px; }
+.m2p-periodo-estado { padding: 7px 12px; border-radius: 16px; background: #ddeaf7; color: #102d8a; font-size: 14px; font-weight: 600; line-height: 17px; }
+.m2p-periodo-estado-vigente { background: #dcfce7; color: #15803d; }
+.m2p-periodo-estado-cerrado { background: #f1f5f9; color: #475569; }
+.m2p-periodo .m2p-periodo-boton { flex: none; width: 174px; height: 42px; margin-left: auto; border-radius: 9px; background: #102d8a; color: white;
+  font-size: 14px; font-weight: 600; box-shadow: 0 3px 6px rgba(16, 45, 138, .13); }
+.m2p-periodo .m2p-periodo-principal { width: 188px; margin-left: 0; }
+
+.m2p-periodo-pestanas { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 24px; background: #f8fafc; }
+.m2p-periodo-pestanas button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 180px; height: 42px; border: 1px solid #e2e8f0 !important;
+  border-radius: 9px !important; background: white !important; color: #102d8a !important; font-size: 14px !important; font-weight: 600 !important; }
+.m2p-periodo-pestanas button:nth-child(3) { width: 218px; }
+.m2p-periodo-pestanas button:hover { background: #f1f6fc !important; }
+.m2p-periodo-pestanas button[aria-selected="true"] { background: #ddeaf7 !important; }
+
+.m2p-periodo-contenido { display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; height: 420px; padding: 22px 24px 16px; }
+.m2p-periodo-fila { display: flex; gap: 20px; }
+.m2p-periodo-campo { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 74px; }
+.m2p-periodo-etiqueta { font-size: 14px; font-weight: 600; line-height: 17px; }
+.m2p-periodo-valor { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; height: 44px; padding: 0 12px;
+  border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; font-size: 14px; line-height: 17px; text-align: left; }
+.m2p-periodo-valor > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m2p-periodo .m2p-periodo-valor-activo { padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; font-size: 14px; }
+.m2p-periodo .m2p-periodo-valor-activo:hover { border-color: #94a3b8; background: #fbfdff; }
+.m2p-periodo-nota { display: flex; align-items: center; gap: 12px; box-sizing: border-box; height: 62px; padding: 16px; border-radius: 8px;
+  background: #f8fafc; color: #64748b; font-size: 14px; line-height: 17px; }
+.m2p-periodo-texto { color: #64748b; font-size: 14px; line-height: 17px; }
+
+.m2p-periodo-etapas { width: 100%; border: 1px solid #e2e8f0; border-collapse: separate; border-spacing: 0; border-radius: 8px; overflow: hidden;
+  table-layout: fixed; font-size: 14px; line-height: 17px; }
+.m2p-periodo-etapas thead th { height: 42px; padding: 0 0 0 16px; background: #ddeaf7; color: #102d8a; font-weight: 600; text-align: left; }
+.m2p-periodo-etapas thead th:first-child { width: 352px; }
+.m2p-periodo-etapas tbody th, .m2p-periodo-etapas td { height: 48px; padding: 0 0 0 16px; border-top: .5px solid #e2e8f0; text-align: left; }
+.m2p-periodo-etapas tbody th { font-weight: 600; }
+.m2p-periodo-etapas tbody tr:nth-child(even) > * { background: #f8fafc; }
+.m2p-periodo-etapas td span, .m2p-periodo-etapas td button { display: inline-flex; align-items: center; gap: 12px; height: 32px; font-size: 14px; }
+.m2p-periodo .m2p-periodo-etapas td button { padding: 0 8px; margin-left: -8px; border-radius: 6px; }
+.m2p-periodo .m2p-periodo-etapas td button:hover { background: #ddeaf7; }
+
+.m2p-periodo-validacion { display: flex; align-items: center; height: 38px; padding: 0 24px; background: #fffbeb; font-size: 14px; line-height: 17px; }
+.m2p-periodo-acciones { display: flex; align-items: center; gap: 12px; height: 66px; padding: 0 24px; background: #f8fafc; }
+.m2p-periodo-acciones p { flex: 1; color: #64748b; font-size: 14px; line-height: 17px; }
+.m2p-periodo .m2p-periodo-cancelar { width: 164px; height: 42px; border: 1px solid #e2e8f0; border-radius: 8px; background: white; color: #102d8a;
+  font-size: 14px; font-weight: 600; }
+.m2p-periodo .m2p-periodo-cancelar:hover { background: #f1f6fc; }
+
+.m2p-pie { display: flex; justify-content: space-between; gap: 16px; color: #64748b; font-size: 12px; line-height: 15px; }
+
+/* Ventanas de Periodo lectivo */
+.m2p-calendario-mes { display: flex; align-items: center; gap: 12px; height: 40px; }
+.m2p-calendario-mes strong { flex: 1; color: #1e293b; font-size: 19px; font-weight: 600; line-height: 23px; }
+.m2p-superposicion .m2p-calendario-mes button { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: #f8fafc; }
+.m2p-superposicion .m2p-calendario-mes button:hover { background: #ddeaf7; }
+.m2p-calendario-semana, .m2p-calendario-dias { display: grid; grid-template-columns: repeat(7, 56px); column-gap: 8px; justify-content: center; }
+.m2p-calendario-semana span { color: #64748b; font-size: 13px; font-weight: 600; line-height: 20px; text-align: center; }
+.m2p-calendario-dias { row-gap: 6px; }
+.m2p-superposicion .m2p-calendario-dias button { height: 38px; border-radius: 9px; background: #f8fafc; color: #102d8a; font-size: 14px; font-weight: 600; }
+.m2p-superposicion .m2p-calendario-dias button:hover { background: #ddeaf7; }
+.m2p-superposicion .m2p-calendario-dias button[aria-pressed="true"] { background: #102d8a; color: white; }
+.m2p-calendario-elegida { display: flex; align-items: center; height: 44px; padding: 0 14px; border-radius: 8px; background: #ddeaf7; color: #102d8a;
+  font-size: 14px; font-weight: 600; line-height: 17px; }
+.m2p-opciones-lista { display: flex; flex-direction: column; gap: 16px; margin-bottom: 30px; }
+.m2p-superposicion .m2p-opciones-lista button { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; box-sizing: border-box;
+  height: 54px; padding: 8px 16px 0 17px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; color: #1e293b; font-size: 14px;
+  font-weight: 600; line-height: 17px; text-align: left; box-shadow: 0 1px 3px rgba(15, 23, 41, .03); }
+.m2p-superposicion .m2p-opciones-lista button svg { align-self: center; margin-top: -8px; }
+.m2p-superposicion .m2p-opciones-lista button:hover { border-color: #bfd3ea; background: #ddeaf7; }
+.m2p-confirmacion .m2p-ventana-sub { min-height: 84px; margin-bottom: 32px !important; font-size: 15px; line-height: 18px; }
+
+@media (max-width: 1180px) {
+  .m2p-periodo-anios { flex-wrap: wrap; height: auto; padding: 16px 20px; }
+  .m2p-periodo-registrar { margin-left: 0 !important; }
+  .m2p-periodo-contenido { height: auto; min-height: 420px; }
+  .m2p-periodo-fila { flex-wrap: wrap; }
+  .m2p-periodo-campo { flex: 1 1 260px !important; width: auto !important; }
+}
+
+.m2p-calendario { padding-bottom: 37px; }
+
+/* Año registrado (81:788) */
+.m2p-registrado { display: flex; flex-direction: column; box-sizing: border-box; min-height: 602px; padding: 18px 24px 34px; border: 1px solid #e2e8f0;
+  border-radius: 16px; background: white; }
+.m2p-registrado-titulo { display: flex; align-items: center; gap: 14px; height: 46px; padding-left: 8px; }
+.m2p-registrado-titulo h2 { color: #0f172a; font-size: 21px; font-weight: 700; line-height: 25px; }
+.m2p-registrado-titulo span { display: grid; place-items: center; width: 110px; height: 28px; border-radius: 14px; background: #dbeafe; color: #1e3a8a;
+  font-size: 12px; line-height: 15px; }
+.m2p-registrado-pestana { display: grid; place-items: center; width: 180px; height: 42px; margin-top: 23px; border-radius: 8px; background: #dbeafe;
+  color: #1e3a8a; font-size: 14px; line-height: 17px; }
+.m2p-registrado-campos { display: grid; grid-template-columns: 256px 240px 1fr; column-gap: 24px; row-gap: 22px; margin: 28px 0 0; }
+.m2p-registrado-campos > div { display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+.m2p-registrado-nombre { grid-column: 2 / -1; }
+.m2p-registrado-campos > div:nth-child(3) { grid-column: 1 / 3; }
+.m2p-registrado-completo { grid-column: 1 / -1; }
+.m2p-registrado-campos dt { color: #475569; font-size: 12px; font-weight: 700; line-height: 15px; }
+.m2p-registrado-campos dd { display: flex; align-items: center; box-sizing: border-box; height: 44px; margin: 0; padding: 0 16px; border: 1px solid #e2e8f0;
+  border-radius: 8px; background: #f8fafc; color: #334155; font-size: 14px; line-height: 17px; }
+.m2p-registrado-aviso { display: flex; flex-direction: column; gap: 7px; box-sizing: border-box; min-height: 64px; margin-top: 34px; padding: 11px 22px;
+  border: 1px solid #dcfce7; border-radius: 10px; background: #f0fdf4; }
+.m2p-registrado-aviso strong { color: #15803d; font-size: 14px; font-weight: 700; line-height: 17px; }
+.m2p-registrado-aviso small { color: #475569; font-size: 12px; line-height: 15px; }
+.m2p-periodo .m2p-registrado-volver { width: 236px; height: 42px; margin-top: 32px; border: 1px solid #cbd5e1; border-radius: 8px; background: white;
+  color: #1e3a8a; font-size: 14px; font-weight: 700; }
+.m2p-periodo .m2p-registrado-volver:hover { background: #f8fafc; }
+@media (max-width: 1180px) {
+  .m2p-registrado-campos { grid-template-columns: 1fr; }
+  .m2p-registrado-campos > div { grid-column: 1 / -1 !important; }
+}
+@media (max-width: 760px) {
+  .m2p-periodo-lista-anios { flex-wrap: wrap; }
+  .m2p-periodo-lista-anios button { width: 72px; }
+  .m2p-periodo-resumen { flex-wrap: wrap; height: auto; padding: 14px 16px; }
+  .m2p-periodo-pestanas { overflow-x: auto; padding: 0 16px; }
+  .m2p-periodo-pestanas button { flex: none; }
+  .m2p-periodo-contenido { padding: 16px; }
+  .m2p-periodo-etapas thead th:first-child { width: 40%; }
+  .m2p-periodo-nota { height: auto; }
+  .m2p-periodo-acciones { flex-wrap: wrap; height: auto; padding: 14px 16px; }
+  .m2p-periodo-acciones p { flex-basis: 100%; }
+  .m2p-registrado { padding: 16px; }
+}

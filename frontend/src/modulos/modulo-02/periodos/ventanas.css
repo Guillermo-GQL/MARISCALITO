@@ -1,0 +1,61 @@
+/* M2-02 · Ventanas de Periodo lectivo (superposición y modales de 520 px). Medidas en px tomadas de Figma. */
+.m2p-superposicion { position: fixed; inset: 0; z-index: 50; overflow: auto; background: rgba(15, 23, 42, .55); backdrop-filter: blur(2px);
+  font-family: "Inter Variable", Inter, sans-serif; }
+.m2p-superposicion button { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.m2p-superposicion h2, .m2p-superposicion p { margin: 0; }
+
+/* Ventanas de 520 px (Calendario, Opciones y Confirmación) */
+.m2p-ventana { position: absolute; top: 50%; left: max(16px, calc(50% + 128px - 260px)); display: flex; flex-direction: column; gap: 16px;
+  box-sizing: border-box; width: 520px; padding: 24px 28px; border: 1px solid #e2e8f0; border-radius: 18px; background: white;
+  box-shadow: 0 16px 36px rgba(15, 23, 41, .16), 0 3px 8px rgba(15, 23, 41, .06); outline: none; transform: translateY(-50%); }
+.m2p-ventana-cabecera { display: flex; align-items: center; gap: 12px; height: 34px; }
+.m2p-ventana-identidad { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: #ddeaf7; }
+.m2p-ventana h2 { flex: 1; color: #1e293b; font-size: 22px; font-weight: 700; line-height: 27px; }
+.m2p-superposicion .m2p-ventana-x { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: #f8fafc; }
+.m2p-superposicion .m2p-ventana-x:hover { background: #eef2f7; }
+.m2p-ventana-sub { color: #64748b; font-size: 14px; line-height: 17px; }
+.m2p-ventana-acciones { display: flex; justify-content: flex-end; gap: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
+.m2p-superposicion .m2p-boton { display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 16px; border-radius: 8px;
+  font-size: 14px; font-weight: 600; line-height: 17px; }
+.m2p-superposicion .m2p-boton-secundario { border: 1px solid #e2e8f0; background: white; color: #102d8a; }
+.m2p-superposicion .m2p-boton-secundario:hover { background: #f8fafc; }
+.m2p-superposicion .m2p-boton-principal { min-width: 156px; background: #102d8a; color: white; box-shadow: 0 3px 6px rgba(16, 45, 138, .13); }
+.m2p-superposicion .m2p-boton-principal:hover { background: #0c2470; }
+.m2p-superposicion .m2p-boton-principal:disabled { background: #94a3b8; cursor: not-allowed; }
+.m2p-superposicion .m2p-boton-peligro { min-width: 144px; background: #dc2626; color: white; }
+.m2p-superposicion .m2p-boton-peligro:hover { background: #c81e1e; }
+
+@media (max-width: 1140px) { .m2p-ventana { left: max(16px, calc(50% - 260px)); } }
+@media (max-width: 600px) { .m2p-ventana { width: calc(100% - 32px); } }
+
+/* Registrar año lectivo (32:935): 720 × 456, centrado en la pantalla */
+.m2p-registrar { position: absolute; top: 50%; left: 50%; box-sizing: border-box; width: 720px; min-height: 456px; padding: 24px 32px 32px;
+  border: 1px solid #e2e8f0; border-radius: 16px; background: white; box-shadow: 0 20px 45px rgba(15, 23, 42, .28); outline: none;
+  transform: translate(-50%, -50%); }
+.m2p-registrar h2 { color: #0f172a; font-size: 24px; font-weight: 700; line-height: 29px; }
+.m2p-registrar-sub { margin-top: 8px !important; color: #64748b; font-size: 12px; line-height: 15px; }
+.m2p-superposicion .m2p-registrar-x { position: absolute; top: 22px; right: 26px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; }
+.m2p-superposicion .m2p-registrar-x:hover { background: #f1f5f9; }
+.m2p-registrar-campos { display: grid; grid-template-columns: 316px 312px; column-gap: 28px; row-gap: 17px; margin-top: 31px; }
+.m2p-registrar-campo { display: flex; flex-direction: column; gap: 10px; }
+.m2p-registrar-campo span { color: #475569; font-size: 12px; font-weight: 700; line-height: 15px; }
+.m2p-registrar-campo input { box-sizing: border-box; width: 100%; height: 40px; padding: 0 15px; border: 1px solid #cbd5e1; border-radius: 8px; background: white;
+  color: #334155; font: 400 14px/17px "Inter Variable", Inter, sans-serif; outline: none; }
+.m2p-registrar-campo input:focus { border-color: #1e3a8a; box-shadow: 0 0 0 3px rgba(30, 58, 138, .12); }
+.m2p-registrar-aviso { display: flex; flex-direction: column; justify-content: center; gap: 8px; box-sizing: border-box; min-height: 72px; margin-top: 24px;
+  padding: 13px 20px; border: 1px solid #dbeafe; border-radius: 10px; background: #eff6ff; }
+.m2p-registrar-aviso strong { color: #1d4ed8; font-size: 12px; font-weight: 700; line-height: 15px; }
+.m2p-registrar-aviso small { color: #475569; font-size: 12px; line-height: 15px; }
+.m2p-registrar-aviso-error { border-color: #fecaca; background: #fef2f2; }
+.m2p-registrar-aviso-error strong { color: #b91c1c; }
+.m2p-registrar-pie { display: flex; justify-content: space-between; margin-top: 32px; }
+.m2p-superposicion .m2p-registrar-cancelar { width: 150px; height: 42px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; color: #334155;
+  font-size: 14px; font-weight: 700; line-height: 17px; }
+.m2p-superposicion .m2p-registrar-cancelar:hover { background: #f8fafc; }
+.m2p-superposicion .m2p-registrar-guardar { width: 178px; height: 42px; border-radius: 8px; background: #1e3a8a; color: white; font-size: 14px;
+  font-weight: 700; line-height: 17px; }
+.m2p-superposicion .m2p-registrar-guardar:hover { background: #172f73; }
+@media (max-width: 760px) {
+  .m2p-registrar { width: calc(100% - 32px); }
+  .m2p-registrar-campos { grid-template-columns: 1fr; }
+}
