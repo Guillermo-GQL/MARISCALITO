@@ -1,0 +1,78 @@
+/* M2-03 · Niveles y grados. Figma 1440 × 1024: "Niveles y grados" (1:8957), "Registrar grado" (1:12095), "Editar grado" (1:16814). Prefijo m2n-. */
+.m2n { position: relative; padding: 24px 0 24px; color: #0f172a; font-family: "Inter Variable", Inter, sans-serif; }
+.m2n h1, .m2n h2, .m2n p { margin: 0; }
+.m2n-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.m2n-cabecera h1 { font-size: 28px; font-weight: 700; line-height: 34px; }
+.m2n-cabecera p { margin-top: 8px; color: #475569; font-size: 14px; line-height: 21px; }
+.m2n-botones { flex: none; display: flex; gap: 12px; }
+.m2n-botones .m2-boton { min-width: 0; width: 144px; }
+.m2n-resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+.m2n-dato { padding: 16px 20px; }
+.m2n-dato span { display: block; color: #64748b; font-size: 11px; line-height: 14px; }
+.m2n-dato strong { display: block; margin-top: 6px; font-size: 22px; font-weight: 700; line-height: 27px; }
+.m2n-dato p { display: flex; align-items: center; gap: 10px; margin-top: 8px; color: #64748b; font-size: 11px; line-height: 14px; }
+.m2n-lista { margin-top: 20px; padding: 24px 24px 24px; }
+.m2n-lista h2 { font-size: 17px; font-weight: 700; line-height: 21px; }
+.m2n-sub { margin-top: 6px !important; color: #64748b; font-size: 12px; line-height: 15px; }
+.m2n-tabla-contenedor { margin-top: 18px; overflow-x: auto; }
+.m2n-tabla { width: 100%; min-width: 720px; border-collapse: collapse; }
+.m2n-tabla th { height: 38px; padding: 0 12px; background: #f8fafc; color: #64748b; font-size: 11px; font-weight: 700; text-align: left; white-space: nowrap; }
+.m2n-tabla th:first-child { border-radius: 8px 0 0 8px; } .m2n-tabla th:last-child { border-radius: 0 8px 8px 0; }
+.m2n-th-acciones { text-align: right !important; }
+.m2n-tabla td { height: 52px; padding: 0 12px; border-bottom: 1px solid #f1f5f9; color: #475569; font-size: 12px; }
+.m2n-tabla td b { color: #0f172a; font-size: 12px; }
+.m2n-td-acciones { text-align: right; white-space: nowrap; }
+.m2n .m2n-enlace { margin-right: 16px; padding: 0; border: 0; background: none; color: #0f2f5f; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.m2n .m2n-desactivar { box-sizing: border-box; height: 34px; min-width: 84px; padding: 0 16px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; color: #0f172a; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.m2n .m2n-desactivar:hover { background: #f8fafc; }
+.m2n .m2n-enlace:focus-visible, .m2n .m2n-desactivar:focus-visible { outline: 2px solid #0ea5a8; outline-offset: 2px; }
+.m2n-regla { display: grid; gap: 2px; margin-top: 20px; padding: 14px 18px; border-radius: 10px; background: #f8fafc; color: #64748b; font-size: 11px; line-height: 14px; }
+.m2n-regla strong { color: #475569; }
+@media (max-width: 900px) { .m2n-resumen { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .m2n-cabecera { flex-direction: column; } .m2n-cabecera h1 { font-size: 24px; } .m2n-botones { width: 100%; } .m2n-botones .m2-boton { flex: 1; width: auto; }
+  .m2n-lista { padding: 16px; } .m2n-tabla { min-width: 0; }
+  .m2n-tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .m2n-tabla, .m2n-tabla tbody, .m2n-tabla tr, .m2n-tabla td { display: block; }
+  .m2n-tabla tbody tr { padding: 10px 0; border-bottom: 1px solid #e2e8f0; }
+  .m2n-tabla td { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: auto; min-height: 28px; padding: 2px 0; border-bottom: 0; }
+  .m2n-tabla td::before { content: attr(data-label); color: #64748b; font-size: 11px; font-weight: 700; }
+}
+/* Modales: 870 × 805 en Figma */
+.m2n-modal { box-sizing: border-box; display: flex; flex-direction: column; width: 870px; min-height: min(805px, calc(100dvh - 48px)); padding: 32px 40px 28px; font-family: "Inter Variable", Inter, sans-serif; }
+.m2n-modal-chico { width: 520px; min-height: 0; }
+.m2n-modal .m2-modal-x { top: 24px; right: 32px; width: 32px; height: 32px; border-radius: 50% !important; background: #eff6ff !important; color: #475569 !important; font-size: 22px !important; line-height: 30px; text-align: center; }
+.m2n-modal-titulo { margin: 0; font-size: 22px; font-weight: 700; line-height: 27px; }
+.m2n-modal-sub { margin: 8px 0 0; color: #475569; font-size: 12px; line-height: 15px; }
+.m2n-formulario { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 40px; margin-top: 28px; }
+.m2n-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.m2n-campo label { color: #0f2f5f; font-size: 11px; font-weight: 700; line-height: 13px; }
+.m2n-campo input, .m2n-campo select { box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; color: #0f172a; font: inherit; font-size: 12px; outline: none; }
+.m2n-campo select { appearance: none; padding-right: 30px; cursor: pointer; background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2364748b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center; }
+.m2n-campo input:focus, .m2n-campo select:focus { border-color: #0ea5a8; box-shadow: 0 0 0 3px rgba(14, 165, 168, .18); }
+.m2n-campo input:disabled, .m2n-campo select:disabled { background-color: #f8fafc; color: #64748b; cursor: not-allowed; }
+.m2n-campo [aria-invalid="true"] { border-color: #dc2626; }
+.m2n-error { margin: 0; color: #b91c1c; font-size: 11px; line-height: 13px; }
+.m2n-aviso { display: flex; align-items: flex-start; gap: 12px; margin-top: 24px; padding: 14px 16px; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; color: #1d4ed8; }
+.m2n-aviso i { flex: none; display: grid; place-items: center; width: 14px; height: 14px; margin-top: 1px; border-radius: 50%; background: #2563eb; color: white; font-size: 10px; font-style: normal; font-weight: 700; }
+.m2n-aviso strong { display: block; font-size: 11px; line-height: 14px; }
+.m2n-aviso span { display: block; margin-top: 3px; font-size: 10px; line-height: 13px; }
+.m2n-aviso-error { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+.m2n-aviso-error i { background: #dc2626; }
+.m2n-acciones { display: flex; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 32px; }
+.m2n-modal .m2-boton { min-width: 0; width: 96px; }
+.m2n-modal .m2n-principal { width: 128px; }
+.m2n-modal .m2-boton:disabled { border-color: #e2e8f0 !important; background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+.m2n .m2-boton:disabled { border-color: #e2e8f0 !important; background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+.m2n-aviso-flotante { position: fixed; right: 32px; bottom: 32px; z-index: 60; max-width: min(420px, calc(100vw - 48px)); padding: 14px 18px; border-radius: 12px; background: #0f172a; color: white; font-size: 13px; font-weight: 600; box-shadow: 0 12px 30px rgba(15, 23, 42, .3); }
+.m2n-esqueleto td { height: 52px; }
+.m2n-esqueleto span { display: block; height: 14px; border-radius: 7px; background: linear-gradient(90deg, #f1f5f9, #e2e8f0, #f1f5f9); background-size: 200% 100%; animation: m2n-brillo 1.2s linear infinite; }
+@keyframes m2n-brillo { to { background-position: -200% 0; } }
+.m2n-vacio { display: grid; gap: 6px; justify-items: center; padding: 32px 16px; text-align: center; }
+.m2n-vacio p { margin: 0; color: #64748b; font-size: 13px; }
+.m2n-tarjeta { border-radius: 16px; background: white; box-shadow: inset 0 0 0 1px #e2e8f0, 0 2px 0 rgba(15, 47, 95, .035); }
+.m2n-estado { display: inline-flex; align-items: center; justify-content: center; min-width: 56px; height: 22px; padding: 0 12px; border-radius: 11px; font-size: 11px; font-weight: 700; }
+.m2n-estado-activo, .m2n-estado-abierta { background: #dcfce7; color: #166534; }
+.m2n-estado-propuesta { background: #fef3c7; color: #92400e; }
+.m2n-estado-inactivo, .m2n-estado-inactiva { background: #f1f5f9; color: #64748b; }
+@media (max-width: 760px) { .m2n-modal { width: 100%; padding: 24px 20px; } .m2n-formulario { grid-template-columns: minmax(0, 1fr); gap: 14px; } .m2n-modal .m2-modal-x { right: 16px; } .m2n-aviso-flotante { right: 16px; bottom: 16px; left: 16px; max-width: none; } }
