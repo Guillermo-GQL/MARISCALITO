@@ -1,0 +1,64 @@
+/* Figma: M2 · Cuenta · Mi perfil (3698:27) y M2 · Cuenta · Cerrar sesión (3698:62). Medidas exactas del modal. */
+.m2-perfil, .m2-salir { flex: none; }
+.m2-perfil *, .m2-salir * { margin: 0; }
+.m2-perfil > *, .m2-salir > *, .m2-perfil-identidad > *, .m2-perfil-acceso > * { position: absolute; white-space: nowrap; }
+
+/* ── Mi perfil ── */
+.m2-perfil { width: 920px; height: 760px; border: 1px solid #e3e9f2; overflow: hidden; }
+.m2-perfil .m2-modal-x { top: 17px; right: 31px; color: #60708e !important; }
+.m2-perfil-titulo { left: 31px; top: 23px; color: #14265f; font-size: 24px; font-weight: 700; line-height: 29px; }
+.m2-perfil-sub { left: 31px; top: 59px; color: #60708e; font-size: 13px; line-height: 16px; }
+
+.m2-perfil-identidad { left: 31px; top: 95px; width: 856px; height: 156px; border-radius: 18px; background: #142f7d; overflow: hidden; }
+.m2-perfil-avatar { left: 28px; top: 28px; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 22px;
+  background: #e8efff; color: #142f7d; font-size: 26px; font-weight: 700; }
+.m2-perfil-eyebrow { left: 128px; top: 24px; color: #d9e5ff; font-size: 10px; font-weight: 700; line-height: 12px; }
+.m2-perfil-nombre { left: 128px; top: 46px; color: white; font-size: 22px; font-weight: 700; line-height: 27px; }
+.m2-perfil-correo { left: 128px; top: 82px; color: #d9e5ff; font-size: 12px; line-height: 15px; }
+.m2-perfil-chip { top: 112px; height: 28px; border-radius: 14px; font-size: 10px; font-weight: 700; line-height: 12px; }
+.m2-perfil-chip-activa { left: 128px; width: 118px; padding: 6px 0 0 28px; background: #daf6ec; color: #146c4b; }
+.m2-perfil-chip-activa i { position: absolute; left: 14px; top: 11px; width: 6px; height: 6px; border-radius: 50%; background: #168454; }
+.m2-perfil-chip-rol { left: 254px; width: 148px; padding: 6px 0 0 10px; background: #274890; color: #d9e5ff; }
+.m2-perfil-ie { left: 592px; top: 56px; color: white; font-size: 16px; font-weight: 700; line-height: 19px; }
+.m2-perfil-area { left: 592px; top: 85px; color: #c4d5f5; font-size: 12px; line-height: 15px; }
+
+.m2-perfil-caja { top: 275px; height: 360px; border: 1px solid #e3e9f2; border-radius: 16px; background: white; }
+.m2-perfil-caja h3 { position: absolute; top: 21px; color: #14265f; font-size: 18px; font-weight: 700; line-height: 22px; }
+.m2-perfil-caja > p { position: absolute; top: 51px; color: #60708e; font-size: 12px; line-height: 15px; }
+.m2-perfil-info { left: 31px; width: 540px; }
+.m2-perfil-info h3, .m2-perfil-info > p { left: 21px; }
+.m2-perfil-campos { position: absolute; left: 21px; top: 91px; display: grid; grid-template-columns: 236px 236px; column-gap: 24px; row-gap: 17px; }
+.m2-perfil-campos label { display: grid; gap: 5px; }
+.m2-perfil-campos span { color: #60708e; font-size: 11px; font-weight: 700; line-height: 16px; }
+.m2-perfil-campos input { width: 236px; height: 40px; padding: 0 11px; border: 1px solid #d8e1f2; border-radius: 8px; background: white;
+  color: #14265f; font: 12px "Inter Variable", Inter, sans-serif; outline: none; }
+.m2-perfil-campos input:focus { border-color: #0b54e8; box-shadow: 0 0 0 3px rgba(11, 84, 232, .12); }
+
+.m2-perfil-acceso { left: 587px; width: 300px; }
+.m2-perfil-acceso h3, .m2-perfil-acceso > p { left: 19px; }
+.m2-perfil-etiqueta { left: 19px; color: #60708e; font-size: 11px; font-weight: 700; line-height: 16px; }
+.m2-perfil-etiqueta-rol { top: 105px; }
+.m2-perfil-etiqueta-estado { top: 183px; }
+.m2-perfil-lectura, .m2-perfil-estado, .m2-perfil-nota { left: 19px; width: 260px; border-radius: 8px; }
+.m2-perfil-lectura { top: 126px; height: 42px; padding: 10px 0 0 11px; border: 1px solid #e3e9f2; background: #f5f7fc;
+  color: #14265f; font-size: 12px; font-weight: 700; line-height: 15px; }
+.m2-perfil-estado { top: 204px; height: 42px; padding: 11px 0 0 28px; background: #daf6ec; color: #146c4b; font-size: 12px; font-weight: 700; line-height: 15px; }
+.m2-perfil-estado i { position: absolute; left: 13px; top: 17px; width: 7px; height: 7px; border-radius: 50%; background: #168454; }
+.m2-perfil-nota { top: 266px; height: 66px; padding: 11px 12px; background: #f5f7fc; color: #60708e; font-size: 11px; line-height: 13px; white-space: normal !important; }
+
+.m2-perfil-cancelar, .m2-perfil-guardar { top: 685px; width: 112px; height: 42px; border-radius: 8px !important; font-weight: 700; text-align: center; }
+.m2-perfil-cancelar { left: 651px; border: 1px solid #d8e1f2 !important; background: white !important; color: #0b54e8 !important; font-size: 13px !important; }
+.m2-perfil-guardar { left: 775px; border: 1px solid #0b54e8 !important; background: #0b54e8 !important; color: white !important; font-size: 12px !important; }
+.m2-perfil-cancelar:hover { background: #f5f7fc !important; }
+.m2-perfil-guardar:hover { background: #0947c6 !important; }
+
+/* ── Cerrar sesión ── */
+.m2-salir { width: 520px; height: 264px; border: 1px solid #e2e8f0; overflow: hidden; }
+.m2-salir-titulo { left: 31px; top: 27px; color: #0f172a; font-size: 24px; font-weight: 700; line-height: 29px; }
+.m2-salir-texto { left: 31px; top: 86px; color: #64748b; font-size: 14px; line-height: 17px; }
+.m2-salir .m2-salir-x { top: 19px; right: 31px; width: 28px; height: 32px; line-height: 32px; }
+.m2-salir-cancelar, .m2-salir-confirmar { top: 189px; height: 42px; border-radius: 8px !important; font-size: 13px !important; font-weight: 700; text-align: center; }
+.m2-salir-cancelar { left: 215px; width: 112px; border: 1px solid #cbd5e1 !important; background: white !important; color: #123b7a !important; }
+.m2-salir-confirmar { left: 339px; width: 148px; border: 1px solid #0ea5a8 !important; background: #0ea5a8 !important; color: white !important; }
+.m2-salir-cancelar:hover { background: #f8fafc !important; }
+.m2-salir-confirmar:hover { background: #0c9194 !important; }

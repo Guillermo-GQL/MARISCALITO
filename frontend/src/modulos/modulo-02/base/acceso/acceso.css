@@ -1,0 +1,58 @@
+/* Figma: M2 · Coordinador · 01 · Iniciar sesión / 02 · Error de acceso (lienzo 1440 × 1024). */
+.m2-acceso { display: flex; min-height: 100dvh; background: #ddeaf7; font-family: "Inter Variable", Inter, sans-serif; }
+.m2-acceso button { padding: 0; border: 0; border-radius: 0; font-size: inherit; }
+
+.m2-acceso-fachada { position: relative; flex: 0 0 55%; min-height: 1024px; overflow: hidden; color: white; }
+.m2-acceso-foto { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: fill; pointer-events: none; }
+.m2-acceso-velo { position: absolute; inset: 0; background: #102d8a; opacity: .82; }
+.m2-acceso-fachada > :not(.m2-acceso-foto, .m2-acceso-velo) { position: absolute; left: 64px; margin: 0; white-space: nowrap; }
+.m2-acceso-logo { top: 15px; left: 62px !important; width: 92px; height: 93px; object-fit: contain; }
+.m2-acceso-sistema { top: 127px; font-size: 40px; font-weight: 700; line-height: 39px; }
+/* En Figma el título se apila tres veces (desplazado 1 y 3 px) solo en la pantalla normal. */
+.m2-acceso:not(.m2-acceso-error) .m2-acceso-sistema { text-shadow: 1px 0 0 white, 3px 0 0 white; }
+.m2-acceso-error .m2-acceso-sistema { left: 62px !important; line-height: 37px; }
+.m2-acceso-linea { top: 227px; width: 64px; height: 4px; border-radius: 2px; background: #d4a72c; }
+.m2-acceso-ie { top: 246px; font-size: 24px; font-weight: 700; line-height: 29px; }
+.m2-acceso-lugar { top: 280px; left: 62px !important; font-size: 16px; line-height: 27px; }
+
+.m2-acceso-zona { flex: 1 1 45%; display: flex; align-items: center; justify-content: center; padding: 40px 24px; outline: none; }
+.m2-acceso-grupo { display: flex; flex-direction: column; align-items: flex-end; gap: 26px; width: 450px; max-width: 100%; }
+
+.m2-acceso-cambiar-rol { display: flex; align-items: center; gap: 13.5px; width: 182px; height: 40px; padding-left: 16px;
+  border: 1px solid #d4af37; border-radius: 10px; background: white; color: #0f2f5f; font-size: 13px; font-weight: 700; }
+.m2-acceso-cambiar-rol:hover { background: #fffbeb; }
+
+.m2-acceso-tarjeta { display: flex; flex-direction: column; width: 100%; padding: 30px 32px 32px; border-radius: 16px; background: white; }
+.m2-acceso-error .m2-acceso-tarjeta { border: 1px solid #e2e8f0; padding: 29px 31px 31px; }
+.m2-acceso-tarjeta h1 { margin: 0; color: #0f172a; font-size: 32px; font-weight: 700; line-height: 39px; text-align: center; }
+.m2-acceso-rol { margin: 13px 0 0; color: #64748b; font-size: 16px; line-height: 19px; text-align: center; }
+.m2-acceso-tarjeta label { margin-top: 24px; color: #334155; font-size: 13px; font-weight: 700; line-height: 16px; }
+.m2-acceso-tarjeta label[for="m2-clave"] { margin-top: 17px; }
+
+.m2-acceso-campo { position: relative; display: flex; align-items: center; height: 48px; margin-top: 9px;
+  border: 1px solid #cbd5e1; border-radius: 10px; background: white; }
+.m2-acceso-campo:focus-within { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
+.m2-acceso-campo > img { position: absolute; left: 17px; pointer-events: none; }
+.m2-acceso-campo input { width: 100%; height: 100%; padding: 0 16px 0 47px; border: 0; border-radius: 10px; background: transparent;
+  color: #0f172a; font-size: 14px; outline: none; }
+.m2-acceso-campo input::placeholder { color: #94a3b8; opacity: 1; }
+.m2-acceso-campo-clave input { padding-right: 48px; }
+.m2-acceso-error .m2-acceso-campo-clave { border-color: #fecaca; }
+.m2-acceso-ojo { position: absolute; right: 7px; width: 32px; height: 32px; border-radius: 6px !important; overflow: hidden; }
+
+.m2-acceso-mensaje { position: relative; height: 59px; margin-top: 18px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; }
+.m2-acceso-mensaje img { position: absolute; left: 14px; top: 20px; }
+.m2-acceso-mensaje p { position: absolute; left: 41px; top: 10px; margin: 0; color: #b91c1c; font-size: 12px; line-height: 17px; }
+
+.m2-acceso-olvido { align-self: flex-end; margin-top: 25px; color: #2563eb; font-size: 12px; line-height: 15px; }
+.m2-acceso-error .m2-acceso-olvido { margin-top: 16px; }
+.m2-acceso-olvido:hover { text-decoration: underline; }
+
+.m2-acceso-ingresar { display: flex !important; align-items: center; gap: 11px; height: 48px; margin-top: 30px; padding-left: 93px !important;
+  border-radius: 10px !important; background: #d4af37 !important; color: #0f2f5f !important; font-size: 15px !important; font-weight: 700; }
+.m2-acceso-ingresar:hover { background: #c9a42f !important; }
+
+@media (max-width: 900px) {
+  .m2-acceso { flex-direction: column; }
+  .m2-acceso-fachada { flex-basis: auto; min-height: 360px; }
+}
