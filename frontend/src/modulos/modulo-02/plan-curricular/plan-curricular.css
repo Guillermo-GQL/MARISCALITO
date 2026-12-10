@@ -1,0 +1,30 @@
+.m2c-plan { gap: 16px; }
+.m2c-plan-filtros { min-height: 86px; display: grid; grid-template-columns: 200fr 560fr 288fr; gap: 16px; align-items: center; padding: 5px 20px; }
+.m2c-plan-filtros .m2c-campo { color: #1e293b; }
+.m2c-plan-estado { display: grid; align-content: start; gap: 4px; min-height: 65px; }
+.m2c-plan-estado strong { font-size: 16px; font-weight: 650; }
+.m2c-plan-pasos, .m2c-plan-resumen { min-height: 40px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.m2c-plan-pasos small { color: #64748b; align-self: flex-start; font-size: 14px; line-height: 20px; }
+.m2c-plan-pasos button { width: 230px; font-size: 14px !important; }
+.m2c-plan-pasos button:nth-child(2) { width: 215px; }
+.m2c-plan-pasos button:nth-child(2)[aria-pressed="true"] { box-shadow: inset 0 -3px #102d8a; }
+.m2c-plan-resumen { min-height: 48px; }
+.m2c-plan-resumen h2 { margin-right: auto; font-size: 16px; }
+.m2c-plan-carga { display: grid; grid-template-columns: 18px 1fr; align-items: center; width: min(100%, 400px); min-height: 38px; padding: 7px 12px; border-radius: 8px; background: #eff6ff; color: #1e293b; text-align: center; font-weight: 500; }
+.m2c-plan-pendiente { background: #fffbeb; }
+.m2c-plan-reloj { position: relative; width: 15px; height: 15px; border: 1.5px solid #102d8a; border-radius: 50%; }
+.m2c-plan-reloj::after { content: ""; position: absolute; top: 2px; left: 6px; width: 4px; height: 6px; border-left: 1.5px solid #102d8a; border-bottom: 1.5px solid #102d8a; transform: rotate(14deg); }
+.m2c-plan .m2c-listado { padding: 12px 16px 8px; }
+.m2c-plan-tabla thead th:first-child { width: 9.2%; }
+.m2c-plan-tabla thead th:nth-child(2) { width: 40.3%; padding-inline: 0; }
+.m2c-plan-tabla thead th:nth-child(3) { width: 27.6%; }
+.m2c-plan-tabla thead th:nth-child(4) { width: auto; }
+.m2c-plan-tabla tbody td, .m2c-plan-tabla tbody th { height: 68px; }
+.m2c-plan-tabla tbody td:nth-child(3) .m2c-etiqueta { width: min(100%, 242px); }
+.m2c-plan-tabla tbody td .m2-boton { min-width: 150px; }
+.m2c-plan-editor .m2c-campo { width: min(100%, 350px); }
+@media (max-width: 620px) {
+  .m2c-plan-filtros { grid-template-columns: minmax(0, 1fr); padding-block: 12px; }
+  .m2c-plan-estado { min-height: 0; }
+  .m2c-plan .m2c-plan-pasos button { width: auto; }
+}
