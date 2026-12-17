@@ -1,9 +1,9 @@
 .m2q-pagina { padding: 28px 0 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; color: #1e293b; }
 .m2q-pagina h1, .m2q-pagina h2, .m2q-pagina p, .m2q-pagina dl, .m2q-pagina dd { margin: 0; }
-.m2q-pagina h1 { font-size: 32px; font-weight: 700; line-height: 1.2; }
+.m2q-pagina h1 { font-size: 31px; font-weight: 700; line-height: 38px; }
 .m2q-pagina h2 { font-size: 19px; font-weight: 650; line-height: 1.3; }
 .m2q-encabezado { min-height: 70px; display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
-.m2q-encabezado p { margin-top: 4px; color: #64748b; font-size: 14px; line-height: 20px; }
+.m2q-encabezado p { margin-top: 5px; color: #64748b; font-size: 14px; line-height: 17px; }
 .m2q-tarjeta { border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; box-shadow: 0 4px 14px #0f172a0f; }
 .m2q-filtros { display: grid; grid-template-columns: 1fr 2fr 1.1fr minmax(118px, .82fr); min-height: 72px; align-items: center; gap: 16px; padding: 14px 19px; }
 .m2q-pagina .m2q-valor { width: 100%; min-width: 0; height: 40px; padding: 0 11px; border: 1px solid #e2e8f0; background: white; color: #64748b; border-radius: 8px; font-size: 13px; text-align: left; line-height: 38px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
