@@ -3,6 +3,7 @@ import { pages, readRoute } from './rutas'
 import { Layout } from './layout/Layout'
 import { Notifications } from '../compartido/componentes'
 import { AppM2 } from '../modulos/modulo-02/base/AppM2'
+import { AppDireccion } from '../modulos/modulo-03/direccion/base/AppDireccion'
 
 export function App() {
   const [route, setRoute] = useState(readRoute)
@@ -13,6 +14,8 @@ export function App() {
   }, [])
   // Módulo 2 (Gestión académica): todas sus rutas empiezan con "#academico".
   if (route === 'academico' || route.startsWith('academico/')) return <AppM2 hash={location.hash} />
+  // Módulo 3 (Gestión de matrícula) · Portal de Dirección: rutas "#direccion".
+  if (route === 'direccion' || route.startsWith('direccion/')) return <AppDireccion />
   const page = pages.find(item => item.id === route)
   const View = page?.View
   const content = View ? <View /> : <>

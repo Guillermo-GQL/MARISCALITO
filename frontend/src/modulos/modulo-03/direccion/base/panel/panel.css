@@ -1,0 +1,22 @@
+/* Figma: "01 · Panel principal" del Director. */
+.m3d-bienvenida { position: relative; min-height: 122px; margin-top: 15px; padding: 21px 100px 15px 24px; border-radius: 12px; background: #102d8a; color: white; }
+.m3d-bienvenida h2 { font-size: 25px; line-height: 30px; font-weight: 700; }
+.m3d-bienvenida p { margin-top: 7px !important; font-size: 14px; line-height: 17px; }
+.m3d-bienvenida-periodo { display: inline-flex; align-items: center; height: 24px; margin-top: 8px; padding: 0 10px; border-radius: 12px;
+  background: #e7f0ff; color: #102d8a; font-size: 11px; font-weight: 700; }
+.m3d-bienvenida img { position: absolute; top: 32px; right: 24px; width: 52px; height: 52px; object-fit: contain; }
+
+.m3d-indicadores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
+.m3d-indicadores li { min-height: 95px; padding: 13px 12px 12px; border: 1px solid #e2e8f0; border-radius: 11px; background: white; }
+.m3d-indicador-titulo { font-size: 13px; line-height: 16px; font-weight: 600; color: #475569; }
+.m3d-indicador-valor { margin-top: 5px !important; font-size: 24px; line-height: 29px; font-weight: 700; color: #0f172a; }
+.m3d-indicador-detalle { margin-top: 6px !important; font-size: 11px; line-height: 13px; color: #475569; }
+
+.m3d-indicadores + .m3d-aviso { margin-top: 15px; }
+
+@media (max-width: 1180px) { .m3d-indicadores { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) {
+  .m3d-indicadores { grid-template-columns: 1fr; }
+  .m3d-bienvenida { padding-right: 24px; }
+  .m3d-bienvenida img { display: none; }
+}

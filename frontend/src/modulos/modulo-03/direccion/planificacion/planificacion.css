@@ -1,0 +1,3 @@
+/* Figma: "02 · Planificación de matrícula" (Director). Prefijo m3d- de la base: esta pantalla es parte de M3-01. */
+.m3d-planificacion-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.m3d-planificacion-acciones .m3d-boton-secundario { height: 40px; margin-top: -1px; }

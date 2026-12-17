@@ -1,0 +1,49 @@
+/* Portal de Dirección · Módulo 3. Medidas tomadas de "01 · Panel principal" (1440 × 1024). Prefijo m3d-. */
+.m3d-layout { --m3d-azul: #102d8a; --m3d-texto: #0f172a; --m3d-gris: #475569; --m3d-borde: #e2e8f0; --m3d-fondo: #f8fafc;
+  min-height: 100vh; background: var(--m3d-fondo); color: var(--m3d-texto); font-family: "Inter Variable", Inter, sans-serif; }
+.m3d-layout *, .m3d-layout *::before, .m3d-layout *::after { box-sizing: border-box; }
+.m3d-layout p, .m3d-layout h1, .m3d-layout h2, .m3d-layout h3 { margin: 0; }
+.m3d-saltar { position: absolute; left: -999px; top: 8px; z-index: 60; padding: 8px 12px; border-radius: 8px; background: white; color: var(--m3d-azul); }
+.m3d-saltar:focus { left: 8px; }
+
+/* Menú lateral */
+.m3d-menu { position: fixed; inset: 0 auto 0 0; z-index: 30; width: 256px; height: 100vh; min-height: 640px; overflow-y: auto;
+  background: #142d84; color: #b8cbe9; display: flex; flex-direction: column; }
+.m3d-menu-logo { position: absolute; top: 20px; left: 16px; width: 48px; height: 48px; object-fit: contain; }
+.m3d-menu-institucion { position: absolute; top: 27px; left: 74px; color: white; font-size: 14px; line-height: 17px; font-weight: 700; }
+.m3d-menu-portal { position: absolute; top: 49px; left: 74px; color: white; font-size: 11px; line-height: 13px; }
+.m3d-menu-modulo { margin: 86px 0 0 28px !important; font-size: 12px; line-height: 15px; font-weight: 700; }
+.m3d-menu-nav { margin-top: 19px; }
+.m3d-menu-seccion { padding: 6.5px 0 0 30px; height: 33px; font-size: 11px; line-height: 13px; font-weight: 700; }
+.m3d-menu-grupo + .m3d-menu-grupo { margin-top: 0; }
+.m3d-menu-item { display: flex; align-items: center; gap: 0; width: 224px; height: 44px; margin: 0 16px 8px; padding: 0 0 0 14px;
+  border: 0; border-radius: 9px; background: transparent; color: #b8cbe9; font-family: inherit; font-size: 14px; line-height: 17px; font-weight: 400;
+  text-align: left; text-decoration: none; cursor: pointer; }
+.m3d-menu-item:hover { background: rgba(255, 255, 255, .06); }
+.m3d-menu-item[aria-current="page"] { background: #17566f; color: white; font-weight: 700; }
+.m3d-menu-icono { flex: 0 0 28px; font-size: 15px; line-height: 1; font-weight: 400; font-family: system-ui, "Segoe UI Symbol", "DejaVu Sans", sans-serif; }
+.m3d-menu-icono-salir { color: white; }
+.m3d-menu-cuenta { margin-top: auto; padding-bottom: 14px; }
+.m3d-menu-item:focus-visible, .m3d-barra-menu:focus-visible, .m3d-menu-cerrar:focus-visible { outline: 2px solid #2be0de; outline-offset: 2px; }
+
+/* Barra superior y área de trabajo */
+.m3d-area { margin-left: 256px; min-width: 0; }
+.m3d-barra { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; height: 72px; padding: 0 32px; background: white; }
+.m3d-barra-texto { flex: 1; font-size: 13px; line-height: 16px; font-weight: 700; color: var(--m3d-texto); }
+.m3d-barra-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #e7f0ff; color: var(--m3d-azul);
+  font-size: 11px; font-weight: 700; }
+.m3d-contenido { padding: 26px 32px 48px; outline: none; }
+
+/* Adaptación temporal (< 1024 px): el diseño del Director no tiene versión celular. */
+.m3d-barra-menu { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--m3d-borde); border-radius: 8px;
+  background: white; color: var(--m3d-azul); font-size: 18px; cursor: pointer; }
+.m3d-menu-cerrar { position: absolute; top: 24px; right: 16px; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: #17566f;
+  color: white; font-size: 20px; cursor: pointer; }
+.m3d-menu-fondo { position: fixed; inset: 0; z-index: 29; background: rgba(15, 23, 42, .42); }
+.m3d-layout-movil .m3d-area { margin-left: 0; }
+.m3d-layout-movil .m3d-menu { width: min(320px, 86vw); box-shadow: 0 0 40px rgba(15, 23, 42, .3); }
+.m3d-layout-movil .m3d-menu-item { width: auto; }
+@media (max-width: 640px) {
+  .m3d-barra { padding: 0 16px; }
+  .m3d-contenido { padding: 20px 16px 40px; }
+}
