@@ -4,6 +4,7 @@ import { Layout } from './layout/Layout'
 import { Notifications } from '../compartido/componentes'
 import { AppM2 } from '../modulos/modulo-02/base/AppM2'
 import { AppDireccion } from '../modulos/modulo-03/direccion/base/AppDireccion'
+import { AppFamilia } from '../modulos/modulo-03/familia/base/AppFamilia'
 
 export function App() {
   const [route, setRoute] = useState(readRoute)
@@ -16,6 +17,8 @@ export function App() {
   if (route === 'academico' || route.startsWith('academico/')) return <AppM2 hash={location.hash} />
   // Módulo 3 (Gestión de matrícula) · Portal de Dirección: rutas "#direccion".
   if (route === 'direccion' || route.startsWith('direccion/')) return <AppDireccion />
+  // Módulo 3 · Portal de padres y apoderados: rutas "#familia".
+  if (route === 'familia' || route.startsWith('familia/')) return <AppFamilia />
   const page = pages.find(item => item.id === route)
   const View = page?.View
   const content = View ? <View /> : <>
