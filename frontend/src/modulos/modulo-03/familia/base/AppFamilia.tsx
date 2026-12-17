@@ -35,5 +35,5 @@ export function AppFamilia() {
   </>
   else if (!definicion.vista) contenido = <EnConstruccionFamilia titulo={definicion.titulo} entregable={definicion.entregable} />
   else contenido = <definicion.vista />
-  return <LayoutFamilia ruta={definicion?.padre ?? ruta} cerrarSesion={VENTANAS['cerrar-sesion']}>{contenido}</LayoutFamilia>
+  return <LayoutFamilia ruta={definicion?.padre ?? ruta} cerrarSesion={VENTANAS['cerrar-sesion']} avisos={VENTANAS.avisos}>{contenido}</LayoutFamilia>
 }

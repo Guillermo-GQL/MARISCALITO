@@ -24,8 +24,11 @@ function useConsulta(consulta: string) {
  * Celular (390): barra "Portal familiar" con botón de menú, y el "Menú" se abre sobre la pantalla.
  * Entre 761 y 1023 px el menú empieza contraído (solo íconos).
  */
-export function LayoutFamilia({ ruta, children, cerrarSesion: CerrarSesion }: {
-  ruta: RutaFamilia; children: ReactNode; cerrarSesion?: ComponentType<{ onCerrar: () => void }>
+export function LayoutFamilia({ ruta, children, cerrarSesion: CerrarSesion, avisos: Avisos }: {
+  ruta: RutaFamilia; children: ReactNode
+  cerrarSesion?: ComponentType<{ onCerrar: () => void }>
+  /** Ventana "Avisos" de la campana. Si ningún entregable la registra, la campana lleva a la ruta "avisos". */
+  avisos?: ComponentType<{ onCerrar: () => void }>
 }) {
   const movil = useConsulta(CONSULTA_MOVIL)
   const compacta = useConsulta(CONSULTA_COMPACTA)
@@ -33,13 +36,14 @@ export function LayoutFamilia({ ruta, children, cerrarSesion: CerrarSesion }: {
   const [contraido, setContraido] = useState(compacta)
   const [menuMovil, setMenuMovil] = useState(false)
   const [salir, setSalir] = useState(false)
+  const [verAvisos, setVerAvisos] = useState(false)
   const botonMenu = useRef<HTMLButtonElement>(null)
   const cerrarMenu = useCallback(() => {
     setMenuMovil(false)
     botonMenu.current?.focus()
   }, [])
   useEffect(() => { setContraido(compacta) }, [compacta])
-  useEffect(() => { window.scrollTo(0, 0); setMenuMovil(false) }, [ruta])
+  useEffect(() => { window.scrollTo(0, 0); setMenuMovil(false); setVerAvisos(false) }, [ruta])
   useEffect(() => {
     if (!menuMovil) return
     const tecla = (evento: KeyboardEvent) => { if (evento.key === 'Escape') cerrarMenu() }
@@ -63,11 +67,14 @@ export function LayoutFamilia({ ruta, children, cerrarSesion: CerrarSesion }: {
           <IconoFamilia nombre="menu" />
         </button>}
         <p className="m3f-barra-texto">{movil ? 'Portal familiar' : 'Portal de padres y apoderados'}</p>
-        <a className="m3f-barra-boton" href={hrefFamilia('avisos')} aria-label="Avisos" title="Avisos"><IconoFamilia nombre="campana" /></a>
+        {Avisos
+          ? <button type="button" className="m3f-barra-boton" aria-label="Avisos" title="Avisos" aria-expanded={verAvisos} onClick={() => setVerAvisos(true)}><IconoFamilia nombre="campana" /></button>
+          : <a className="m3f-barra-boton" href={hrefFamilia('avisos')} aria-label="Avisos" title="Avisos"><IconoFamilia nombre="campana" /></a>}
         <a className="m3f-barra-avatar" href={hrefFamilia('perfil')} aria-label={'Mi perfil · ' + cuenta.nombre} title="Mi perfil">{cuenta.iniciales}</a>
       </header>
       <main id="m3f-contenido" tabIndex={-1} className="m3f-contenido">{children}</main>
     </div>
+    {verAvisos && Avisos && <Avisos onCerrar={() => setVerAvisos(false)} />}
     {salir && (CerrarSesion
       ? <CerrarSesion onCerrar={() => setSalir(false)} />
       : <AvisoPendiente onCerrar={() => setSalir(false)} />)}

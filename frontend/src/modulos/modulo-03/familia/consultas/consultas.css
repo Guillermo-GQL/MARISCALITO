@@ -1,0 +1,71 @@
+/* M3-10 · Calendario, vacantes y consultas del portal familiar. Prefijo m3f-con-. Medidas tomadas del Figma (1440 y 390). */
+
+/* Encabezado de estas pantallas: título #17243e más pegado a la barra que en el resto del portal. */
+.m3f-con-encabezado h1 { font-size: 28px; line-height: 26px; font-weight: 700; color: #17243e; }
+.m3f-con-encabezado p { margin-top: 20.25px !important; font-size: 13px; line-height: 16px; color: #475569; }
+.m3f-con-encabezado-bajo { padding-top: 2px; }
+.m3f-con-encabezado + * { margin-top: 15.75px; }
+
+/* Tarjeta blanca: borde #dce5f2, radio 15, elementos separados 10,5 px */
+.m3f-con-tarjeta, .m3f-con-nota { display: flex; flex-direction: column; gap: 10.8px; }
+.m3f-con-tarjeta { padding: 16.3px 14px 15.6px 16px; border: 1px solid #dce5f2; border-radius: 15px; background: white; }
+.m3f-con-tarjeta + .m3f-con-tarjeta, .m3f-con-tarjeta + .m3f-con-nota { margin-top: 16.5px; }
+.m3f-con-tarjeta h2 { font-size: 17px; line-height: 21px; font-weight: 700; color: #17243e; }
+.m3f-con-texto { font-size: 14px; line-height: 17px; color: #475569; }
+.m3f-con-grupo { display: contents; }
+
+/* Hitos del calendario (filas celestes de 79 px) */
+.m3f-con-hito { display: flex; flex-direction: column; gap: 11.2px; padding: 15.2px 16px 15.6px; border-radius: 14px; background: #e7f0ff; }
+.m3f-con-hito-titulo { display: flex; align-items: center; gap: 13px; font-size: 16px; line-height: 20px; font-weight: 700; }
+.m3f-con-hito-titulo span { font-size: 16px; }
+.m3f-con-hito-turquesa { color: #17566f; }
+.m3f-con-hito-azul { color: #102d8a; }
+.m3f-con-hito-detalle { font-size: 14px; line-height: 17px; color: #475569; }
+.m3f-con-espera { padding: 16.25px 16px 15.75px; border-radius: 14px; background: #fff4d1; color: #17243e; font-size: 13px; line-height: 16px; }
+
+/* Dato en fila celeste ("Tema", "Consulta", "Motivo") */
+.m3f-con-dato { display: flex; flex-direction: column; gap: 11.3px; padding: 16.1px 16px 15.6px; border-radius: 14px; background: #e7f0ff; }
+.m3f-con-dato-etiqueta { font-size: 12px; line-height: 15px; font-weight: 700; color: #475569; }
+.m3f-con-dato-valor { font-size: 14px; line-height: 17px; color: #17243e; }
+
+/* Recuadro celeste con título azul */
+.m3f-con-nota { padding: 15.2px 16px 15px; border-radius: 14px; background: #e7f0ff; }
+.m3f-con-nota h2 { font-size: 15px; line-height: 19px; font-weight: 700; color: #102d8a; }
+.m3f-con-nota p { font-size: 13px; line-height: 16px; color: #475569; }
+
+/* Botón de 36 px a todo el ancho */
+.m3f-con-boton { display: flex; align-items: center; width: 100%; height: 36px; padding: 0 10px; border-radius: 8px; font-size: 13px; line-height: 16px; font-weight: 700;
+  text-decoration: none; }
+.m3f-con-boton-principal { background: #102d8a; color: white; }
+.m3f-con-boton-principal:hover { background: #0c2470; }
+.m3f-con-boton-secundario { background: #e7f0ff; color: #102d8a; }
+.m3f-con-boton-secundario:hover { background: #d9e7ff; }
+.m3f-con-boton:focus-visible { outline: 2px solid #102d8a; outline-offset: 2px; }
+
+/* Ventana "Avisos" de la campana */
+.m3f-con-avisos-fondo { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, .92); font-family: "Inter Variable", Inter, sans-serif; }
+.m3f-con-avisos-fondo *, .m3f-con-avisos-fondo *::before, .m3f-con-avisos-fondo *::after { box-sizing: border-box; }
+.m3f-con-avisos-fondo h2, .m3f-con-avisos-fondo h3, .m3f-con-avisos-fondo p { margin: 0; }
+.m3f-con-avisos { position: absolute; top: 72px; right: 16px; display: flex; flex-direction: column; gap: 12px; width: 376px; max-height: calc(100vh - 88px); overflow-y: auto;
+  padding: 18px; border: 1px solid #e2e8f0; border-radius: 16px; background: white; color: #0f172a; outline: none; }
+.m3f-con-avisos:focus-visible { outline: none; }
+.m3f-con-avisos-cabecera { display: flex; align-items: center; justify-content: space-between; }
+.m3f-con-avisos-cabecera h2 { font-size: 19px; line-height: 24px; font-weight: 700; }
+.m3f-con-avisos-x { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: #e7f0ff; color: #102d8a; cursor: pointer; }
+.m3f-con-avisos-x .m3f-icono { width: 12px; height: 12px; }
+.m3f-con-avisos-x:focus-visible { outline: 2px solid #102d8a; outline-offset: 2px; }
+.m3f-con-aviso { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 14.4px 13px 13px; border: 1px solid #e2e8f0; border-radius: 16px; }
+.m3f-con-aviso-cabecera { display: flex; gap: 9px; }
+.m3f-con-aviso-cabecera .m3f-icono { margin-top: 8.6px; color: #102d8a; }
+.m3f-con-aviso h3 { font-size: 14px; line-height: 17px; font-weight: 700; }
+.m3f-con-aviso p { margin-top: 5.7px; font-size: 12px; line-height: 15px; color: #475569; }
+.m3f-con-aviso .m3f-estado { margin-top: 1px; }
+.m3f-con-aviso .m3f-boton { height: 44px; text-decoration: none; }
+
+@media (max-width: 760px) {
+  .m3f-con-encabezado { padding-top: 1.7px; }
+  .m3f-con-encabezado-bajo { padding-top: 3.7px; }
+  .m3f-con-encabezado h1 { font-size: 23px; line-height: 19.2px; }
+  .m3f-con-avisos { left: 16px; right: 16px; width: auto; }
+  .m3f-con-aviso .m3f-boton { width: 100%; justify-content: flex-start; }
+}

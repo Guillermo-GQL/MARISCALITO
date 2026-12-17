@@ -22,8 +22,8 @@ export interface DefinicionRutaFamilia {
 
 export interface RutaRegistradaFamilia extends Partial<DefinicionRutaFamilia> { vista: ComponentType }
 
-/** Ventanas globales que abre el menú (por ahora solo "cerrar-sesion", que agrega M3-09). */
-export type VentanaFamilia = 'cerrar-sesion'
+/** Ventanas globales del layout: "cerrar-sesion" (menú, la agrega M3-09) y "avisos" (campana de la barra, la agrega M3-10). */
+export type VentanaFamilia = 'cerrar-sesion' | 'avisos'
 
 /** Forma del `registro.tsx` de cada entregable del portal familiar. */
 export interface RegistroFamilia {

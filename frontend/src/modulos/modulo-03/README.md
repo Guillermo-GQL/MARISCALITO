@@ -37,7 +37,7 @@ export const registro: RegistroDireccion = {
 }
 ```
 
-Portal familiar (igual, con `RegistroFamilia`). M3-09 además agrega la ventana del menú:
+Portal familiar (igual, con `RegistroFamilia`). Hay dos ventanas globales del layout: `cerrar-sesion` (botón del menú, la agrega M3-09) y `avisos` (campana de la barra, la agrega M3-10). Ejemplo de M3-09:
 
 ```tsx
 export const registro: RegistroFamilia = {
@@ -63,7 +63,7 @@ En familia: `hrefFamilia`, `irFamilia` y `useParametrosFamilia()` (ej. `?id=luci
 | M3-07 Nuevo ingreso y ratificación | Jharen | `familia/matricula/` | `nuevo-ingreso`, `ratificacion` |
 | M3-08 Mis trámites | Álvaro | `familia/tramites/` | `tramites`, `tramites/detalle` |
 | M3-09 Corrección, formalización y perfil | Jharen | `familia/cuenta/` | `datos`, `corregir-documento`, `perfil`, `sesion-cerrada` + ventana `cerrar-sesion` |
-| M3-10 Calendario, vacantes y consultas (familia) | Mariano | `familia/consultas/` | `calendario`, `vacantes`, `avisos`, `consultas`, `contactos` |
+| M3-10 Calendario, vacantes y consultas (familia) | Mariano | `familia/consultas/` | `calendario` (`?periodo=2026\|2028`, `?id=<hijo>`), `calendario/traslado`, `calendario/excepcional`, `calendario/excepcional/recibida`, `vacantes`, `avisos`, `consultas`, `consultas/registrada`, `contactos` + ventana `avisos` |
 
 ## Componentes base
 
@@ -88,3 +88,4 @@ En familia: `hrefFamilia`, `irFamilia` y `useParametrosFamilia()` (ej. `?id=luci
 - El menú contraído del portal familiar no tiene frame en el Figma. Por ahora es una barra de 72 px que muestra solo los íconos.
 - La adaptación responsive del Director es provisional (ver arriba).
 - "¿Cerrar sesión?" del portal familiar lo agrega M3-09. Hasta entonces el menú muestra un aviso.
+- Traslado de ingreso (`#familia/calendario/traslado`) y los periodos 2026 y 2028 del calendario no tienen botón de entrada en el Figma. M3-07 puede enlazar el traslado desde Nuevo ingreso.
