@@ -1,0 +1,26 @@
+.m3fc-cf-ficha { padding: 16px 18px; }
+.m3fc-cf-perfil { width: min(540px, 100%); border-radius: 16px; padding: 20px 22px 29px; background: var(--m3fc-blanco); gap: 29px; }
+.m3fc-cf-perfil .m3fc-titulo { gap: 7px; }
+.m3fc-cf-perfil h1 { font-size: 26px; line-height: 31px; }
+.m3fc-cf-perfil h2 { font-size: 18px; line-height: 22px; }
+.m3fc-cf-perfil p { line-height: 16px; }
+.m3fc-cf-identidad { display: grid; gap: 10px; }
+.m3fc.m3fc-cf-sesion { min-height: 100dvh; display: grid; align-content: center; place-items: center; padding: 20px; background: #f2f6fd; color: #16233d; }
+.m3fc-cf-sesion .m3fc-caja { display: block; width: min(100%, 440px); padding: 28px 24px 33px; border: 0; }
+.m3fc-cf-sesion strong { display: block; color: #132d83; line-height: 17px; }
+.m3fc-cf-sesion h1 { margin-top: 12px; font-size: 28px; line-height: 33px; }
+.m3fc-cf-sesion p { margin-top: 13px; line-height: 16px; }
+.m3fc-cf-sesion .m3fc-acciones { margin-top: 30px; display: flex; }
+.m3fc-cf-sesion .m3fc-accion-primaria { width: 158px; min-height: 42px; background: #132d83; }
+.m3fc-ventana-sesion { width: min(448px, calc(100% - 40px)); color: #16233d; }
+.m3fc-ventana-sesion .m3fc-ventana-interior { padding: 24px 22px 28px; border: 0; gap: 12px; }
+.m3fc-ventana-sesion h2 { font-size: 24px; line-height: 28px; }
+.m3fc-ventana-sesion p { line-height: 16px; }
+.m3fc-ventana-sesion .m3fc-acciones { display: flex; align-items: flex-start; margin-top: 18px; gap: 12px; }
+.m3fc-ventana-sesion .m3fc-accion-banda { width: 94px; padding-inline: 14px; background: #edf2fb; border-radius: 8px; }
+.m3fc-ventana-sesion .m3fc-accion-primaria { width: 132px; background: #132d83; border-color: #132d83; border-radius: 8px; }
+.m3fc-cf-contacto { display: grid; gap: 7px; padding: 16px; border-radius: 14px; background: var(--m3fc-azul); }
+.m3fc-cf-contacto strong { font-size: 12px; }
+.m3fc-cf-contacto p { color: var(--m3fc-tinta); }
+.m3fc-cf-apoyo { color: #15586f; }
+.m3fc-documento-linea .m3f-icono { color: var(--m3fc-primario); }
