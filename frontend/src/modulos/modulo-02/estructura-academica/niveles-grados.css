@@ -1,9 +1,9 @@
 /* M2-03 · Niveles y grados. Figma 1440 × 1024: "Niveles y grados" (1:8957), "Registrar grado" (1:12095), "Editar grado" (1:16814). Prefijo m2n-. */
-.m2n { position: relative; padding: 24px 0 24px; color: #0f172a; font-family: "Inter Variable", Inter, sans-serif; }
+.m2n { position: relative; padding: 28px 0 24px; color: #0f172a; font-family: "Inter Variable", Inter, sans-serif; }
 .m2n h1, .m2n h2, .m2n p { margin: 0; }
 .m2n-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.m2n-cabecera h1 { font-size: 28px; font-weight: 700; line-height: 34px; }
-.m2n-cabecera p { margin-top: 8px; color: #475569; font-size: 14px; line-height: 21px; }
+.m2n-cabecera h1 { font-size: 30px; font-weight: 700; line-height: 36px; }
+.m2n-cabecera p { margin-top: 10px; color: #64748b; font-size: 14px; line-height: 17px; }
 .m2n-botones { flex: none; display: flex; gap: 12px; }
 .m2n-botones .m2-boton { min-width: 0; width: 144px; }
 .m2n-resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
