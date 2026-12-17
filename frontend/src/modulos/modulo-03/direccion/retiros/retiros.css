@@ -1,0 +1,27 @@
+/* M3-05 · Retiros, traslados y reportes (Director). Prefijo m3d-ret-. */
+.m3d-ret-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
+.m3d-ret-acciones .m3d-boton-secundario { height: 38px; padding: 0 22px; }
+.m3d-ret-boton-filtro { min-width: 150px; gap: 4px; }
+.m3d-ret-flecha { font-size: 9px; line-height: 1; }
+.m3d-ret-boton-reporte { min-width: 155px; }
+
+/* Indicadores de "09 · Consultas y reportes" (tarjetas de 271 × 93). */
+.m3d-ret-indicadores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
+.m3d-ret-indicadores li { min-height: 93px; padding: 14px 12px 12px; border: 1px solid #e2e8f0; border-radius: 11px; background: white; }
+.m3d-ret-indicador-titulo { font-size: 13px; line-height: 16px; font-weight: 600; color: #334155; }
+.m3d-ret-indicador-valor { margin-top: 4px !important; font-size: 22px; line-height: 27px; font-weight: 700; color: #0f172a; }
+.m3d-ret-indicador-detalle { margin-top: 5px !important; font-size: 11px; line-height: 13px; color: #475569; }
+
+/* Selector del filtro con el aspecto de los campos de las ventanas. */
+.m3d-ret-selector { width: 100%; font: inherit; font-size: 13px; cursor: pointer; }
+.m3d-ret-selector:focus-visible { outline: 2px solid #102d8a; outline-offset: 2px; }
+
+/* Botón rojo "Confirmar anulación". */
+.m3d-boton.m3d-ret-boton-peligro { background: #991b1b; }
+.m3d-boton.m3d-ret-boton-peligro:hover { background: #7f1d1d; }
+
+@media (max-width: 1180px) { .m3d-ret-indicadores { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) {
+  .m3d-ret-indicadores { grid-template-columns: 1fr; }
+  .m3d-ret-acciones .m3d-boton { flex: 1 1 auto; }
+}
