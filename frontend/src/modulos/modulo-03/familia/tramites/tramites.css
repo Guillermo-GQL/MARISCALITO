@@ -1,0 +1,51 @@
+/* M3-08 · Mis trámites (Figma: "Mis trámites", "Detalle del trámite", "Historial del trámite" y sus ventanas). Prefijo m3f-tra-. */
+
+/* Tarjeta con documento: 160 px con botón, 13 px de margen inferior. */
+.m3f-tra-documento { display: grid; grid-template-columns: 20px 1fr; column-gap: 9px; align-items: center; padding: 15px 14px 12px 13px; }
+.m3f-tra-documento .m3f-icono { grid-row: 1 / 3; color: #102d8a; }
+.m3f-tra-documento h2 { margin: 0; font-size: 14px; line-height: 17px; font-weight: 700; color: #0f172a; }
+.m3f-tra-documento p { margin: 5.5px 0 0 !important; font-size: 12px; line-height: 15px; color: #475569; }
+.m3f-tra-documento-pie { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 13px; }
+.m3f-tra-documento + .m3f-tra-documento { margin-top: 17px; }
+
+/* En estas pantallas el botón secundario mide 44 px (Figma). */
+.m3f-tra .m3f-boton-secundario { height: 44px; }
+
+/* Tres tarjetas de estado: 366 × 80, separadas 11 px. */
+.m3f-tra-estados { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; margin: 0; padding: 0; list-style: none; }
+.m3f-tra-estados li { display: flex; flex-direction: column; align-items: flex-start; min-height: 80px; padding: 12px 12px 12px; border: 1px solid #e2e8f0; border-radius: 14px; background: white; }
+.m3f-tra-estados p { margin: 0 0 14px !important; font-size: 12px; line-height: 15px; color: #475569; }
+.m3f-tra-estados + * { margin-top: 16px !important; }
+
+/* Avisos de 64 px como en Figma. */
+.m3f-tra .m3f-aviso { padding-bottom: 12px; }
+
+/* "No hay trámites para este periodo". */
+.m3f-tra-vacio { display: flex; align-items: center; min-height: 42px; padding: 0 13px; border-radius: 11px; background: #e2e8f0;
+  font-size: 12px; line-height: 15px; font-weight: 700; color: #475569; }
+
+/* Botones de una sola fila (ej. "Ver historial", periodos 2025 y 2027 apilados). */
+.m3f-tra .m3f-acciones { margin-top: 16px; }
+.m3f-tra-documento ~ .m3f-acciones:first-of-type, .m3f-tra-lista + .m3f-acciones { margin-top: 17px; }
+.m3f-tra-lista { display: flex; flex-direction: column; gap: 17px; }
+.m3f-tra-lista .m3f-tra-documento { margin: 0; }
+
+/* Historial: tarjetas sin botón. */
+.m3f-tra-historial { display: flex; flex-direction: column; gap: 13px; }
+.m3f-tra-historial .m3f-tra-documento { margin: 0; padding-bottom: 12px; }
+
+/* Ventanas del trámite. */
+.m3f-tra-modal-destacado { margin-top: 14px !important; font-size: 14px; line-height: 17px; font-weight: 700; color: #0f172a; }
+.m3f-tra-modal-texto { margin-top: 13px !important; font-size: 12px; line-height: 15px; color: #475569; }
+.m3f-tra-modal-texto + .m3f-tra-modal-texto { margin-top: 14px !important; }
+.m3f-tra-vista-previa { margin-top: 14px; padding: 18px; border-radius: 12px; background: #ecf2fb; }
+.m3f-tra-vista-previa h3 { margin: 0; font-size: 14px; line-height: 17px; font-weight: 700; color: #0f172a; }
+.m3f-tra-vista-previa p { margin-top: 9px !important; font-size: 12.5px; line-height: 18px; color: #475569; }
+.m3f-superposicion .m3f-tra-modal-acciones .m3f-boton-secundario { height: 44px; }
+
+@media (max-width: 760px) {
+  .m3f-tra-estados { grid-template-columns: 1fr; gap: 11px; }
+  .m3f-tra-documento-pie { align-items: stretch; }
+  .m3f-tra-documento-pie .m3f-estado { align-self: flex-start; }
+  .m3f-tra-documento-pie .m3f-boton { width: 100%; justify-content: flex-start; }
+}
