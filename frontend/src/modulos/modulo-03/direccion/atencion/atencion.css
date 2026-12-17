@@ -1,0 +1,12 @@
+/* M3-03 · Atención excepcional y validación académica (Director). Prefijo m3d-ate-. */
+.m3d-ate-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.m3d-ate-acciones .m3d-boton-secundario { height: 38px; padding: 0 14px; }
+
+/* Campos con color de las ventanas (Figma: "Seguridad y apoyos" en verde). */
+.m3d-campo-valor.m3d-ate-campo-exito { border-color: #dcfce7; background: #dcfce7; color: #17643d; }
+.m3d-campo-valor.m3d-ate-campo-aviso { border-color: #fff4d1; background: #fff4d1; color: #854d0e; }
+
+/* Botón rojo "Denegar" (Ventana · Evaluar cupo adicional). */
+.m3d-boton.m3d-ate-boton-peligro { background: #991b1b; }
+.m3d-boton.m3d-ate-boton-peligro:hover { background: #7f1d1d; }
+.m3d-modal-acciones .m3d-ate-boton-peligro { height: 38px; margin-top: 1px; }
