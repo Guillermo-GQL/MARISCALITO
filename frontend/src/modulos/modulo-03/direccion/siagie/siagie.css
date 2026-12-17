@@ -1,0 +1,10 @@
+/* M3-04 · Gestión SIAGIE (Director). Prefijo m3d-sia-. */
+.m3d-sia-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.m3d-sia-acciones .m3d-boton-secundario { height: 38px; padding: 0 22px; text-decoration: none; }
+
+/* Campos con color de las ventanas: "Matrícula local" en verde y "Seguimiento" en amarillo. */
+.m3d-campo-valor.m3d-sia-campo-exito { border-color: #dcfce7; background: #dcfce7; color: #17643d; }
+.m3d-campo-valor.m3d-sia-campo-aviso { border-color: #fff4d1; background: #fff4d1; color: #854d0e; }
+
+/* Ventanas con tres botones (Expediente oficial, Registrar resultado). */
+.m3d-sia-modal .m3d-modal-acciones { flex-wrap: wrap; }
