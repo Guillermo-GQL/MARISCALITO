@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { MenuFamilia } from './MenuFamilia'
 import { IconoFamilia } from '../componentes/Icono'
 import { apoderado } from '../datos'
@@ -33,27 +33,33 @@ export function LayoutFamilia({ ruta, children, cerrarSesion: CerrarSesion }: {
   const [contraido, setContraido] = useState(compacta)
   const [menuMovil, setMenuMovil] = useState(false)
   const [salir, setSalir] = useState(false)
+  const botonMenu = useRef<HTMLButtonElement>(null)
+  const cerrarMenu = useCallback(() => {
+    setMenuMovil(false)
+    botonMenu.current?.focus()
+  }, [])
   useEffect(() => { setContraido(compacta) }, [compacta])
   useEffect(() => { window.scrollTo(0, 0); setMenuMovil(false) }, [ruta])
   useEffect(() => {
     if (!menuMovil) return
-    const tecla = (evento: KeyboardEvent) => { if (evento.key === 'Escape') setMenuMovil(false) }
+    const tecla = (evento: KeyboardEvent) => { if (evento.key === 'Escape') cerrarMenu() }
     document.addEventListener('keydown', tecla)
     return () => document.removeEventListener('keydown', tecla)
-  }, [menuMovil])
+  }, [menuMovil, cerrarMenu])
   const abrirSalir = () => { setMenuMovil(false); setSalir(true) }
   const modo = movil ? 'movil' : contraido ? 'contraido' : 'expandido'
 
   return <div className={'m3f-layout m3f-layout-' + modo}>
     <a className="m3f-saltar" href="#m3f-contenido" onClick={evento => { evento.preventDefault(); document.getElementById('m3f-contenido')?.focus() }}>Saltar al contenido</a>
     {(!movil || menuMovil) && <>
-      {movil && <div className="m3f-menu-fondo" onClick={() => setMenuMovil(false)} aria-hidden="true" />}
+      {movil && <div className="m3f-menu-fondo" onClick={cerrarMenu} aria-hidden="true" />}
       <MenuFamilia ruta={ruta} modo={modo} abrirSalir={abrirSalir}
-        alternar={() => movil ? setMenuMovil(false) : setContraido(valor => !valor)} />
+        alNavegar={movil ? cerrarMenu : undefined}
+        alternar={movil ? cerrarMenu : () => setContraido(valor => !valor)} />
     </>}
     <div className="m3f-area">
       <header className="m3f-barra">
-        {movil && <button type="button" className="m3f-barra-boton" aria-label="Abrir menú" aria-expanded={menuMovil} onClick={() => setMenuMovil(true)}>
+        {movil && <button ref={botonMenu} type="button" className="m3f-barra-boton" aria-label="Abrir menú" aria-expanded={menuMovil} onClick={() => setMenuMovil(true)}>
           <IconoFamilia nombre="menu" />
         </button>}
         <p className="m3f-barra-texto">{movil ? 'Portal familiar' : 'Portal de padres y apoderados'}</p>

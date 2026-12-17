@@ -58,14 +58,17 @@ export function AvisoFamilia({ tono = 'aviso', titulo, children }: { tono?: Tono
 }
 
 /** Figma: "Etiqueta" + "Dato disponible" (campo de 44 px). Sin `onChange` se muestra como dato de solo lectura. */
-export function CampoFamilia({ etiqueta, valor, id, onChange, tipo = 'text' }: {
-  etiqueta: string; valor: string; id?: string; onChange?: (valor: string) => void; tipo?: string
+export function CampoFamilia({ etiqueta, valor, id, onChange, tipo = 'text', requerido }: {
+  etiqueta: string; valor: string; id?: string; onChange?: (valor: string) => void; tipo?: string; requerido?: boolean
 }) {
   const campoId = id ?? 'm3f-campo-' + etiqueta.toLowerCase().replace(/[^a-z0-9]+/g, '-')
   return <div className="m3f-campo">
     <label htmlFor={campoId}>{etiqueta}</label>
     {onChange
-      ? <input id={campoId} type={tipo} value={valor} onChange={evento => onChange(evento.target.value)} />
+      ? <input id={campoId} type={tipo} value={valor} required={requerido} onChange={evento => {
+          evento.currentTarget.setCustomValidity('')
+          onChange(evento.currentTarget.value)
+        }} />
       : <output id={campoId}>{valor}</output>}
   </div>
 }

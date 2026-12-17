@@ -20,7 +20,10 @@ export default function VinculacionPendiente() {
     </FormularioFamilia>
     <AccionesFamilia>
       <EnlaceBotonFamilia href={hrefFamilia('hijos')}>Volver a mis hijos</EnlaceBotonFamilia>
-      <EnlaceBotonFamilia variante="secundario" href={hrefFamilia('vincular/corregir', { id: vinculacion.id })}>Ver observación publicada</EnlaceBotonFamilia>
+      <EnlaceBotonFamilia variante="secundario" href={hrefFamilia('vincular/corregir', { id: vinculacion.id })}
+        onClick={() => vinculaciones.guardar(lista => lista.map(item => item.id === vinculacion.id
+          ? { ...item, estado: 'requiere-correccion' }
+          : item))}>Ver observación publicada</EnlaceBotonFamilia>
     </AccionesFamilia>
   </>
 }

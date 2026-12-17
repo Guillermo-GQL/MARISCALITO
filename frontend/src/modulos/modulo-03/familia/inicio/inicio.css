@@ -1,5 +1,5 @@
 /* M3-06 · Inicio del portal familiar (Figma: "Inicio", escritorio y Celular). Prefijo m3i-. */
-.m3i-saludo { position: relative; min-height: 131px; padding: 17px 90px 0 18px; border-radius: 16px; background: #102d8a; color: white; }
+.m3i-saludo { position: relative; min-height: 131px; padding: 17px 90px 0 18px; border-radius: 16px; background: #0f2d89; color: white; }
 .m3i-saludo h2 { font-size: 24px; line-height: 29px; font-weight: 700; }
 .m3i-saludo p { margin-top: 9px !important; font-size: 15px; line-height: 18px; }
 .m3i-saludo .m3f-estado { margin-top: 16px; }
@@ -10,7 +10,7 @@
 .m3i-aviso .m3f-boton { height: 46px; margin-top: 6px; }
 .m3i-accesos { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 15px; }
 .m3i-accesos .m3f-boton { padding: 0 16px; }
-.m3i-subtitulo { margin-top: 15px !important; font-size: 17px; line-height: 21px; font-weight: 700; color: #0f172a; }
+.m3i-subtitulo { margin-top: 15px !important; font-size: 17px; line-height: 21px; font-weight: 700; color: #0f162a; }
 .m3i-hijos { margin-top: 15px; }
 
 @media (max-width: 760px) {
