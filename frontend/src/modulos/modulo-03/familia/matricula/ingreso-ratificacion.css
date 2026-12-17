@@ -1,0 +1,10 @@
+.m3fi-ingreso-ficha { padding: 18px; }
+.m3fi-ingreso-documentos .m3fi-titulo { gap: 12px; }
+.m3fi-ingreso-documentos-caja, .m3fi-ingreso-documentos-caja .m3fi-pila { gap: 11px; }
+.m3fi-ingreso-documento { min-height: 123px; display: grid; align-content: start; gap: 8px; padding: 16px; border-radius: 15px; background: var(--m3fi-azul); color: var(--m3fi-tinta); }
+.m3fi-ingreso-documento strong { font-size: 14px; line-height: 18px; }
+.m3fi-ingreso-documento .m3fi-accion-plana { margin-top: 2px; }
+.m3fi-ingreso-estado { color: #15586f; font-size: 13px; line-height: 18px; font-weight: 690; }
+.m3fi-ingreso-revision dl { display: grid; gap: 8px; }
+.m3fi-ingreso-revision dt { font-size: 14px; line-height: 18px; font-weight: 710; margin-bottom: 5px; }
+.m3fi-rat-estudiantes { display: grid; gap: 10px; }
