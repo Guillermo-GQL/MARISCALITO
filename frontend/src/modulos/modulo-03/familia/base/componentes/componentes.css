@@ -1,0 +1,57 @@
+/* Componentes del portal familiar. Escritorio: frames de 1440 × 1024. Celular (≤ 760 px): frames de 390 × 844. */
+.m3f-encabezado h1 { font-size: 30px; line-height: 36px; font-weight: 700; color: #0f162a; }
+.m3f-encabezado p { margin-top: 6.5px !important; font-size: 13px; line-height: 16px; color: #465469; }
+
+.m3f-boton { display: inline-flex; align-items: center; justify-content: center; height: 42px; padding: 0 15px; border-radius: 10px;
+  font: 700 13px/16px "Inter Variable", Inter, sans-serif; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.m3f-boton-principal { border: 0; background: #0f2d89; color: white; }
+.m3f-boton-principal:hover { background: #0c2470; }
+.m3f-boton-secundario { height: 46px; padding: 0 15px; border: 1px solid #e2e8ef; background: white; color: #0f2d89; }
+.m3f-boton-secundario:hover { background: #f8f9fb; }
+.m3f-boton:focus-visible, .m3f-modal-x:focus-visible { outline: 2px solid #0f2d89; outline-offset: 2px; }
+.m3f-acciones { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 9px; margin-top: 16px; }
+
+.m3f-estado { display: inline-flex; align-items: center; gap: 7px; height: 25px; padding: 0 9px; border-radius: 12.5px; font-size: 11px; line-height: 13px;
+  font-weight: 700; white-space: nowrap; }
+.m3f-estado > span { font-size: 6px; line-height: 1; }
+.m3f-tono-info { background: #e6efff; color: #0f2d89; }
+.m3f-tono-exito { background: #dbfbe6; color: #16643d; }
+.m3f-tono-aviso { background: #fff4d1; color: #854d0e; }
+.m3f-tono-error { background: #fee2e2; color: #991b1b; }
+.m3f-tono-neutro { background: #e2e8ef; color: #465469; }
+.m3f-encabezado + * { margin-top: 17.5px !important; }
+.m3f-estado + .m3f-tarjeta, .m3f-estado + .m3f-aviso { margin-top: 16px; }
+
+.m3f-tarjeta { border: 1px solid #e2e8ef; border-radius: 17px; background: white; }
+* + .m3f-tarjeta, * + .m3f-aviso { margin-top: 16px; }
+.m3f-aviso { min-height: 64px; padding: 15px 14px 14px; border-radius: 12px; }
+.m3f-aviso h2 { font-size: 13px; line-height: 16px; font-weight: 700; }
+.m3f-aviso p { margin-top: 6px !important; font-size: 12px; line-height: 15px; }
+
+.m3f-formulario { display: grid; grid-template-columns: repeat(2, minmax(0, 535px)); justify-content: space-between; column-gap: 14px; row-gap: 9px; padding: 18px 16px 18px 18px; }
+.m3f-campo { min-width: 0; }
+.m3f-campo label { display: block; font-size: 12px; line-height: 15px; font-weight: 700; color: #0f162a; }
+.m3f-campo output, .m3f-campo input { display: flex; align-items: center; width: 100%; height: 44px; margin-top: 8px; padding: 0 12px; border: 1px solid #e2e8ef;
+  border-radius: 11px; background: white; color: #0f162a; font: 400 13px/16px "Inter Variable", Inter, sans-serif; }
+.m3f-campo input:focus-visible { outline: 2px solid #0f2d89; outline-offset: 1px; }
+
+.m3f-superposicion { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; overflow: auto; background: rgba(15, 23, 42, .92);
+  font-family: "Inter Variable", Inter, sans-serif; color: #0f162a; }
+.m3f-superposicion *, .m3f-superposicion *::before, .m3f-superposicion *::after { box-sizing: border-box; }
+.m3f-superposicion p, .m3f-superposicion h2 { margin: 0; }
+.m3f-modal { width: 520px; max-width: 100%; padding: 19px; border-radius: 16px; background: white; outline: none; }
+.m3f-modal:focus-visible { outline: none; }
+.m3f-modal-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.m3f-modal-cabecera h2 { font-size: 18px; line-height: 22px; font-weight: 700; }
+.m3f-modal-x { display: grid; place-items: center; flex: 0 0 auto; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: #e6efff; color: #0f2d89; cursor: pointer; }
+.m3f-modal-x .m3f-icono { width: 16px !important; height: 16px !important; }
+.m3f-modal-acciones { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 16px; }
+
+@media (max-width: 760px) {
+  .m3f-encabezado h1 { font-size: 25px; line-height: 30px; }
+  .m3f-acciones { flex-direction: column; align-items: stretch; }
+  .m3f-acciones .m3f-boton, .m3f-modal-acciones .m3f-boton { width: 100%; justify-content: flex-start; }
+  .m3f-modal-acciones { align-items: stretch; }
+  .m3f-formulario { grid-template-columns: minmax(0, 1fr); row-gap: 10px; padding: 16px 16px 18px 18px; }
+  .m3f-acciones .m3f-boton-secundario { height: 44px; }
+}
