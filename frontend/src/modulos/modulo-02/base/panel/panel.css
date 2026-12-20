@@ -1,5 +1,5 @@
 /* Figma: M2 · Coordinador · NUEVO · 01 · Panel académico (3129:3411). Medidas en px del lienzo 1440 × 1024. */
-.m2-panel { position: relative; padding-top: 16px; }
+.m2-panel { position: relative; padding-top: 16px; container-type: inline-size; }
 .m2-panel h1, .m2-panel h2, .m2-panel p, .m2-panel ul { margin: 0; padding: 0; list-style: none; }
 
 /* Tarjeta base: borde #e2e8f0, radio 16 y sombra plana de 2 px (#0f2f5f al 3,5 %). */
@@ -51,20 +51,20 @@
 .m2-panel-leyenda strong { color: #64748b; font-size: 12px; font-weight: 700; line-height: 15px; }
 .m2-panel-nota { position: absolute; left: 24px; top: 203px; color: #94a3b8; font-size: 11px; line-height: 16px; }
 
-.m2-panel-barras-leyenda { position: absolute; left: 520.4px; top: 22px; display: flex; align-items: center; gap: 8px; color: #64748b; font-size: 11px; line-height: 16px; }
+.m2-panel-barras-leyenda { position: absolute; right: 8%; top: 22px; display: flex; align-items: center; gap: 8px; color: #64748b; font-size: 11px; line-height: 16px; }
 .m2-panel-barras-leyenda i { width: 8px; height: 8px; border-radius: 3px; background: #102d8a; }
 .m2-panel-grafico { position: absolute; left: 32px; right: 24px; top: 87px; height: 123px; }
 .m2-panel-guia, .m2-panel-base { position: absolute; left: 0; right: 0; height: 1px; background: #f1f5f9; }
 .m2-panel-base { top: 96px; background: #e2e8f0; }
-.m2-panel-grafico { display: flex; gap: 62px; padding-left: 27.5px; }
-.m2-panel-barra { position: relative; width: 48px; height: 100%; }
+.m2-panel-grafico { display: flex; justify-content: space-between; padding-inline: 4.28% 11.04%; }
+.m2-panel-barra { position: relative; width: min(48px, 12%); height: 100%; }
 .m2-panel-barra strong { position: absolute; left: 0; right: 0; top: -17px; color: #64748b; font-size: 12px; font-weight: 700; line-height: 15px; text-align: center; }
-.m2-panel-barra span { position: absolute; left: 0; bottom: 36px; width: 48px; border-radius: 5px; background: #102d8a; }
+.m2-panel-barra span { position: absolute; left: 0; bottom: 36px; width: 100%; border-radius: 5px; background: #102d8a; }
 .m2-panel-barra small { position: absolute; left: -10px; right: -10px; top: 107px; color: #94a3b8; font-size: 11px; line-height: 16px; text-align: center; }
 
-.m2-panel-actividad table { position: absolute; left: 16px; right: 16px; top: 77px; display: block; border-collapse: collapse; }
+.m2-panel-actividad table { position: absolute; left: 16px; right: 16px; top: 77px; display: block; overflow-x: auto; border-collapse: collapse; }
 .m2-panel-actividad thead, .m2-panel-actividad tbody { display: block; }
-.m2-panel-actividad tr { display: grid; grid-template-columns: 179.93fr 266.56fr 133.28fr 98.63fr; padding-left: 12px; }
+.m2-panel-actividad tr { min-width: 520px; display: grid; grid-template-columns: 179.93fr 266.56fr 133.28fr 98.63fr; padding-left: 12px; }
 .m2-panel-actividad thead tr { height: 38px; align-items: center; padding-top: 6px; border-radius: 8px; background: #f8fafc; }
 .m2-panel-actividad th { color: #64748b; font-size: 11px; font-weight: 700; line-height: 16px; text-align: left; }
 .m2-panel-actividad tbody { padding-top: 50px; }
@@ -86,7 +86,22 @@
 .m2-panel-pie span { color: #94a3b8; }
 .m2-panel-pie p:last-child { text-align: right; }
 
-@media (max-width: 1180px) {
+@container (max-width: 860px) {
   .m2-panel-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .m2-panel-fila-graficos, .m2-panel-fila-listas { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 540px) {
+  .m2-panel-cabecera, .m2-panel-pie { flex-direction: column; align-items: flex-start; }
+  .m2-panel-insignia { margin-top: 0; }
+  .m2-panel-pie p:last-child { text-align: left; }
+  .m2-panel-resumen { grid-template-columns: minmax(0, 1fr); }
+  .m2-panel-dona { left: 16px; }
+  .m2-panel-leyenda { left: 134px; right: 16px; }
+}
+@container (max-width: 430px) {
+  .m2-panel-kpis { grid-template-columns: minmax(0, 1fr); }
+  .m2-tarjeta h2 { font-size: 15px; left: 16px; }
+  .m2-panel-sub { left: 16px; }
+  .m2-panel-barras-leyenda { right: 16px; }
+  .m2-panel-grafico { left: 16px; right: 16px; padding-inline: 4%; }
 }

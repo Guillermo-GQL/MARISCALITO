@@ -1,12 +1,12 @@
 /* M2-09 · Tutorías asignadas. Figma 1440 × 1024: "Tutorías asignadas" (1:15596), "Nueva tutoría" (1:16652), "Gestionar tutoría" (1:16712).
    Prefijo m2t-. El layout del M1 resetea los button: por eso los botones propios llevan selector doble. */
-.m2t { position: relative; padding: 24px 0 48px; color: #0f172a; font-family: "Inter Variable", Inter, sans-serif; }
+.m2t { position: relative; padding: 22px 0 48px; color: #0f172a; font-family: "Inter Variable", Inter, sans-serif; }
 .m2t h1, .m2t h2, .m2t h3, .m2t p { margin: 0; }
-.m2t-ruta { color: #64748b; font-size: 12px; line-height: 15px; }
+.m2t-ruta { color: #596e8c; font-size: 13px; line-height: 21px; }
 
-.m2t-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-top: 12px; }
-.m2t-cabecera h1 { font-size: 28px; font-weight: 700; line-height: 34px; }
-.m2t-cabecera p { margin-top: 8px; color: #475569; font-size: 14px; line-height: 21px; }
+.m2t-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-top: 19px; }
+.m2t-cabecera h1 { color: #121c30; font-size: 28px; font-weight: 600; line-height: 36px; }
+.m2t-cabecera p { margin-top: 3px; color: #596e8c; font-size: 15px; line-height: 23px; }
 .m2t-periodo { flex: none; display: inline-flex; align-items: center; height: 32px; padding: 0 16px; border-radius: 16px; background: #eff6ff;
   color: #102d8a; font-size: 12px; font-weight: 700; white-space: nowrap; }
 

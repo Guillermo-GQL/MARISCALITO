@@ -84,3 +84,15 @@
 .m2-layout-movil .m2-barra-campana { margin-right: 14px; }
 .m2-layout-movil .m2-barra-avatar-chico { margin-right: 0; }
 .m2-layout-movil .m2-contenido { padding: 0 16px; }
+
+/* El panel del coordinador desplaza la navegación y el contenido juntos.
+   En las otras vistas y en el menú móvil se mantiene el scroll independiente. */
+.m2-layout:not(.m2-layout-movil):has(.m2-panel) .m2-barra { position: static; }
+.m2-layout:has(.m2-panel) .m2-menu:not(.m2-menu-movil, .m2-menu-compacto) {
+  min-height: 1024px;
+  top: min(0px, 100dvh - 1024px);
+}
+@media (min-width: 1181px) {
+  .m2-layout:not(.m2-layout-compacto):has(.m2-panel) .m2-contenido { padding-inline: 56px 8px; }
+  .m2-layout:not(.m2-layout-compacto):has(.m2-panel) .m2-barra { padding-inline: 56px 24px; }
+}

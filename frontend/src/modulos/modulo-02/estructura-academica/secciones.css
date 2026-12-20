@@ -1,9 +1,9 @@
 /* M2-03 · Secciones y apertura. Figma 1440 × 1024: "Secciones y apertura" (1:8561), "Nueva sección" (1:12147), "Editar sección" (1:16894), "Revisión de apertura" (1:5228). Prefijo m2s-. */
-.m2s { position: relative; padding: 24px 0 24px; color: #0f172a; font-family: "Inter Variable", Inter, sans-serif; }
+.m2s { position: relative; padding: 28px 0 24px; color: #0f172a; font-family: "Inter Variable", Inter, sans-serif; }
 .m2s h1, .m2s h2, .m2s h3, .m2s p, .m2s ul { margin: 0; padding: 0; }
 .m2s-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.m2s-cabecera h1 { font-size: 28px; font-weight: 700; line-height: 34px; }
-.m2s-cabecera p { margin-top: 8px; color: #475569; font-size: 14px; line-height: 21px; }
+.m2s-cabecera h1 { font-size: 30px; font-weight: 700; line-height: 36px; }
+.m2s-cabecera p { margin-top: 10px; color: #64748b; font-size: 14px; line-height: 17px; }
 .m2s .m2s-nueva { flex: none; min-width: 0; width: 160px; }
 .m2s-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
 .m2s-kpi { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px; }

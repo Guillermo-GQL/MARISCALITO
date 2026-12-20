@@ -2,20 +2,20 @@
 .m2-acceso { display: flex; min-height: 100dvh; background: #ddeaf7; font-family: "Inter Variable", Inter, sans-serif; }
 .m2-acceso button { padding: 0; border: 0; border-radius: 0; font-size: inherit; }
 
-.m2-acceso-fachada { position: relative; flex: 0 0 55%; min-height: 1024px; overflow: hidden; color: white; }
-.m2-acceso-foto { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: fill; pointer-events: none; }
+.m2-acceso-fachada { position: relative; flex: 0 0 55%; min-height: 360px; overflow: hidden; color: white; }
+.m2-acceso-foto { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; pointer-events: none; }
 .m2-acceso-velo { position: absolute; inset: 0; background: #102d8a; opacity: .82; }
 .m2-acceso-fachada > :not(.m2-acceso-foto, .m2-acceso-velo) { position: absolute; left: 64px; margin: 0; white-space: nowrap; }
 .m2-acceso-logo { top: 15px; left: 62px !important; width: 92px; height: 93px; object-fit: contain; }
 .m2-acceso-sistema { top: 127px; font-size: 40px; font-weight: 700; line-height: 39px; }
 /* En Figma el título se apila tres veces (desplazado 1 y 3 px) solo en la pantalla normal. */
-.m2-acceso:not(.m2-acceso-error) .m2-acceso-sistema { text-shadow: 1px 0 0 white, 3px 0 0 white; }
+.m2-acceso:not(.m2-acceso-error) .m2-acceso-sistema::first-line { text-shadow: 1px 0 0 white, 3px 0 0 white; }
 .m2-acceso-error .m2-acceso-sistema { left: 62px !important; line-height: 37px; }
 .m2-acceso-linea { top: 227px; width: 64px; height: 4px; border-radius: 2px; background: #d4a72c; }
 .m2-acceso-ie { top: 246px; font-size: 24px; font-weight: 700; line-height: 29px; }
 .m2-acceso-lugar { top: 280px; left: 62px !important; font-size: 16px; line-height: 27px; }
 
-.m2-acceso-zona { flex: 1 1 45%; display: flex; align-items: center; justify-content: center; padding: 40px 24px; outline: none; }
+.m2-acceso-zona { flex: 1 1 45%; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 40px 24px; outline: none; }
 .m2-acceso-grupo { display: flex; flex-direction: column; align-items: flex-end; gap: 26px; width: 450px; max-width: 100%; }
 
 .m2-acceso-cambiar-rol { display: flex; align-items: center; gap: 13.5px; width: 182px; height: 40px; padding-left: 16px;
@@ -48,11 +48,22 @@
 .m2-acceso-error .m2-acceso-olvido { margin-top: 16px; }
 .m2-acceso-olvido:hover { text-decoration: underline; }
 
-.m2-acceso-ingresar { display: flex !important; align-items: center; gap: 11px; height: 48px; margin-top: 30px; padding-left: 93px !important;
+.m2-acceso-ingresar { display: flex !important; align-items: center; gap: 11px; height: 48px; margin-top: 30px; justify-content: center;
   border-radius: 10px !important; background: #d4af37 !important; color: #0f2f5f !important; font-size: 15px !important; font-weight: 700; }
 .m2-acceso-ingresar:hover { background: #c9a42f !important; }
 
 @media (max-width: 900px) {
   .m2-acceso { flex-direction: column; }
-  .m2-acceso-fachada { flex-basis: auto; min-height: 360px; }
+  .m2-acceso-fachada { flex-basis: auto; }
+}
+
+@media (max-width: 540px) {
+  .m2-acceso-fachada > :not(.m2-acceso-foto, .m2-acceso-velo) { left: 20px !important; }
+  .m2-acceso-sistema { font-size: min(7.8vw, 40px); }
+  .m2-acceso-lugar { font-size: min(4.5vw, 16px); }
+  .m2-acceso-zona { padding: 24px 12px; }
+  .m2-acceso-tarjeta, .m2-acceso-error .m2-acceso-tarjeta { padding: 24px 16px; }
+  .m2-acceso-tarjeta h1 { font-size: 28px; }
+  .m2-acceso-mensaje { height: auto; padding: 10px 6px 10px 41px; }
+  .m2-acceso-mensaje p { position: static; }
 }

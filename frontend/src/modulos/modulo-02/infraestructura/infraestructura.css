@@ -1,10 +1,10 @@
 /* M2-04 · Infraestructura. Figma 1440 × 1024: "Infraestructura" (1:10451), "Registrar salón" (1:16458), "Detalle del salón" (1:16594).
    Prefijo m2i-. El layout del M1 resetea los button: los botones propios llevan selector doble. */
-.m2i { position: relative; padding: 24px 0 24px; color: #0f172a; font-family: "Inter Variable", Inter, sans-serif; }
+.m2i { position: relative; padding: 28px 0 24px; color: #0f172a; font-family: "Inter Variable", Inter, sans-serif; }
 .m2i h1, .m2i h2, .m2i p { margin: 0; }
 .m2i-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.m2i-cabecera h1 { font-size: 28px; font-weight: 700; line-height: 34px; }
-.m2i-cabecera p { margin-top: 8px; color: #475569; font-size: 14px; line-height: 21px; }
+.m2i-cabecera h1 { color: #1e293b; font-size: 31px; font-weight: 700; line-height: 38px; }
+.m2i-cabecera p { margin-top: 5px; color: #64748b; font-size: 14px; line-height: 17px; }
 .m2i .m2i-registrar { flex: none; min-width: 0; width: 160px; }
 
 .m2i-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
