@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { aulaPorId, grados, nombreSeccion, periodos, secciones } from '../base/datos'
 import { BotonM2 } from '../base/componentes/Boton'
 import { irM2, parametrosRuta, useHashM2 } from '../base/rutas'
-import { abrirSeccion, aprobacionDe, aprobaciones, bloqueosDeApertura, faltanParaMinimo, MINIMO_APERTURA, MUESTRA_SOLICITUDES, registrarAprobacion, solicitudesUnicas } from './datos'
+import { abrirSeccion, aprobacionDe, aprobaciones, bloqueosDeApertura, faltanParaMinimo, MINIMO_APERTURA, historialEvaluaciones, registrarAprobacion, solicitudesUnicas } from './datos'
 import './secciones.css'
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
@@ -17,10 +17,12 @@ export default function RevisionApertura() {
   const periodosLista = periodos.usar()
   const id = parametrosRuta().id
   const seccion = todas.find(s => s.id === id) ?? todas.find(s => s.estado === 'Propuesta')
+  const [evaluacion,setEvaluacion]=useState(aprobacionDe(seccion?.id??''))
+  const historial=historialEvaluaciones.usar()
   const [matricula, setMatricula] = useState<boolean | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => { setMatricula(null); setError(null) }, [seccion?.id])
+  useEffect(() => { setMatricula(null); setError(null);setEvaluacion(aprobacionDe(seccion?.id??'')) }, [seccion?.id])
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 4000); return () => clearTimeout(t) }, [aviso])
 
   if (!seccion) return <div className="m2s"><section className="m2s-tarjeta m2s-vacio-pagina" role="status">
@@ -34,10 +36,9 @@ export default function RevisionApertura() {
   const aprobacion = aprobacionDe(seccion.id)
   const unicas = solicitudesUnicas(seccion)
   const faltan = faltanParaMinimo(seccion)
-  const muestra = MUESTRA_SOLICITUDES[seccion.id]
-  const registros = muestra?.total ?? unicas
+  const registros=unicas
   const bloqueos = bloqueosDeApertura(seccion)
-  const esPropuesta = seccion.estado === 'Propuesta'
+  const esPropuesta = seccion.estado === 'Propuesta' && periodo?.estado!=='Cerrado'
   const habilitada = matricula ?? !!seccion.matriculaHabilitada
   const huboCambio = matricula !== null && matricula !== !!seccion.matriculaHabilitada
 
@@ -45,7 +46,7 @@ export default function RevisionApertura() {
     secciones.guardar(lista => lista.map(s => s.id === seccion.id ? { ...s, matriculaHabilitada: habilitada } : s))
     setMatricula(null); setAviso('Propuesta ' + nombre + ' guardada.')
   }
-  const aprobar = () => { registrarAprobacion(seccion); setError(null); setAviso('Aprobación de Dirección registrada (simulada).') }
+  const aprobar = () => { const problema=registrarAprobacion(seccion,evaluacion);setError(problema);if(!problema)setAviso('Evaluación registrada (simulada).') }
   const actualizar = () => setAviso(`Solicitudes actualizadas: ${registros} registros, ${unicas} personas únicas.`)
   const abrir = () => {
     const problema = abrirSeccion(seccion)
@@ -78,7 +79,7 @@ export default function RevisionApertura() {
 
     <section className="m2s-metricas" aria-label="Conteo de solicitudes">
       <article className="m2s-tarjeta m2s-metrica"><span>Solicitudes únicas</span><strong>{unicas}</strong>
-        <small>{registros} registros{muestra?.duplicados ? ` · ${muestra.duplicados} duplicado${muestra.duplicados > 1 ? 's' : ''} excluido${muestra.duplicados > 1 ? 's' : ''}` : ''}</small></article>
+        <small>Fuente M3 · Datos de demostración</small></article>
       <article className="m2s-tarjeta m2s-metrica"><span>Mínimo por sección</span><strong>{MINIMO_APERTURA}</strong><small>Se evalúa cada sección por separado</small></article>
       <article className="m2s-tarjeta m2s-metrica"><span>Faltan para el mínimo</span><strong>{faltan}</strong><small>{faltan > 0 ? 'No se puede abrir todavía' : 'Cumple el mínimo'}</small></article>
     </section>
@@ -86,22 +87,13 @@ export default function RevisionApertura() {
     <div className="m2s-revision-cuerpo">
       <div className="m2s-columna">
         <section className="m2s-tarjeta m2s-bloque">
-          <h2>Solicitudes de apertura · Muestra de registros</h2>
-          <div className="m2s-tabla-contenedor">
-            <table className="m2s-tabla m2s-tabla-solicitudes">
-              <thead><tr><th>Solicitud</th><th>Persona / documento</th><th>Resultado del conteo</th></tr></thead>
-              <tbody>
-                {muestra?.filas.map(f => <tr key={f.id}>
-                  <td data-label="Solicitud">{f.id}</td>
-                  <td data-label="Persona / documento"><b>{f.nombre}</b><br />DNI {f.dni}</td>
-                  <td data-label="Resultado del conteo">{f.resultado}</td>
-                </tr>)}
-              </tbody>
-            </table>
-            {!muestra && <div className="m2s-vacio" role="status"><strong>Sin solicitudes en la muestra</strong>
-              <p>{unicas ? `La sección tiene ${unicas} solicitudes únicas, sin detalle de muestra.` : 'Todavía no hay solicitudes registradas para esta propuesta.'}</p></div>}
-          </div>
-          {muestra && <p className="m2s-pie">Muestra de {muestra.filas.length} de {muestra.total} registros; {unicas} personas únicas{muestra.duplicados ? '; se excluye el duplicado' : ''}.</p>}
+          <h2>Demanda registrada (M3 · solo lectura)</h2><p>{unicas} estudiantes únicos en espera. No se muestra nómina de estudiantes.</p>
+          <fieldset disabled={!esPropuesta}><legend>Comprobación de recursos y decisión</legend>
+          {(['minimoConfirmado','mobiliario','docentes'] as const).map((k,i)=><label key={k} style={{display:'block'}}><input type="checkbox" checked={!!evaluacion[k]} onChange={e=>setEvaluacion({...evaluacion,[k]:e.target.checked})}/> {['Mínimo confirmado por Dirección','Mobiliario disponible','Disponibilidad docente'][i]}</label>)}
+          <label className="m2s-campo">Criterio y evidencia<textarea value={evaluacion.criterio??''} onChange={e=>setEvaluacion({...evaluacion,criterio:e.target.value})}/></label>
+          <label><input type="checkbox" checked={evaluacion.aprobada} onChange={e=>setEvaluacion({...evaluacion,aprobada:e.target.checked})}/> Decisión aprobada por Dirección (simulada)</label>
+          {(['fecha','documento','responsable'] as const).map(k=><label className="m2s-campo" key={k}>{k==='documento'?'Referencia de decisión':k==='fecha'?'Fecha de decisión':'Responsable'}<input type={k==='fecha'?'date':'text'} value={evaluacion[k]??''} onChange={e=>setEvaluacion({...evaluacion,[k]:e.target.value})}/></label>)}</fieldset>
+          <h3>Historial de evaluaciones</h3>{historial.filter(h=>h.seccionId===seccion.id&&h.periodoId===seccion.periodoId).map((h,i)=><p key={i}>{h.evaluacion.fecha??'Pendiente'} · {h.evaluacion.aprobada?'Aprobada':'Pendiente/no aprobada'} · {h.evaluacion.responsable??'—'} · {h.evaluacion.documento??'—'}</p>)}
         </section>
         <aside className="m2s-nota-solicitudes"><i aria-hidden="true">i</i><div><strong>Las solicitudes no son matrícula.</strong>
           <span>La matrícula efectiva debe ser menor o igual al aforo aprobado del salón. Las solicitudes de apertura no generan vacantes ni matrícula automática.</span></div></aside>
@@ -137,7 +129,7 @@ export default function RevisionApertura() {
         <BotonM2 variante="secundario" onClick={() => irM2('secciones')}>Volver</BotonM2>
         <BotonM2 variante="secundario" disabled={!esPropuesta || !huboCambio} onClick={guardar}>Guardar propuesta</BotonM2>
         <BotonM2 variante="secundario" disabled={!esPropuesta} onClick={actualizar}>Actualizar solicitudes</BotonM2>
-        <BotonM2 variante="secundario" disabled={!esPropuesta || aprobacion.aprobada} onClick={aprobar}>Registrar aprobación</BotonM2>
+        <BotonM2 variante="secundario" disabled={!esPropuesta} onClick={aprobar}>Guardar evaluación</BotonM2>
         <BotonM2 className="m2s-abrir" disabled={!esPropuesta || bloqueos.length > 0} onClick={abrir}>Abrir sección</BotonM2>
       </div>
     </footer>

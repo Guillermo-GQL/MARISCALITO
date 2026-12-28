@@ -9,10 +9,10 @@ export interface NuevoAnio { anio: number; nombre: string; inicio: string; fin: 
  * Figma: "M2 · Coordinador · Modal · Registrar año" (32:935). Se abre con "Registrar año".
  * Reglas del aviso de Figma: el año debe ser único y la fecha final posterior a la de inicio.
  */
-export function RegistrarAnio({ registrados, onGuardar, onCerrar }: {
-  registrados: number[]; onGuardar: (nuevo: NuevoAnio) => void; onCerrar: () => void
+export function RegistrarAnio({ registrados, disponibles, onGuardar, onCerrar }: {
+  registrados: number[]; disponibles: number[]; onGuardar: (nuevo: NuevoAnio) => void; onCerrar: () => void
 }) {
-  const sugerido = Math.max(...registrados) + 1
+  const sugerido = disponibles[0] ?? Math.max(...registrados) + 1
   const [anio, setAnio] = useState(String(sugerido))
   const [nombre, setNombre] = useState('Año lectivo ' + sugerido)
   const [nombreEditado, setNombreEditado] = useState(false)
@@ -33,6 +33,7 @@ export function RegistrarAnio({ registrados, onGuardar, onCerrar }: {
   const guardar = () => {
     const numero = Number(anio)
     if (anio.length !== 4) return setError('Ingresa un año de cuatro dígitos.')
+    if (!disponibles.includes(numero)) return setError('Selecciona primero un año del catálogo sin periodo registrado.')
     if (registrados.includes(numero)) return setError('El año ' + numero + ' ya está registrado. El año debe ser único.')
     if (!nombre.trim()) return setError('Ingresa el nombre del periodo.')
     if (!esFecha(inicio) || !esFecha(fin)) return setError('Escribe las fechas con el formato dd/mm/aaaa.')
@@ -52,7 +53,7 @@ export function RegistrarAnio({ registrados, onGuardar, onCerrar }: {
     <p className="m2p-registrar-sub">Configura los datos generales y el calendario del nuevo periodo.</p>
     <button type="button" className="m2p-registrar-x" aria-label="Cerrar" onClick={onCerrar}><Icono nombre="cerrar" tam={18} grosor={1.8} color="#64748b" /></button>
     <form className="m2p-registrar-campos" onSubmit={evento => { evento.preventDefault(); guardar() }}>
-      {campo('m2p-anio', 'Año', anio, cambiarAnio, { inputMode: 'numeric' })}
+      <label className="m2p-registrar-campo">Año desde catálogo<select value={anio} onChange={e=>cambiarAnio(e.target.value)}>{disponibles.map(a=><option key={a} value={a}>{a}</option>)}</select></label>
       {campo('m2p-nombre', 'Nombre del periodo', nombre, valor => { setNombre(valor); setNombreEditado(true) })}
       {campo('m2p-inicio', 'Inicio del calendario escolar', inicio, setInicio, { placeholder: 'dd/mm/aaaa' })}
       {campo('m2p-fin', 'Fin del calendario escolar', fin, setFin, { placeholder: 'dd/mm/aaaa' })}

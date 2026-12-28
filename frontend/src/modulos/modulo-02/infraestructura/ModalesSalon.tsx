@@ -1,6 +1,7 @@
 /** Figma: "Registrar salón" (1:16458) y "Detalle del salón" (1:16594). El modo "Editar" reutiliza el formulario de Registrar (Figma no tiene frame propio). */
 import { useState } from 'react'
 import type { Aula, Turno } from '../base/datos'
+import { ajustarCapacidad, maximoDe, pabellones, pisos, ubicacionDe, ubicacionOperativa } from './catalogos'
 import { TURNOS } from '../base/datos'
 import { BotonM2 } from '../base/componentes/Boton'
 import { CerrarModal, ModalM2 } from '../base/componentes/Modal'
@@ -28,6 +29,7 @@ function Nota({ titulo, texto, tono = 'info' }: { titulo: string; texto: string;
 
 export function RegistrarSalon({ editando, onCerrar, onGuardado }: { editando?: Aula; onCerrar: () => void; onGuardado: (mensaje: string) => void }) {
   const [f, setF] = useState<FormularioSalon>(editando ? formularioDeSalon(editando) : { ...SALON_VACIO })
+  const listaPisos=pisos.usar(), listaPabellones=pabellones.usar()
   const [errores, setErrores] = useState<Errores>({})
   const limite = !editando && altasRestantes() <= 0
   const capacidad = Number(f.capacidad)
@@ -59,7 +61,11 @@ export function RegistrarSalon({ editando, onCerrar, onGuardado }: { editando?: 
       <Campo id="m2i-nombre" etiqueta="Nombre del salón" error={e('nombre')}>
         <input id="m2i-nombre" value={f.nombre} onChange={ev => cambiar('nombre', ev.target.value)} {...aria('nombre')} />
       </Campo>
-      <Campo id="m2i-capacidad" etiqueta="Capacidad autorizada" error={e('capacidad')}>
+      <Campo id="m2i-pisoId" etiqueta="Pabellón / Piso" error={e('pisoId')}>
+        <select id="m2i-pisoId" value={f.pisoId} onChange={ev=>cambiar('pisoId',ev.target.value)}>
+         <option value="">Seleccionar ubicación</option>{listaPisos.filter(p=>ubicacionOperativa(p.id)||p.id===f.pisoId).map(p=><option key={p.id} value={p.id}>{listaPabellones.find(b=>b.id===p.pabellonId)?.nombre} · {p.nombre}</option>)}</select>
+      </Campo>
+      <Campo id="m2i-capacidad" etiqueta="Aforo acreditado" error={e('capacidad')}>
         <input id="m2i-capacidad" inputMode="numeric" value={f.capacidad} onChange={ev => cambiar('capacidad', ev.target.value.replace(/[^\d]/g, ''))} {...aria('capacidad')} />
       </Campo>
       <Campo id="m2i-turno" etiqueta="Turno" error={e('turno')}>
@@ -109,6 +115,10 @@ export function DetalleSalon({ aula, onCerrar, onEditar }: { aula: Aula; onCerra
   const d = detalleDe(aula)
   const seccion = seccionDeAula(aula.id)
   const estado = estadoVisible(aula)
+  const [maximo,setMaximo]=useState(String(seccion?maximoDe(seccion):0))
+  const [motivo,setMotivo]=useState(''),[referencia,setReferencia]=useState(''),[responsable,setResponsable]=useState(''),[mensaje,setMensaje]=useState('')
+  const ubicacion=ubicacionDe(aula.id)
+  const guardarMaximo=()=>{if(!seccion)return;const error=ajustarCapacidad(seccion.id,seccion.periodoId,Number(maximo),motivo,referencia,responsable);setMensaje(error??'Capacidad actualizada.')}
   const sustento = aula.aforoAprobado && d.documento ? `${d.documento} · ${d.entidad}` : 'Aforo sin aprobar'
   return <ModalM2 titulo={'Detalle del salón ' + aula.codigo} onCerrar={onCerrar} className="m2i-modal">
     <CerrarModal onClick={onCerrar} />
@@ -117,7 +127,8 @@ export function DetalleSalon({ aula, onCerrar, onEditar }: { aula: Aula; onCerra
     <div className="m2i-formulario">
       <DatoSolo etiqueta="Código" valor={aula.codigo} />
       <DatoSolo etiqueta="Ambiente" valor={aula.nombre} />
-      <DatoSolo etiqueta="Capacidad autorizada" valor={aula.aforoAprobado ? `${aula.aforo} estudiantes` : 'Sin aforo aprobado'} />
+      <DatoSolo etiqueta="Aforo acreditado" valor={aula.aforoAprobado ? `${aula.aforo} estudiantes` : 'Sin aforo aprobado'} />
+      <DatoSolo etiqueta="Ubicación" valor={(ubicacion.pabellon?.nombre??"—")+" · "+(ubicacion.piso?.nombre??"—")} />
       <DatoSolo etiqueta="Estado" valor={estado} />
       <div className="m2i-fila-turno"><span className="m2i-etiqueta">Turno</span><span>{d.turno}</span>
         {seccion && <><span className="m2i-etiqueta">Sección</span><span>{seccion.gradoId.replace('SEC-', '')}.º {seccion.letra}</span></>}</div>
@@ -126,6 +137,12 @@ export function DetalleSalon({ aula, onCerrar, onEditar }: { aula: Aula; onCerra
       ? <Nota titulo={`Ocupación: ${ocupacionDeAula(aula.id)} · Vacantes: ${vacantesDeAula(aula.id)}`}
           texto={`${d.generales} generales + ${d.reservas} reservas dentro del aforo`} tono={estado === 'Sobreaforo' ? 'error' : 'info'} />
       : <Nota titulo="Sin aforo aprobado" texto="No permite ofertar vacantes hasta registrar la aprobación." tono="error" />}
+    {seccion&&<section><h3>Ajustar capacidad máxima autorizada</h3><p>Matriculados (M3 · datos de demostración): {seccion.matriculados??0} · Solo lectura</p>
+      <div className="m2i-formulario"><Campo id="maximo" etiqueta="Máximo autorizado"><input id="maximo" type="number" min={1} max={aula.aforo} value={maximo} onChange={e=>setMaximo(e.target.value)}/></Campo>
+      <Campo id="motivo" etiqueta="Motivo"><input id="motivo" value={motivo} onChange={e=>setMotivo(e.target.value)}/></Campo>
+      <Campo id="referencia" etiqueta="Autorización de Dirección"><input id="referencia" value={referencia} onChange={e=>setReferencia(e.target.value)}/></Campo>
+      <Campo id="responsable" etiqueta="Responsable"><input id="responsable" value={responsable} onChange={e=>setResponsable(e.target.value)}/></Campo></div>
+      <BotonM2 onClick={guardarMaximo}>Guardar ajuste</BotonM2>{mensaje&&<p role="status">{mensaje}</p>}</section>}
     <div className="m2i-acciones">
       <BotonM2 variante="secundario" onClick={onEditar}>Editar</BotonM2>
       <BotonM2 className="m2i-principal" onClick={onCerrar}>Cerrar</BotonM2>

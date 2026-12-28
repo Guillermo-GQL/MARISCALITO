@@ -1,4 +1,5 @@
-import { aulaPorId, aulas, crearAlmacen, grados, secciones } from '../base/datos'
+import { maximoDe, ubicaciones, ubicacionOperativa } from '../infraestructura/catalogos'
+import { aulaPorId, aulas, crearAlmacen, grados, periodos, secciones } from '../base/datos'
 import type { Aula, Seccion, Turno } from '../base/datos'
 
 /**
@@ -17,6 +18,11 @@ export interface AprobacionDireccion {
   /** Fecha y documento solo existen cuando la aprobación se registró (simulada). */
   fecha?: string
   documento?: string
+  responsable?: string
+  mobiliario?: boolean
+  docentes?: boolean
+  minimoConfirmado?: boolean
+  criterio?: string
 }
 
 /** Aprobación simulada de Dirección por sección. Sin registro = pendiente. */
@@ -44,9 +50,15 @@ export const faltanParaMinimo = (s: Seccion) => Math.max(MINIMO_APERTURA - solic
 export function bloqueosDeApertura(s: Seccion): string[] {
   const motivos: string[] = []
   if (faltanParaMinimo(s) > 0) motivos.push('faltan estudiantes únicos')
-  if (!aprobacionDe(s.id).aprobada) motivos.push('aprobación de Dirección')
+  const evaluacion=aprobacionDe(s.id)
+  if (!evaluacion.aprobada || !evaluacion.responsable || !evaluacion.documento || !evaluacion.fecha) motivos.push('aprobación documentada de Dirección')
+  if (!evaluacion.minimoConfirmado) motivos.push('confirmación del mínimo')
+  if (!evaluacion.mobiliario) motivos.push('mobiliario disponible')
+  if (!evaluacion.docentes) motivos.push('disponibilidad docente')
+  if (!periodos.leer().some(p=>p.id===s.periodoId&&p.estado!=='Cerrado')) motivos.push('periodo cerrado')
+  if(s.estado!=='Propuesta') motivos.push('sección no propuesta')
   const aula = aulaPorId(s.aulaId)
-  if (!aula || !aula.aforoAprobado || aula.estado === 'Inactivo') motivos.push('aula con aforo aprobado')
+  if (!aula || !aula.aforoAprobado || aula.estado !== 'Activo' || !ubicacionOperativa(ubicaciones.leer()[s.aulaId]) || maximoDe(s)>aula.aforo) motivos.push('aula con aforo aprobado')
   return motivos
 }
 
@@ -58,22 +70,23 @@ export interface FormularioSeccion {
   letra: string
   turno: Turno | ''
   aulaId: string
+  maximo: string
 }
 
-export const SECCION_VACIA = (periodoId: string): FormularioSeccion => ({ periodoId, gradoId: '', letra: '', turno: '', aulaId: '' })
+export const SECCION_VACIA = (periodoId: string): FormularioSeccion => ({ periodoId, gradoId: '', letra: '', turno: '', aulaId: '', maximo:'' })
 
-export const formularioDeSeccion = (s: Seccion): FormularioSeccion => ({ periodoId: s.periodoId, gradoId: s.gradoId, letra: s.letra, turno: s.turno, aulaId: s.aulaId })
+export const formularioDeSeccion = (s: Seccion): FormularioSeccion => ({ periodoId: s.periodoId, gradoId: s.gradoId, letra: s.letra, turno: s.turno, aulaId: s.aulaId, maximo:String(maximoDe(s)) })
 
 /** Aulas que se pueden proponer: activas, con aforo aprobado y sin otra sección activa en el mismo periodo y turno. */
 export function aulasDisponibles(f: Pick<FormularioSeccion, 'periodoId' | 'turno'>, editandoId?: string): Aula[] {
-  return aulas.leer().filter(a => a.estado !== 'Inactivo' && a.aforoAprobado &&
+  return aulas.leer().filter(a => a.estado === 'Activo' && a.aforoAprobado && ubicacionOperativa(ubicaciones.leer()[a.id]) &&
     !secciones.leer().some(s => s.id !== editandoId && s.aulaId === a.id && s.periodoId === f.periodoId && s.estado !== 'Inactiva' && (!f.turno || s.turno === f.turno)))
 }
 
 /** Errores por campo; vacío si todo es válido. Clave única: periodo + grado + letra. */
 export function validarSeccion(f: FormularioSeccion, editandoId?: string): Partial<Record<keyof FormularioSeccion, string>> {
   const errores: Partial<Record<keyof FormularioSeccion, string>> = {}
-  if (!f.periodoId) errores.periodoId = 'Elige el periodo lectivo.'
+  if (!periodos.leer().some(p=>p.id===f.periodoId&&p.estado!=='Cerrado')) errores.periodoId = 'Elige el periodo lectivo.'
   if (!f.gradoId) errores.gradoId = 'Elige el grado.'
   else if (!grados.leer().some(g => g.id === f.gradoId && g.estado === 'Activo')) errores.gradoId = 'El grado elegido no está activo.'
   if (!f.letra) errores.letra = 'Ingresa la letra de la sección.'
@@ -86,6 +99,9 @@ export function validarSeccion(f: FormularioSeccion, editandoId?: string): Parti
     else if (!aula.aforoAprobado) errores.aulaId = 'El aula no tiene aforo aprobado: no permite ofertar vacantes.'
     else if (f.periodoId && f.turno && !aulasDisponibles(f, editandoId).some(a => a.id === f.aulaId)) errores.aulaId = 'El aula ya está asignada a otra sección en ese periodo y turno.'
   }
+  const max=Number(f.maximo), aula=aulaPorId(f.aulaId), anterior=secciones.leer().find(s=>s.id===editandoId&&s.periodoId===f.periodoId)
+  if(!Number.isInteger(max)||max<1||!aula||max>aula.aforo||max<(anterior?.matriculados??0)||max<(anterior?.reserva??0)) errores.maximo='El máximo debe estar entre la matrícula/reserva y el aforo acreditado.'
+  if(anterior&&max>maximoDe(anterior)) errores.maximo='Para aumentar el máximo usa el ajuste autorizado desde Aulas.'
   const id = identificador(f.gradoId, f.letra)
   if (f.periodoId && f.gradoId && f.letra && secciones.leer().some(s => s.id !== editandoId && s.periodoId === f.periodoId && s.gradoId === f.gradoId && s.letra === f.letra))
     errores.letra = `Ya existe la sección ${id.replace(/^(\d)/, '$1.º ')} en este periodo (clave única: periodo + grado + sección).`
@@ -94,24 +110,24 @@ export function validarSeccion(f: FormularioSeccion, editandoId?: string): Parti
 
 /** Crea la propuesta o actualiza una sección. */
 export function guardarSeccion(f: FormularioSeccion, editandoId?: string, matriculaHabilitada?: boolean): Seccion {
-  const id = editandoId ?? identificador(f.gradoId, f.letra)
+  const id = editandoId ?? (f.periodoId==='P2026'?identificador(f.gradoId, f.letra):f.periodoId+'-'+identificador(f.gradoId, f.letra))
   if (editandoId) {
-    secciones.guardar(lista => lista.map(s => s.id === editandoId ? { ...s, aulaId: f.aulaId, turno: f.turno as Turno, matriculaHabilitada: matriculaHabilitada ?? s.matriculaHabilitada } : s))
+    secciones.guardar(lista => lista.map(s => s.id === editandoId ? { ...s, aulaId: f.aulaId, maximoAutorizado:Number(f.maximo), turno: f.turno as Turno, matriculaHabilitada: matriculaHabilitada ?? s.matriculaHabilitada } : s))
     return secciones.leer().find(s => s.id === id)!
   }
-  const nueva: Seccion = { id, gradoId: f.gradoId, letra: f.letra, turno: f.turno as Turno, aulaId: f.aulaId, estado: 'Propuesta', periodoId: f.periodoId, solicitudes: 0 }
+  const nueva: Seccion = { id, gradoId: f.gradoId, letra: f.letra, turno: f.turno as Turno, aulaId: f.aulaId, estado: 'Propuesta', periodoId: f.periodoId, solicitudes: 0, maximoAutorizado:Number(f.maximo) }
   secciones.guardar(lista => [...lista, nueva])
   return nueva
 }
 
 /** Registra la aprobación de Dirección (simulada: no hay backend). */
-export function registrarAprobacion(seccion: Seccion) {
-  const hoy = new Date()
-  aprobaciones.guardar(actual => ({ ...actual, [seccion.id]: {
-    aprobada: true,
-    fecha: hoy.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
-    documento: 'Resolución DEMO-' + seccion.periodoId.replace('P', '') + '-' + seccion.id,
-  } }))
+export const historialEvaluaciones=crearAlmacen<{seccionId:string;periodoId:string;evaluacion:AprobacionDireccion}[]>([])
+export function registrarAprobacion(seccion: Seccion, evaluacion:AprobacionDireccion) {
+  if(seccion.estado!=='Propuesta'||!periodos.leer().some(p=>p.id===seccion.periodoId&&p.estado!=='Cerrado'))return 'No se puede evaluar esta sección.'
+  if(evaluacion.aprobada&&(!evaluacion.fecha||!evaluacion.documento?.trim()||!evaluacion.responsable?.trim()||!evaluacion.minimoConfirmado||!evaluacion.mobiliario||!evaluacion.docentes||faltanParaMinimo(seccion)>0))return 'Completa los recursos, la demanda mínima y la evidencia de Dirección.'
+  aprobaciones.guardar(xs=>({...xs,[seccion.id]:{...evaluacion}}))
+  historialEvaluaciones.guardar(xs=>[...xs,{seccionId:seccion.id,periodoId:seccion.periodoId,evaluacion:{...evaluacion}}])
+  return null
 }
 
 /** Abre una propuesta si cumple los requisitos. Devuelve el mensaje de error, o null. */

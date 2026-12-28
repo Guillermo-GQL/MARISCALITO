@@ -1,5 +1,9 @@
 import { docentes, especialidades, asignaciones, tutorias, periodos, crearAlmacen, type Docente } from '../base/datos'
 
+import { leerUsuarios } from '../../modulo-01/usuarios/datosUsuarios'
+export function buscarPersonaM1(dni:string) {
+  try { return leerUsuarios().find(p=>!p.eliminado&&p.dni===dni.trim()&&p.rol!=='Estudiante') } catch { return undefined }
+}
 export type BorradorDocente = Omit<Docente, 'id'>
 export const nuevoDocente = (): BorradorDocente => ({
   dni: '', nombres: '', apellidos: '', correo: '', celular: '', condicion: 'Contratado', especialidadIds: [], estado: 'Activo',
@@ -13,11 +17,13 @@ export function validarDocente(b: BorradorDocente, periodoId: string, id?: strin
   if (id && !anterior) errores.push('La ficha docente ya no existe.')
   if (!periodos.leer().some(p => p.id === periodoId && p.estado !== 'Cerrado')) errores.push('Selecciona un periodo abierto.')
   if (!dniValido(b.dni)) errores.push('El DNI debe tener 8 dígitos.')
+  const persona=buscarPersonaM1(b.dni)
+  if(!anterior&&(!persona||persona.nombres!==b.nombres||persona.apellidos!==b.apellidos||persona.correo!==b.correo||persona.telefono!==b.celular)) errores.push('Selecciona una identidad existente en Módulo 1 sin modificar sus datos.')
   if (anterior && anterior.dni !== b.dni.trim()) errores.push('No se permite cambiar la identidad recuperada.')
   if (docentes.leer().some(d => d.dni === b.dni.trim() && d.id !== id)) errores.push('Este DNI ya tiene una ficha docente.')
   if (!b.nombres.trim() || !b.apellidos.trim()) errores.push('Completa nombres y apellidos.')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.correo.trim())) errores.push('Ingresa un correo válido.')
-  if (!/^(?:\+51)?9\d{8}$/.test(b.celular.replace(/[\s-]/g, ''))) errores.push('Ingresa un celular peruano de 9 dígitos.')
+  if (b.celular && !/^(?:\+51)?9\d{8}$/.test(b.celular.replace(/[\s-]/g, ''))) errores.push('Ingresa un celular peruano de 9 dígitos.')
   const ids = new Set(b.especialidadIds)
   if (!ids.size || ids.size !== b.especialidadIds.length || [...ids].some(x => !especialidades.leer().some(e => e.id === x && e.estado === 'Activo') && !anterior?.especialidadIds.includes(x))) errores.push('Selecciona especialidades válidas y sin duplicados.')
   if (!['Nombrado','Contratado'].includes(b.condicion) || !['Activo','Inactivo'].includes(b.estado)) errores.push('Condición o estado inválido.')

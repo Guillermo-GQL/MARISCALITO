@@ -47,5 +47,10 @@ export function guardarSolicitud(s:Solicitud, autorizado=false) {
 export function solicitudDe(p:Programacion):Solicitud|undefined { const b=bloques.leer().find(b=>b.id===p.bloqueId);const h=horarios.leer().find(h=>h.id===b?.horarioId);if(!b||!h)return;return {periodoId:h.periodoId,seccionId:h.seccionId,dia:b.dia,inicio:b.inicio,fin:b.fin,asignacionId:p.asignacionId,aulaId:p.aulaId,editarId:p.id} }
 export function conflictosHorario(h:Horario) {return programaciones.leer().flatMap(p=>{const s=solicitudDe(p);return s&&s.periodoId===h.periodoId&&s.seccionId===h.seccionId?comprobar(s).cruces:[]})}
 export function alternativas(s:Solicitud) {return DIAS.map(dia=>franjas.map<Solicitud>(([inicio,fin])=>({...s,dia,inicio,fin})).find(a=>comprobar(a).valido)).filter((x):x is Solicitud=>!!x)}
-export function publicarHorario(h:Horario) { const ps=programaciones.leer().filter(p=>bloques.leer().some(b=>b.id===p.bloqueId&&b.horarioId===h.id));if(!ps.length||ps.some(p=>{const s=solicitudDe(p);return !s||!comprobar(s).valido}))return false;horarios.guardar(xs=>xs.map(x=>x.id===h.id?{...x,estado:'Publicado'}:x));return true }
+export function horasPorCurso(h:Horario) {
+ const sec=secciones.leer().find(s=>s.id===h.seccionId&&s.periodoId===h.periodoId)
+ const plan=planCursos.leer().filter(p=>p.periodoId===h.periodoId&&p.gradoId===sec?.gradoId&&p.horasSemanales>0)
+ return plan.map(p=>({cursoId:p.cursoId,aprobadas:p.horasSemanales,programadas:programaciones.leer().reduce((n,x)=>{const b=bloques.leer().find(b=>b.id===x.bloqueId&&b.horarioId===h.id);const a=asignaciones.leer().find(a=>a.id===x.asignacionId&&a.cursoId===p.cursoId);return n+(b&&a?(minutos(b.fin)-minutos(b.inicio))/45:0)},0)}))
+}
+export function publicarHorario(h:Horario) { const carga=horasPorCurso(h);if(!carga.length||carga.some(c=>c.aprobadas!==c.programadas))return false; const ps=programaciones.leer().filter(p=>bloques.leer().some(b=>b.id===p.bloqueId&&b.horarioId===h.id));if(!ps.length||ps.some(p=>{const s=solicitudDe(p);return !s||!comprobar(s).valido}))return false;horarios.guardar(xs=>xs.map(x=>x.id===h.id?{...x,estado:'Publicado'}:x));return true }
 export const parametros = (s:Solicitud):Record<string,string>=>Object.fromEntries(Object.entries(s).filter(([,v])=>v!==undefined))

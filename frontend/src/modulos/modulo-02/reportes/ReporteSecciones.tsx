@@ -75,7 +75,7 @@ export function ReporteSecciones({ variante }: { variante: Variante }) {
       {filtro('periodoId', 'Periodo: ' + anioDe(borrador.periodoId), anios.map(a => ({ valor: a.id, texto: String(a.anio) })))}
       {filtro('gradoId', 'Grado: ' + (borrador.gradoId === TODOS ? TODOS : grados.leer().find(g => g.id === borrador.gradoId)?.corto),
         [{ valor: TODOS, texto: TODOS }, ...grados.leer().map(g => ({ valor: g.id, texto: g.corto }))])}
-      {filtro('estado', 'Estado: ' + borrador.estado, [TODOS, 'Abierta', 'Inactiva'].map(e => ({ valor: e, texto: e })))}
+      {filtro('estado', 'Estado: ' + borrador.estado, [TODOS, 'Abierta', 'Propuesta', 'Inactiva'].map(e => ({ valor: e, texto: e })))}
       {filtro('salon', borrador.salon === TODOS ? 'Buscar sección o salón' : borrador.salon,
         [{ valor: TODOS, texto: TODOS }, ...salones.map(s => ({ valor: s, texto: s }))], 250)}
       <button type="button" className="m2r-consultar" onClick={() => { setAplicados(borrador); setAbierto(null) }}>Consultar</button>
@@ -90,7 +90,7 @@ export function ReporteSecciones({ variante }: { variante: Variante }) {
     <section className="m2r-tabla" aria-labelledby="m2r-tabla-titulo">
       <h2 id="m2r-tabla-titulo">Grados y secciones del periodo {anio}</h2>
       <table>
-        <thead><tr>{['Grado', 'Sección', 'Turno', 'Estado', 'Salón', 'Tutor', 'Aforo / reserva', 'Matriculados', 'Vacantes']
+        <thead><tr>{['Grado', 'Sección', 'Turno', 'Estado', 'Salón', 'Tutor', 'Aforo / reserva / máximo', 'Matriculados (M3 demo)', 'Vacantes']
           .map(columna => <th key={columna} scope="col">{columna}</th>)}</tr></thead>
         <tbody>
           {filas.map(fila => <Fila key={fila.id} fila={fila} completo={variante === 'resumen'} />)}

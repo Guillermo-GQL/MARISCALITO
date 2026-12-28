@@ -66,8 +66,8 @@ export default function PlanCurricular() {
     evento.preventDefault()
     if (!editor || cerrado || !grado || !idsHabilitados.has(editor.curso.id) || !editor.curso.gradoIds.includes(grado.id)) return
     const horas = Number(editor.horas)
-    if (!editor.horas.trim() || !Number.isSafeInteger(horas) || horas < 0) {
-      setMensaje('Ingresa un número entero de horas pedagógicas semanales.')
+    if (!editor.horas.trim() || !Number.isSafeInteger(horas) || horas <= 0) {
+      setMensaje('Ingresa un número entero positivo de horas pedagógicas semanales.')
       return
     }
     planCursos.guardar(actual => {

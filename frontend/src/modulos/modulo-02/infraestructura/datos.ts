@@ -1,4 +1,5 @@
 import { aulaPorId, aulas, crearAlmacen, secciones } from '../base/datos'
+import { maximoDe, ubicaciones, ubicacionOperativa } from './catalogos'
 import type { Aula, EstadoAula, Seccion, Turno } from '../base/datos'
 
 /**
@@ -52,7 +53,8 @@ export const ocupacionDeAula = (aulaId: string): number => {
 export const vacantesDeAula = (aulaId: string): number => {
   const aula = aulaPorId(aulaId)
   if (!aula || !aula.aforoAprobado || aula.estado === 'Inactivo') return 0
-  return Math.max(aula.aforo - ocupacionDeAula(aulaId), 0)
+  const s=seccionDeAula(aulaId)
+  return Math.max((s ? maximoDe(s) : aula.aforo) - ocupacionDeAula(aulaId), 0)
 }
 
 /** Estado mostrado: un salón activo con más ocupados que aforo está en sobreaforo. */
@@ -86,6 +88,7 @@ export function resumenInfraestructura(lista: Aula[] = aulas.leer()): ResumenInf
 export interface FormularioSalon {
   codigo: string
   nombre: string
+  pisoId: string
   capacidad: string
   turno: Turno | ''
   /** Cantidad de reservas (PCD) dentro del aforo; '' = sin elegir. */
@@ -95,7 +98,7 @@ export interface FormularioSalon {
   entidad: string
 }
 
-export const SALON_VACIO: FormularioSalon = { codigo: '', nombre: '', capacidad: '', turno: '', reservas: '', estado: '', documento: '', entidad: '' }
+export const SALON_VACIO: FormularioSalon = { codigo: '', nombre: '', pisoId:'', capacidad: '', turno: '', reservas: '', estado: '', documento: '', entidad: '' }
 
 /** Opciones finitas de distribución: de 0 a 3 reservas, siempre generales + reservas = aforo. */
 export const opcionesDistribucion = (capacidad: number) => [0, 1, 2, 3].filter(r => r <= capacidad).map(r => ({
@@ -111,7 +114,7 @@ const normalizarCodigo = (c: string) => c.trim().toUpperCase().replace(/\s+/g, '
 
 export const formularioDeSalon = (aula: Aula): FormularioSalon => {
   const d = detalleDe(aula)
-  return { codigo: aula.codigo, nombre: aula.nombre, capacidad: String(aula.aforo), turno: d.turno,
+  return { codigo: aula.codigo, nombre: aula.nombre, pisoId: ubicaciones.leer()[aula.id] ?? '', capacidad: String(aula.aforo), turno: d.turno,
     reservas: aula.aforoAprobado ? String(d.reservas) : '', estado: aula.estado === 'Inactivo' ? 'Inactivo' : 'Activo', documento: d.documento, entidad: d.entidad }
 }
 
@@ -126,6 +129,8 @@ export function validarSalon(f: FormularioSalon, editandoId?: string): Partial<R
   const capacidad = Number(f.capacidad)
   if (!f.capacidad.trim()) errores.capacidad = 'Ingresa la capacidad autorizada.'
   else if (!Number.isInteger(capacidad) || capacidad < 1) errores.capacidad = 'La capacidad debe ser un número entero mayor que 0.'
+  if (!ubicacionOperativa(f.pisoId)) errores.pisoId = 'Selecciona un piso de un pabellón operativo.'
+  if (editandoId && secciones.leer().some(s=>s.aulaId===editandoId&&s.estado!=='Inactiva'&&(capacidad<Math.max(s.matriculados??0,s.maximoAutorizado??0)||f.estado==='Inactivo'))) errores.capacidad='El cambio afectaría una sección vinculada: revisa su máximo y matrícula antes de modificar el aula.'
   if (!f.turno) errores.turno = 'Elige el turno.'
   if (!f.estado) errores.estado = 'Elige el estado del salón.'
   const tieneDocumento = !!f.documento.trim(), tieneEntidad = !!f.entidad.trim()
@@ -152,6 +157,7 @@ export function guardarSalon(f: FormularioSalon, editandoId?: string): Aula {
     ...(actual[aula.id] ?? detalleInicial(aula)), turno: f.turno as Turno, generales: aprobado ? capacidad - reservas : 0, reservas,
     documento: f.documento.trim(), entidad: f.entidad.trim(),
   } }))
+  ubicaciones.guardar(xs=>({...xs,[aula.id]:f.pisoId}))
   if (!editandoId) altasDeLaSesion++
   // Con el nuevo aforo, el estado real puede ser sobreaforo.
   aulas.guardar(lista => lista.map(a => a.id === aula.id ? { ...a, estado: estadoVisible(a) } : a))
@@ -174,7 +180,7 @@ export function distribuirEstudiante(aulaId: string, estudiante: string): string
   if (aula.estado === 'Inactivo') return `${aula.codigo} está inactivo.`
   if (!aula.aforoAprobado) return `${aula.codigo} no tiene aforo aprobado: no permite ofertar vacantes.`
   const antes = ocupacionDeAula(aulaId)
-  if (antes >= aula.aforo) return `${aula.codigo} no tiene vacantes: ${antes} ocupados de ${aula.aforo}.`
+  if (vacantesDeAula(aulaId) <= 0) return `${aula.codigo} no tiene vacantes: ${antes} ocupados de ${aula.aforo}.`
   const seccion = seccionDeAula(aulaId)
   if (seccion) secciones.guardar(lista => lista.map(s => s.id === seccion.id ? { ...s, matriculados: (s.matriculados ?? 0) + 1 } : s))
   else detalles.guardar(actual => ({ ...actual, [aulaId]: { ...actual[aulaId], ajuste: (actual[aulaId]?.ajuste ?? 0) + 1 } }))

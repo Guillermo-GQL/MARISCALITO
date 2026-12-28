@@ -15,6 +15,8 @@ export interface FormularioTutoria {
   seccionId: string
   docenteId: string
   observacion: string
+  desde?: string
+  hasta?: string
 }
 
 export const FORMULARIO_VACIO: FormularioTutoria = { periodoId: '', gradoId: '', seccionId: '', docenteId: '', observacion: '' }
@@ -31,7 +33,7 @@ export const etiquetaEstado = (estado: Tutoria['estado']) => estado === 'Activo'
 
 /** Secciones de un periodo y grado que se pueden elegir para una tutoría (las inactivas no). */
 export const seccionesDisponibles = (periodoId: string, gradoId: string): Seccion[] =>
-  secciones.leer().filter(s => s.periodoId === periodoId && s.gradoId === gradoId && s.estado !== 'Inactiva')
+  secciones.leer().filter(s => s.periodoId === periodoId && s.gradoId === gradoId && s.estado === 'Abierta')
     .sort((a, b) => a.letra.localeCompare(b.letra))
 
 export const tutorActivoDeSeccion = (periodoId: string, seccionId: string, excluirId?: string) =>
@@ -48,7 +50,8 @@ export function validarTutoria(f: FormularioTutoria, estado: Tutoria['estado'] =
   if (periodo.estado === 'Cerrado') return 'No se pueden asignar ni modificar tutores en un periodo cerrado.'
   const seccion = secciones.leer().find(s => s.id === f.seccionId)
   if (!seccion || seccion.periodoId !== f.periodoId || seccion.gradoId !== f.gradoId) return 'La sección no corresponde al periodo y grado elegidos.'
-  if (seccion.estado === 'Inactiva') return 'No se puede asignar tutor a una sección inactiva.'
+  if (seccion.estado !== 'Abierta') return 'No se puede asignar tutor operativo a una sección no abierta.'
+  if(f.desde||f.hasta){if(!f.desde||!f.hasta||f.desde>f.hasta||f.desde<periodo.fechaInicio||f.hasta>periodo.fechaFin)return 'Las fechas deben estar dentro del periodo y en orden.'}
   const docente = docentes.leer().find(d => d.id === f.docenteId)
   if (!docente) return 'El docente elegido no existe.'
   if (docente.estado !== 'Activo') return 'El docente elegido está inactivo.'
@@ -73,7 +76,7 @@ function reflejarTutorEnSeccion(periodoId: string, seccionId: string) {
 
 export function crearTutoria(f: FormularioTutoria): Tutoria {
   const numero = tutorias.leer().reduce((mayor, t) => Math.max(mayor, Number(t.id.replace(/\D/g, '')) || 0), 0) + 1
-  const nueva: Tutoria = { id: 'T' + String(numero).padStart(2, '0'), periodoId: f.periodoId, seccionId: f.seccionId, docenteId: f.docenteId, estado: 'Activo' }
+  const nueva: Tutoria = { id: 'T' + String(numero).padStart(2, '0'), periodoId: f.periodoId, seccionId: f.seccionId, docenteId: f.docenteId, desde:f.desde??periodos.leer().find(p=>p.id===f.periodoId)?.fechaInicio, hasta:f.hasta??periodos.leer().find(p=>p.id===f.periodoId)?.fechaFin, estado: 'Activo' }
   tutorias.guardar(lista => [...lista, nueva])
   const nota = f.observacion.trim()
   if (nota) observaciones.guardar(actual => ({ ...actual, [nueva.id]: nota }))
@@ -81,10 +84,17 @@ export function crearTutoria(f: FormularioTutoria): Tutoria {
   return nueva
 }
 
-export function actualizarTutoria(id: string, cambios: Pick<Tutoria, 'docenteId' | 'estado'>) {
+export function actualizarTutoria(id: string, cambios: Pick<Tutoria, 'docenteId' | 'estado'>, fechaCambio?:string) {
   const actual = tutorias.leer().find(t => t.id === id)
   if (!actual) return
-  tutorias.guardar(lista => lista.map(t => t.id === id ? { ...t, ...cambios } : t))
+  const periodo=periodos.leer().find(p=>p.id===actual.periodoId)
+  if(!periodo||periodo.estado==='Cerrado')return 'Periodo cerrado.'
+  if(cambios.docenteId!==actual.docenteId){
+    const inicio=actual.desde??periodo.fechaInicio, fin=actual.hasta??periodo.fechaFin
+    if(!fechaCambio||fechaCambio<=inicio||fechaCambio>fin)return 'La fecha de reemplazo debe ser posterior al inicio y estar dentro de la vigencia.'
+    const previo=new Date(fechaCambio+'T12:00:00Z');previo.setUTCDate(previo.getUTCDate()-1)
+    tutorias.guardar(xs=>[...xs.map(t=>t.id===id?{...t,estado:'Inactivo' as const,hasta:previo.toISOString().slice(0,10)}:t),{...actual,...cambios,id:'T-'+crypto.randomUUID(),desde:fechaCambio,hasta:fin}])
+  }else tutorias.guardar(lista => lista.map(t => t.id === id ? { ...t, ...cambios } : t))
   reflejarTutorEnSeccion(actual.periodoId, actual.seccionId)
 }
 

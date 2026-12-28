@@ -51,7 +51,9 @@ export const CATALOGO_M2: Record<RutaM2, RutaCatalogo> = {
   periodos: de('M2-02', 'Periodo lectivo'),
   'niveles-grados': de('M2-03', 'Niveles y grados'),
   secciones: de('M2-03', 'Secciones y apertura'),
-  infraestructura: de('M2-04', 'Infraestructura'),
+  infraestructura: de('M2-04', 'Aulas'),
+  'infraestructura/pabellones': de('M2-04', 'Pabellones'),
+  'infraestructura/pisos': de('M2-04', 'Pisos'),
   cursos: de('M2-05', 'Catálogo de cursos'),
   'plan-curricular': de('M2-05', 'Cursos por periodo y grado'),
   especialidades: de('M2-06', 'Especialidades'),
@@ -121,7 +123,7 @@ const MENU_COORDINADOR: EntradaMenu[] = [
       { ruta: 'horarios', titulo: 'Horarios por sección' },
     ],
   },
-  { id: 'infraestructura', titulo: 'Infraestructura', icono: 'infraestructura', ruta: 'infraestructura' },
+  { id: 'infraestructura', titulo: 'Infraestructura', icono: 'infraestructura', ruta: 'infraestructura', hijos: [{ruta:'infraestructura/pabellones',titulo:'Pabellones'},{ruta:'infraestructura/pisos',titulo:'Pisos'},{ruta:'infraestructura',titulo:'Aulas'}] },
   {
     id: 'cursos', titulo: 'Cursos', icono: 'cursos', ruta: 'cursos',
     hijos: [

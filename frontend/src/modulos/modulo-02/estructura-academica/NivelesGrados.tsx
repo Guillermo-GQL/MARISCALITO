@@ -59,6 +59,7 @@ function VincularGrado({ onCerrar, onGuardado }: { onCerrar: () => void; onGuard
     else if (grados.leer().some(g => g.codigo.toUpperCase() === cod)) nuevos.codigo = 'Ese código ya existe: no se crean vínculos duplicados.'
     else if (cod !== 'SEC-' + numero) nuevos.codigo = `El código de ${ORDINALES[numero - 1].toLowerCase()} es SEC-${numero}.`
     if (!denominacion.trim()) nuevos.denominacion = 'Ingresa la denominación.'
+    else if(lista.some(g=>g.nivelId===nivel.id&&(g.numero===numero||g.denominacion.trim().toLowerCase()===denominacion.trim().toLowerCase()))) nuevos.denominacion='Orden o denominación duplicada en el nivel.'
     if (Object.keys(nuevos).length) { setErrores(nuevos); return }
     grados.guardar(actual => [...actual, { id: cod, codigo: cod, numero, corto: numero + '.º', denominacion: denominacion.trim(), nivelId: nivel.id, estado, actualizado: fechaHoy() }]
       .sort((a, b) => a.numero - b.numero))
@@ -106,6 +107,7 @@ function EditarGrado({ grado, onCerrar, onGuardado }: { grado: Grado; onCerrar: 
 
   const guardar = () => {
     if (!denominacion.trim()) { setError('Ingresa la denominación.'); return }
+    if(grados.leer().some(g=>g.id!==grado.id&&g.nivelId===grado.nivelId&&g.denominacion.toLowerCase()===denominacion.trim().toLowerCase())){setError('Denominación duplicada en el nivel.');return}
     if (estado === 'Inactivo' && grado.estado === 'Activo') {
       const enUso = seccionesEnUso(grado.id, periodo.id)
       if (enUso.length) { setError(`No se puede desactivar: ${enUso.map(nombreSeccion).join(', ')} siguen activas en el periodo ${periodo.anio}.`); return }
@@ -180,7 +182,7 @@ export default function NivelesGrados() {
     <header className="m2n-cabecera">
       <div>
         <h1>Niveles y grados</h1>
-        <p>Configura el nivel de secundaria y los grados vinculados al periodo lectivo.</p>
+        <p>Catálogo institucional de niveles y grados, independiente del periodo lectivo.</p>
       </div>
       <div className="m2n-botones">
         <BotonM2 variante="secundario" onClick={() => irM2('periodos')}>Ver periodo</BotonM2>

@@ -1,4 +1,4 @@
-import { crearAlmacen } from '../base/datos'
+import { periodos, crearAlmacen } from '../base/datos'
 
 /**
  * Datos propios de M2-02 que completan el periodo lectivo de base/datos (periodos):
@@ -10,7 +10,9 @@ export const ORGANIZACIONES: Organizacion[] = ['Trimestres · 3 etapas', 'Bimest
 
 export interface Etapa { nombre: string; inicio: string; fin: string } // fechas dd/mm/aaaa
 
+export const catalogoAnios=crearAlmacen(periodos.leer().map(p=>({anio:p.anio,denominacion:''})))
 export interface DetallePeriodo {
+  feriados?: {fecha:string;descripcion:string}[]
   organizacion: Organizacion
   trimestres: Etapa[]
   bimestres: Etapa[]

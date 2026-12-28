@@ -1,4 +1,4 @@
-import { grados, secciones, usePeriodoVigente } from '../datos'
+import { grados, secciones, usePeriodoVigente, planCursos, docentes, especialidades, horarios, bloques, programaciones } from '../datos'
 import iconoCursos from '../recursos/kpi-cursos.svg'
 import iconoSecciones from '../recursos/kpi-secciones.svg'
 import iconoDocentes from '../recursos/kpi-docentes.svg'
@@ -48,17 +48,19 @@ export default function PanelAcademico() {
   const periodo = usePeriodoVigente()
   const listaGrados = grados.usar().filter(grado => grado.estado === 'Activo')
   // Figma cuenta las 10 secciones registradas del periodo (2 por grado).
-  const abiertas = secciones.usar().filter(seccion => seccion.periodoId === periodo.id)
+  const abiertas = secciones.usar().filter(seccion => seccion.periodoId === periodo.id && seccion.estado==='Abierta')
+  const planes=planCursos.usar(), profesores=docentes.usar(), esp=especialidades.usar(), hs=horarios.usar(), bs=bloques.usar(), progs=programaciones.usar()
+  const publicados=new Set(hs.filter(h=>h.periodoId===periodo.id&&h.estado==='Publicado').map(h=>h.id))
   const porGrado = listaGrados.map(grado => ({ grado, total: abiertas.filter(seccion => seccion.gradoId === grado.id).length }))
   const maximo = Math.max(2, ...porGrado.map(item => item.total))
   const pendientes = AVISOS.reduce((suma, aviso) => suma + aviso.total, 0)
   const textoPeriodo = 'Periodo lectivo ' + periodo.anio
 
   const kpis = [
-    { valor: CURSOS_HABILITADOS, titulo: 'Cursos habilitados', detalle: 'Plan curricular', icono: iconoCursos, fondo: '#eff6ff', tam: [19.98, 14.71] },
+    { valor: new Set(planes.filter(p=>p.periodoId===periodo.id).map(p=>p.cursoId)).size, titulo: 'Cursos habilitados', detalle: 'Plan curricular', icono: iconoCursos, fondo: '#eff6ff', tam: [19.98, 14.71] },
     { valor: abiertas.length, titulo: 'Secciones abiertas', detalle: listaGrados.length + ' grados de secundaria', icono: iconoSecciones, fondo: '#f0fdfa', tam: [18.15, 18.15] },
-    { valor: DOCENTES_ASIGNADOS, titulo: 'Docentes asignados', detalle: ESPECIALIDADES + ' especialidades', icono: iconoDocentes, fondo: '#fefce8', tam: [19.98, 18.15] },
-    { valor: BLOQUES_PUBLICADOS, titulo: 'Bloques publicados', detalle: 'Distribución semanal', icono: iconoBloques, fondo: '#f1f5f9', tam: [16.32, 19.98] },
+    { valor: profesores.filter(d=>d.estado==='Activo').length, titulo: 'Docentes registrados', detalle: esp.filter(e=>e.estado==='Activo').length + ' especialidades', icono: iconoDocentes, fondo: '#fefce8', tam: [19.98, 18.15] },
+    { valor: bs.filter(b=>publicados.has(b.horarioId)&&progs.some(p=>p.bloqueId===b.id)).length, titulo: 'Bloques de horarios activos', detalle: 'Distribución semanal', icono: iconoBloques, fondo: '#f1f5f9', tam: [16.32, 19.98] },
   ]
 
   return <div className="m2-panel">

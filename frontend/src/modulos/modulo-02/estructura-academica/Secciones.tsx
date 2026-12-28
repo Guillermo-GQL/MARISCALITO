@@ -4,6 +4,7 @@ import { aulaPorId, grados, nombreSeccion, periodoVigente, periodos, secciones, 
 import type { Seccion, Turno } from '../base/datos'
 import { BotonM2 } from '../base/componentes/Boton'
 import { CerrarModal, ModalM2 } from '../base/componentes/Modal'
+import { maximoDe } from '../infraestructura/catalogos'
 import { hrefM2, irM2 } from '../base/rutas'
 import { aulasDisponibles, formularioDeSeccion, guardarSeccion, LETRAS, MINIMO_APERTURA, SECCION_VACIA, validarSeccion, type FormularioSeccion } from './datos'
 import './secciones.css'
@@ -25,16 +26,17 @@ function Aviso({ titulo, texto, error }: { titulo: string; texto: string; error?
 
 /* ── Nueva / Editar sección ── */
 
-function FormularioSeccionModal({ editando, onCerrar, onGuardado }: { editando?: Seccion; onCerrar: () => void; onGuardado: (mensaje: string) => void }) {
+function FormularioSeccionModal({ editando, periodoInicial, onCerrar, onGuardado }: { editando?: Seccion; periodoInicial?:string; onCerrar: () => void; onGuardado: (mensaje: string) => void }) {
   const lista = periodos.usar()
+  const listaGrados=grados.usar()
   const vigente = periodoVigente(lista)
-  const [f, setF] = useState<FormularioSeccion>(editando ? formularioDeSeccion(editando) : SECCION_VACIA(vigente.id))
+  const [f, setF] = useState<FormularioSeccion>(editando ? formularioDeSeccion(editando) : SECCION_VACIA(periodoInicial??vigente.id))
   const [matricula, setMatricula] = useState(editando?.matriculaHabilitada ? 'Habilitada' : 'No habilitada')
   const [errores, setErrores] = useState<Errores>({})
   const aulasOk = aulasDisponibles(f, editando?.id)
   const aula = f.aulaId ? aulaPorId(f.aulaId) : undefined
   const cambiar = (campo: keyof FormularioSeccion, valor: string) => {
-    setF(actual => ({ ...actual, [campo]: valor, ...(campo === 'turno' || campo === 'periodoId' ? { aulaId: '' } : {}) }))
+    setF(actual => ({ ...actual, [campo]: valor, ...(campo === 'turno' || campo === 'periodoId' ? { aulaId: '',maximo:'' } : campo==='aulaId'&&!editando ? {maximo:String(aulaPorId(valor)?.aforo??'')} : {}) }))
     setErrores(actual => ({ ...actual, [campo]: undefined }))
   }
   const guardar = () => {
@@ -63,7 +65,7 @@ function FormularioSeccionModal({ editando, onCerrar, onGuardado }: { editando?:
           ? <input id="m2s-gradoId" value={grados.leer().find(g => g.id === f.gradoId)?.corto ?? f.gradoId} disabled />
           : <select id="m2s-gradoId" value={f.gradoId} onChange={e => cambiar('gradoId', e.target.value)} {...aria('gradoId')}>
               <option value="">Seleccionar grado</option>
-              {grados.usar().filter(g => g.estado === 'Activo').map(g => <option key={g.id} value={g.id}>{g.denominacion.split(' ')[0]}</option>)}
+              {listaGrados.filter(g => g.estado === 'Activo').map(g => <option key={g.id} value={g.id}>{g.denominacion.split(' ')[0]}</option>)}
             </select>}
       </Campo>
       <Campo id="m2s-letra" etiqueta="Sección" error={errores.letra}>
@@ -87,9 +89,8 @@ function FormularioSeccionModal({ editando, onCerrar, onGuardado }: { editando?:
           {editando && aula && !aulasOk.some(a => a.id === aula.id) && <option value={aula.id}>{aula.codigo}</option>}
         </select>
       </Campo>
-      {editando
-        ? <Campo id="m2s-aforo" etiqueta="Aforo aprobado · Derivado"><input id="m2s-aforo" value={aula?.aforoAprobado ? String(aula.aforo) : '—'} disabled /></Campo>
-        : <Campo id="m2s-capacidad" etiqueta="Capacidad máxima"><input id="m2s-capacidad" value={aula?.aforoAprobado ? String(aula.aforo) : ''} placeholder="Según el aula" disabled /></Campo>}
+      <Campo id="m2s-aforo" etiqueta="Aforo acreditado"><input id="m2s-aforo" value={aula?.aforoAprobado?String(aula.aforo):'—'} disabled/></Campo>
+      <Campo id="m2s-maximo" etiqueta="Máximo autorizado" error={errores.maximo}><input id="m2s-maximo" type="number" min={1} max={aula?.aforo} value={f.maximo} onChange={ev=>cambiar('maximo',ev.target.value)}/></Campo>
       {editando
         ? <>
             <Campo id="m2s-estado" etiqueta="Estado"><input id="m2s-estado" value={editando.estado} disabled /></Campo>
@@ -105,7 +106,7 @@ function FormularioSeccionModal({ editando, onCerrar, onGuardado }: { editando?:
           </>}
     </div>
     {editando
-      ? <Aviso titulo="Capacidad derivada del aforo aprobado." texto="Clave única: periodo + grado + sección. Cancelar descarta cambios." />
+      ? <Aviso titulo="El máximo no puede superar el aforo acreditado." texto="Clave única: periodo + grado + sección. Cancelar descarta cambios." />
       : <Aviso titulo={aula?.aforoAprobado ? `${aula.codigo}: aforo aprobado ${aula.aforo}. Guardar no abre ni matricula automáticamente.` : 'Elige un aula con aforo aprobado. Guardar no abre ni matricula automáticamente.'}
           texto="La información se valida antes de guardar." />}
     <div className="m2s-acciones">
@@ -118,7 +119,9 @@ function FormularioSeccionModal({ editando, onCerrar, onGuardado }: { editando?:
 /* ── Pantalla ── */
 
 export default function Secciones() {
-  const periodo = periodoVigente(periodos.usar())
+  const listaPeriodos=periodos.usar()
+  const [periodoId,setPeriodoId]=useState(periodoVigente(listaPeriodos).id)
+  const periodo=listaPeriodos.find(p=>p.id===periodoId)??periodoVigente(listaPeriodos)
   const todas = secciones.usar()
   const [cargando, setCargando] = useState(true)
   const [modal, setModal] = useState<{ tipo: 'nueva' } | { tipo: 'editar'; id: string } | null>(null)
@@ -137,10 +140,10 @@ export default function Secciones() {
   return <div className="m2s">
     <header className="m2s-cabecera">
       <div>
-        <h1>Secciones y apertura</h1>
+        <h1>Secciones y apertura</h1><select aria-label="Periodo" value={periodo.id} onChange={e=>setPeriodoId(e.target.value)}>{listaPeriodos.map(p=><option key={p.id} value={p.id}>{p.anio} · {p.estado}</option>)}</select>
         <p>Periodo {periodo.anio} · Secundaria · Turno mañana · Apertura por sección con {MINIMO_APERTURA} solicitudes únicas y aprobación de Dirección.</p>
       </div>
-      <BotonM2 className="m2s-nueva" onClick={() => setModal({ tipo: 'nueva' })}>＋ Nueva sección</BotonM2>
+      <BotonM2 className="m2s-nueva" disabled={periodo.estado==="Cerrado"} onClick={() => setModal({ tipo: 'nueva' })}>＋ Nueva sección</BotonM2>
     </header>
 
     <section className="m2s-kpis" aria-label="Resumen de secciones">
@@ -163,11 +166,11 @@ export default function Secciones() {
                 const aula = aulaPorId(s.aulaId)
                 return <tr key={s.id}>
                   <td data-label="Grado"><b>{s.gradoId.replace('SEC-', '')}.º</b>
-                    <button type="button" className="m2s-enlace" onClick={() => setModal({ tipo: 'editar', id: s.id })} aria-label={'Editar sección ' + nombreSeccion(s)}>Editar</button></td>
+                    <button type="button" className="m2s-enlace" disabled={periodo.estado==="Cerrado"} onClick={() => setModal({ tipo: 'editar', id: s.id })} aria-label={'Editar sección ' + nombreSeccion(s)}>Editar</button></td>
                   <td data-label="Sección"><b>{s.letra}</b></td>
                   <td data-label="Turno">{s.turno}</td>
                   <td data-label="Aula">{aula?.codigo ?? '—'}</td>
-                  <td data-label="Capacidad">{aula?.aforoAprobado ? aula.aforo : '—'}</td>
+                  <td data-label="Capacidad">{aula?.aforoAprobado ? maximoDe(s) : '—'}</td>
                   <td data-label="Solicitudes únicas">{s.solicitudes ?? '—'}</td>
                   <td data-label="Estado"><span className={'m2s-estado m2s-estado-' + s.estado.toLowerCase()}>{s.estado}</span></td>
                 </tr>
@@ -198,7 +201,7 @@ export default function Secciones() {
     </div>
 
     {aviso && <div className="m2s-aviso-flotante" role="status">{aviso}</div>}
-    {modal?.tipo === 'nueva' && <FormularioSeccionModal onCerrar={() => setModal(null)} onGuardado={listo} />}
+    {modal?.tipo === 'nueva' && <FormularioSeccionModal periodoInicial={periodo.id} onCerrar={() => setModal(null)} onGuardado={listo} />}
     {modal?.tipo === 'editar' && seccionModal && <FormularioSeccionModal editando={seccionModal} onCerrar={() => setModal(null)} onGuardado={listo} />}
   </div>
 }
