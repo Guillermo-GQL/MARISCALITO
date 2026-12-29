@@ -1,4 +1,4 @@
-import { aulaPorId, aulas, crearAlmacen, secciones } from '../base/datos'
+import { aulaPorId, aulas, crearAlmacen, secciones, periodos } from '../base/datos'
 import { maximoDe, ubicaciones, ubicacionOperativa } from './catalogos'
 import type { Aula, EstadoAula, Seccion, Turno } from '../base/datos'
 
@@ -20,9 +20,7 @@ export interface DetalleSalon {
   ajuste: number
 }
 
-const DETALLE_BASE: Record<string, Partial<DetalleSalon>> = {
-  'LAB-01': { ajuste: 1 }, // Figma: 16 ocupados sobre un aforo de 15 (sobreaforo)
-}
+const DETALLE_BASE: Record<string, Partial<DetalleSalon>> = {}
 
 const detalleInicial = (aula: Aula): DetalleSalon => ({
   turno: 'Mañana',
@@ -41,12 +39,10 @@ export const detalles = crearAlmacen<Record<string, DetalleSalon>>(
 export const detalleDe = (aula: Aula): DetalleSalon => detalles.leer()[aula.id] ?? detalleInicial(aula)
 
 export const seccionDeAula = (aulaId: string): Seccion | undefined =>
-  secciones.leer().find(s => s.aulaId === aulaId && s.estado !== 'Inactiva') ?? secciones.leer().find(s => s.aulaId === aulaId)
+  secciones.leer().find(s => s.aulaId === aulaId && s.periodoId===periodos.leer().find(p=>p.estado==='Vigente')?.id && s.estado==='Abierta')
 
 export const ocupacionDeAula = (aulaId: string): number => {
-  const aula = aulaPorId(aulaId)
-  const detalle = aula && detalles.leer()[aulaId]
-  return (seccionDeAula(aulaId)?.matriculados ?? 0) + (detalle?.ajuste ?? 0)
+  return seccionDeAula(aulaId)?.matriculados ?? 0
 }
 
 /** Vacantes disponibles dentro del aforo aprobado (0 si no hay aforo aprobado o hay sobreaforo). */
@@ -54,7 +50,7 @@ export const vacantesDeAula = (aulaId: string): number => {
   const aula = aulaPorId(aulaId)
   if (!aula || !aula.aforoAprobado || aula.estado === 'Inactivo') return 0
   const s=seccionDeAula(aulaId)
-  return Math.max((s ? maximoDe(s) : aula.aforo) - ocupacionDeAula(aulaId), 0)
+  return Math.max(Math.min(s ? maximoDe(s) : aula.aforo,aula.aforo) - ocupacionDeAula(aulaId), 0)
 }
 
 /** Estado mostrado: un salón activo con más ocupados que aforo está en sobreaforo. */
@@ -101,7 +97,7 @@ export interface FormularioSalon {
 export const SALON_VACIO: FormularioSalon = { codigo: '', nombre: '', pisoId:'', capacidad: '', turno: '', reservas: '', estado: '', documento: '', entidad: '' }
 
 /** Opciones finitas de distribución: de 0 a 3 reservas, siempre generales + reservas = aforo. */
-export const opcionesDistribucion = (capacidad: number) => [0, 1, 2, 3].filter(r => r <= capacidad).map(r => ({
+export const opcionesDistribucion = (capacidad: number) => Array.from({length: Number.isSafeInteger(capacidad) && capacidad >= 2 && capacidad <= 10000 ? capacidad - 1 : 0}, (_, i) => i + 2).map(r => ({
   valor: String(r),
   texto: `${capacidad - r} generales + ${r} ${r === 1 ? 'reserva' : 'reservas'}`,
 }))
@@ -125,25 +121,28 @@ export function validarSalon(f: FormularioSalon, editandoId?: string): Partial<R
   if (!codigo) errores.codigo = 'Ingresa el código del salón.'
   else if (!/^[A-Z0-9-]+$/.test(codigo)) errores.codigo = 'Usa solo letras, números y guiones.'
   else if (aulas.leer().some(a => a.id !== editandoId && a.codigo.toUpperCase() === codigo)) errores.codigo = 'El código del salón debe ser único.'
-  if (!f.nombre.trim()) errores.nombre = 'Ingresa el nombre del salón.'
+  if (f.nombre.trim().length < 2 || f.nombre.trim().length > 50) errores.nombre = 'El nombre debe tener entre 2 y 50 caracteres.'
+  else if(aulas.leer().some(a=>a.id!==editandoId && a.nombre.trim().toLowerCase()===f.nombre.trim().toLowerCase())) errores.nombre='El nombre del salón debe ser único.'
+  if(codigo.length<2||codigo.length>50) errores.codigo='El código debe tener entre 2 y 50 caracteres.'
   const capacidad = Number(f.capacidad)
   if (!f.capacidad.trim()) errores.capacidad = 'Ingresa la capacidad autorizada.'
-  else if (!Number.isInteger(capacidad) || capacidad < 1) errores.capacidad = 'La capacidad debe ser un número entero mayor que 0.'
+  else if (!Number.isInteger(capacidad) || capacidad < 2) errores.capacidad = 'El aforo debe permitir al menos dos reservas.'
   if (!ubicacionOperativa(f.pisoId)) errores.pisoId = 'Selecciona un piso de un pabellón operativo.'
   if (editandoId && secciones.leer().some(s=>s.aulaId===editandoId&&s.estado!=='Inactiva'&&(capacidad<Math.max(s.matriculados??0,s.maximoAutorizado??0)||f.estado==='Inactivo'))) errores.capacidad='El cambio afectaría una sección vinculada: revisa su máximo y matrícula antes de modificar el aula.'
-  if (!f.turno) errores.turno = 'Elige el turno.'
-  if (!f.estado) errores.estado = 'Elige el estado del salón.'
-  const tieneDocumento = !!f.documento.trim(), tieneEntidad = !!f.entidad.trim()
-  if (tieneDocumento !== tieneEntidad) errores[tieneDocumento ? 'entidad' : 'documento'] = 'El sustento necesita documento y entidad verificadora.'
-  if (tieneDocumento && tieneEntidad) {
-    if (f.reservas === '') errores.reservas = 'Elige la distribución del aforo.'
-    else if (Number.isInteger(capacidad) && capacidad >= 1 && Number(f.reservas) > capacidad) errores.reservas = 'Generales + reservas no pueden superar el aforo.'
-  }
+  if (f.turno !== 'Mañana') errores.turno = 'El turno autorizado es Mañana.'
+  if (!['Activo','Inactivo'].includes(f.estado)) errores.estado = 'Elige un estado válido.'
+  if (!f.documento.trim() || f.documento.trim().length > 150) errores.documento = 'Sustento obligatorio, máximo 150 caracteres.'
+  if (!f.entidad.trim() || f.entidad.trim().length > 100) errores.entidad = 'Entidad verificadora obligatoria, máximo 100 caracteres.'
+  const reservas = Number(f.reservas)
+  if (!Number.isInteger(reservas) || reservas < 2 || reservas > capacidad) errores.reservas = 'Reserva al menos 2 plazas dentro del aforo.'
+  if(editandoId && secciones.leer().some(s=>s.aulaId===editandoId&&s.estado!=='Inactiva'&&reservas>maximoDe(s))) errores.reservas='Las reservas no pueden superar el máximo de una sección vinculada.'
   return errores
 }
 
 /** Guarda un salón nuevo o editado. Devuelve el aula guardada. */
 export function guardarSalon(f: FormularioSalon, editandoId?: string): Aula {
+  const errores=validarSalon(f,editandoId)
+  if(Object.keys(errores).length) throw new Error(Object.values(errores).join(' '))
   const codigo = normalizarCodigo(f.codigo)
   const capacidad = Number(f.capacidad)
   const aprobado = !!(f.documento.trim() && f.entidad.trim())
@@ -159,6 +158,7 @@ export function guardarSalon(f: FormularioSalon, editandoId?: string): Aula {
   } }))
   ubicaciones.guardar(xs=>({...xs,[aula.id]:f.pisoId}))
   if (!editandoId) altasDeLaSesion++
+  secciones.guardar(xs=>xs.map(s=>s.aulaId===aula.id&&s.estado!=='Inactiva'?{...s,reserva:reservas}:s))
   // Con el nuevo aforo, el estado real puede ser sobreaforo.
   aulas.guardar(lista => lista.map(a => a.id === aula.id ? { ...a, estado: estadoVisible(a) } : a))
   return aula
@@ -173,17 +173,6 @@ export const trazaDistribucion = crearAlmacen<RegistroDistribucion[]>([])
  * Ubica a mano a un estudiante ficticio en un salón respetando el aforo aprobado, y deja el registro.
  * Devuelve el mensaje de error, o null si se distribuyó. M3 puede usarla para su matrícula de demostración.
  */
-export function distribuirEstudiante(aulaId: string, estudiante: string): string | null {
-  const aula = aulaPorId(aulaId)
-  if (!aula) return 'El salón no existe.'
-  if (!estudiante.trim()) return 'Indica el estudiante a distribuir.'
-  if (aula.estado === 'Inactivo') return `${aula.codigo} está inactivo.`
-  if (!aula.aforoAprobado) return `${aula.codigo} no tiene aforo aprobado: no permite ofertar vacantes.`
-  const antes = ocupacionDeAula(aulaId)
-  if (vacantesDeAula(aulaId) <= 0) return `${aula.codigo} no tiene vacantes: ${antes} ocupados de ${aula.aforo}.`
-  const seccion = seccionDeAula(aulaId)
-  if (seccion) secciones.guardar(lista => lista.map(s => s.id === seccion.id ? { ...s, matriculados: (s.matriculados ?? 0) + 1 } : s))
-  else detalles.guardar(actual => ({ ...actual, [aulaId]: { ...actual[aulaId], ajuste: (actual[aulaId]?.ajuste ?? 0) + 1 } }))
-  trazaDistribucion.guardar(lista => [...lista, { id: 'DIS-' + String(lista.length + 1).padStart(3, '0'), aulaId, estudiante: estudiante.trim(), antes, despues: antes + 1, fecha: new Date().toISOString() }])
-  return null
+export function distribuirEstudiante(_aulaId: string, _estudiante: string): string {
+  return 'La matrícula se registra exclusivamente en el Módulo 3. M2 solo consulta los datos de demostración.'
 }

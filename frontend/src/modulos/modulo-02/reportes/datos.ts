@@ -1,3 +1,4 @@
+import { detalleDe } from '../infraestructura/datos'
 import { maximoDe } from '../infraestructura/catalogos'
 import { aulas, cursos, docentes, grados, periodos, secciones, tutorias, type EstadoSeccion } from '../base/datos'
 
@@ -30,7 +31,7 @@ export const TODOS = 'Todos'
 export function filasDelPeriodo(periodoId: string): FilaSeccion[] {
   const listaAulas = aulas.leer(), listaDocentes = docentes.leer(), listaTutorias = tutorias.leer(), listaGrados = grados.leer()
   return secciones.leer()
-    .filter(s => s.periodoId === periodoId && true)
+    .filter(s => s.periodoId === periodoId)
     .map(s => {
       const aula = listaAulas.find(a => a.id === s.aulaId)
       const tutoria = listaTutorias.find(t => t.seccionId === s.id && t.periodoId === periodoId && t.estado === 'Activo')
@@ -45,8 +46,8 @@ export function filasDelPeriodo(periodoId: string): FilaSeccion[] {
         tutorCorto: tutor ? tutor.nombres + ' ' + tutor.apellidos.split(' ')[0] : 'Por asignar',
         tutorCompleto: tutor ? tutor.nombres + ' ' + tutor.apellidos : 'Por asignar',
         tutorId: tutor?.id ?? null,
-        aforo, maximo: activa && aula?.aforoAprobado ? maximoDe(s) : null, reserva: activa ? s.reserva ?? null : null, matriculados,
-        vacantes: aforo !== null && matriculados !== null ? Math.max(maximoDe(s) - matriculados, 0) : null,
+        aforo, maximo: activa && aula?.aforoAprobado ? maximoDe(s) : null, reserva: activa ? s.reserva ?? (aula?detalleDe(aula).reservas:null) : null, matriculados,
+        vacantes: aforo !== null && matriculados !== null ? aula?.estado==='Inactivo'?0:Math.max(Math.min(maximoDe(s),aforo) - matriculados, 0) : null,
       }
     })
     .sort((a, b) => a.gradoId.localeCompare(b.gradoId) || a.letra.localeCompare(b.letra))

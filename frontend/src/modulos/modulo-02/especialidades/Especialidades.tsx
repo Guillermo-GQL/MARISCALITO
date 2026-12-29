@@ -3,6 +3,7 @@ import { BotonM2 } from '../base/componentes/Boton'
 import { CerrarModal, ModalM2 } from '../base/componentes/Modal'
 import { cursos, docentes, especialidades, nombreDocente, usePeriodoVigente, type Docente, type Especialidad } from '../base/datos'
 import { irM2, parametrosRuta, rutaDesdeHash, useHashM2 } from '../base/rutas'
+import { validarNombreEspecialidad, validarCompatibilidad, registrarHistorial } from './modelo'
 import RelacionarCurso from './RelacionarCurso'
 import './especialidades.css'
 
@@ -34,6 +35,7 @@ export default function Especialidades() {
 
   function guardarEspecialidad(datos: Omit<EspecialidadEditable, 'id' | 'cursoIds'>, id?: string) {
     const nueva: EspecialidadEditable = { ...datos, id: id ?? 'ESP-' + crypto.randomUUID(), cursoIds: [] }
+    registrarHistorial()
     especialidades.guardar(actual => id ? actual.map(e => e.id === id ? { ...e, ...datos } : e) : [...actual, nueva])
     setDialogo(id ? { modo: 'gestionar', id } : null)
     setAviso({ titulo: id ? 'Especialidad actualizada' : 'Especialidad registrada', texto: 'Registro confirmado, datos y listado actualizados.' })
@@ -100,6 +102,12 @@ function EditorEspecialidad({ especialidad, cerrar, guardar }: {
   function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     if (!nombre.trim() || !area.trim()) { setError('Nombre y área obligatorios. Pulsa el campo para elegir un valor.'); return }
+    const problema=validarNombreEspecialidad(nombre,especialidad?.id)
+    if(problema){setError(problema);return}
+    if(especialidad){
+      const problema=validarCompatibilidad(docentes.leer(),especialidades.leer().map(e=>e.id===especialidad.id?{...e,estado}:e))
+      if(problema){setError(problema);return}
+    }
     guardar({ nombre: nombre.trim(), areaCurricular: area.trim(), estado, observacion: observacion.trim() }, especialidad?.id)
   }
 
@@ -142,17 +150,23 @@ function GestionarEspecialidad({ especialidad, profesores, cerrar, editar, confi
   const [retirados, setRetirados] = useState<string[]>([])
   const [agregar, setAgregar] = useState(false)
   const [docente, setDocente] = useState('')
+  const [errorGestion,setErrorGestion]=useState('')
   const disponibles = profesores.filter(d => d.estado === 'Activo' && !asignados.includes(d.id))
   const visibles = vinculados.filter(c => !retirados.includes(c.id))
   const tieneCambios = retirados.length > 0 || profesores.some(p => asignados.includes(p.id) !== p.especialidadIds.includes(especialidad.id))
 
   function guardar() {
-    docentes.guardar(actual => actual.map(d => {
+    const siguientes=docentes.leer().map(d => {
       if (asignados.includes(d.id)) return d.especialidadIds.includes(especialidad.id) ? d : { ...d, especialidadIds: [...d.especialidadIds, especialidad.id] }
       return d.especialidadIds.includes(especialidad.id) ? { ...d, especialidadIds: d.especialidadIds.filter(id => id !== especialidad.id) } : d
-    }))
-    if (retirados.length) especialidades.guardar(actual => actual.map(e => e.id === especialidad.id
-      ? { ...e, cursoIds: e.cursoIds.filter(id => !retirados.includes(id)) } : e))
+    })
+    const catalogoNuevo=especialidades.leer().map(e => e.id === especialidad.id ? {...e,cursoIds:e.cursoIds.filter(id=>!retirados.includes(id))}:e)
+    const problema=validarCompatibilidad(siguientes,catalogoNuevo)
+    if(problema){setErrorGestion(problema);return}
+    if(siguientes.some(d=>d.estado==='Activo'&&d.especialidadIds.length===0&&docentes.leer().find(x=>x.id===d.id)?.especialidadIds.length)){setErrorGestion('Un docente activo debe conservar al menos una especialidad.');return}
+    registrarHistorial()
+    docentes.guardar(siguientes)
+    especialidades.guardar(catalogoNuevo)
     confirmar()
   }
 
@@ -183,7 +197,7 @@ function GestionarEspecialidad({ especialidad, profesores, cerrar, editar, confi
         Retirar {c.codigo} · {c.nombre}</button> : <span key={c.id}>{c.codigo} · {c.nombre}</span>)}
       {!visibles.length && <p>Sin cursos relacionados.</p>}
     </div></section>
-    <div className="m2e-gestionar-pie"><div><p>Añade o retira docentes; pulsa Guardar para confirmar las relaciones.</p>
+    {errorGestion&&<p className="m2e-error" role="alert">{errorGestion}</p>}<div className="m2e-gestionar-pie"><div><p>Añade o retira docentes; pulsa Guardar para confirmar las relaciones.</p>
       <p>No se permite repetir el vínculo especialidad–docente ni especialidad–curso.</p></div>
       <BotonM2 className="m2e-primario" onClick={guardar}>Guardar</BotonM2></div>
   </ModalM2>

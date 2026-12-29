@@ -1,3 +1,5 @@
+import { detalleDe } from '../infraestructura/datos'
+import { solicitudesPara, reservarDemanda } from './demandaM3'
 import { maximoDe, ubicaciones, ubicacionOperativa } from '../infraestructura/catalogos'
 import { aulaPorId, aulas, crearAlmacen, grados, periodos, secciones } from '../base/datos'
 import type { Aula, Seccion, Turno } from '../base/datos'
@@ -43,15 +45,17 @@ export const MUESTRA_SOLICITUDES: Record<string, { total: number; duplicados: nu
   },
 }
 
-export const solicitudesUnicas = (s: Seccion) => s.solicitudes ?? 0
+export const solicitudesUnicas = (s: Seccion) => s.estado==='Propuesta'?solicitudesPara(s).length:s.solicitudes ?? 0
 export const faltanParaMinimo = (s: Seccion) => Math.max(MINIMO_APERTURA - solicitudesUnicas(s), 0)
 
 /** Motivos por los que una propuesta aún no puede abrirse (vacío = lista para abrir). */
 export function bloqueosDeApertura(s: Seccion): string[] {
   const motivos: string[] = []
   if (faltanParaMinimo(s) > 0) motivos.push('faltan estudiantes únicos')
+  if (!s.matriculaHabilitada) motivos.push('matrícula no habilitada')
+  if (maximoDe(s)<MINIMO_APERTURA) motivos.push('capacidad insuficiente para la apertura')
   const evaluacion=aprobacionDe(s.id)
-  if (!evaluacion.aprobada || !evaluacion.responsable || !evaluacion.documento || !evaluacion.fecha) motivos.push('aprobación documentada de Dirección')
+  if (!evaluacion.aprobada || !evaluacion.responsable?.trim() || !evaluacion.documento?.trim() || !evaluacion.fecha) motivos.push('aprobación documentada de Dirección')
   if (!evaluacion.minimoConfirmado) motivos.push('confirmación del mínimo')
   if (!evaluacion.mobiliario) motivos.push('mobiliario disponible')
   if (!evaluacion.docentes) motivos.push('disponibilidad docente')
@@ -91,7 +95,7 @@ export function validarSeccion(f: FormularioSeccion, editandoId?: string): Parti
   else if (!grados.leer().some(g => g.id === f.gradoId && g.estado === 'Activo')) errores.gradoId = 'El grado elegido no está activo.'
   if (!f.letra) errores.letra = 'Ingresa la letra de la sección.'
   else if (!/^[A-Z]$/.test(f.letra)) errores.letra = 'Usa una sola letra de la A a la Z.'
-  if (!f.turno) errores.turno = 'Elige el turno.'
+  if (f.turno !== 'Mañana') errores.turno = 'El turno autorizado es Mañana.'
   if (!f.aulaId) errores.aulaId = 'Elige el aula propuesta.'
   else {
     const aula = aulaPorId(f.aulaId)
@@ -100,7 +104,7 @@ export function validarSeccion(f: FormularioSeccion, editandoId?: string): Parti
     else if (f.periodoId && f.turno && !aulasDisponibles(f, editandoId).some(a => a.id === f.aulaId)) errores.aulaId = 'El aula ya está asignada a otra sección en ese periodo y turno.'
   }
   const max=Number(f.maximo), aula=aulaPorId(f.aulaId), anterior=secciones.leer().find(s=>s.id===editandoId&&s.periodoId===f.periodoId)
-  if(!Number.isInteger(max)||max<1||!aula||max>aula.aforo||max<(anterior?.matriculados??0)||max<(anterior?.reserva??0)) errores.maximo='El máximo debe estar entre la matrícula/reserva y el aforo acreditado.'
+  if(!Number.isInteger(max)||max<1||!aula||max>aula.aforo||max<(anterior?.matriculados??0)||max<Math.max(anterior?.reserva??0,aula?detalleDe(aula).reservas:0)) errores.maximo='El máximo debe estar entre la matrícula/reserva y el aforo acreditado.'
   if(anterior&&max>maximoDe(anterior)) errores.maximo='Para aumentar el máximo usa el ajuste autorizado desde Aulas.'
   const id = identificador(f.gradoId, f.letra)
   if (f.periodoId && f.gradoId && f.letra && secciones.leer().some(s => s.id !== editandoId && s.periodoId === f.periodoId && s.gradoId === f.gradoId && s.letra === f.letra))
@@ -110,12 +114,15 @@ export function validarSeccion(f: FormularioSeccion, editandoId?: string): Parti
 
 /** Crea la propuesta o actualiza una sección. */
 export function guardarSeccion(f: FormularioSeccion, editandoId?: string, matriculaHabilitada?: boolean): Seccion {
+  const errores=validarSeccion(f,editandoId)
+  if(Object.keys(errores).length)throw new Error(Object.values(errores).join(' '))
+  const reserva=detalleDe(aulaPorId(f.aulaId)!).reservas
   const id = editandoId ?? (f.periodoId==='P2026'?identificador(f.gradoId, f.letra):f.periodoId+'-'+identificador(f.gradoId, f.letra))
   if (editandoId) {
-    secciones.guardar(lista => lista.map(s => s.id === editandoId ? { ...s, aulaId: f.aulaId, maximoAutorizado:Number(f.maximo), turno: f.turno as Turno, matriculaHabilitada: matriculaHabilitada ?? s.matriculaHabilitada } : s))
+    secciones.guardar(lista => lista.map(s => s.id === editandoId ? { ...s, aulaId: f.aulaId, reserva, maximoAutorizado:Number(f.maximo), turno: f.turno as Turno, matriculaHabilitada: matriculaHabilitada ?? s.matriculaHabilitada } : s))
     return secciones.leer().find(s => s.id === id)!
   }
-  const nueva: Seccion = { id, gradoId: f.gradoId, letra: f.letra, turno: f.turno as Turno, aulaId: f.aulaId, estado: 'Propuesta', periodoId: f.periodoId, solicitudes: 0, maximoAutorizado:Number(f.maximo) }
+  const nueva: Seccion = { id, gradoId: f.gradoId, letra: f.letra, turno: f.turno as Turno, aulaId: f.aulaId, estado: 'Propuesta', periodoId: f.periodoId, solicitudes: 0, reserva, maximoAutorizado:Number(f.maximo) }
   secciones.guardar(lista => [...lista, nueva])
   return nueva
 }
@@ -124,7 +131,7 @@ export function guardarSeccion(f: FormularioSeccion, editandoId?: string, matric
 export const historialEvaluaciones=crearAlmacen<{seccionId:string;periodoId:string;evaluacion:AprobacionDireccion}[]>([])
 export function registrarAprobacion(seccion: Seccion, evaluacion:AprobacionDireccion) {
   if(seccion.estado!=='Propuesta'||!periodos.leer().some(p=>p.id===seccion.periodoId&&p.estado!=='Cerrado'))return 'No se puede evaluar esta sección.'
-  if(evaluacion.aprobada&&(!evaluacion.fecha||!evaluacion.documento?.trim()||!evaluacion.responsable?.trim()||!evaluacion.minimoConfirmado||!evaluacion.mobiliario||!evaluacion.docentes||faltanParaMinimo(seccion)>0))return 'Completa los recursos, la demanda mínima y la evidencia de Dirección.'
+  if(evaluacion.aprobada&&(!seccion.matriculaHabilitada||!evaluacion.fecha||!evaluacion.documento?.trim()||!evaluacion.responsable?.trim()||!evaluacion.minimoConfirmado||!evaluacion.mobiliario||!evaluacion.docentes||faltanParaMinimo(seccion)>0))return 'Completa los recursos, la demanda mínima y la evidencia de Dirección.'
   aprobaciones.guardar(xs=>({...xs,[seccion.id]:{...evaluacion}}))
   historialEvaluaciones.guardar(xs=>[...xs,{seccionId:seccion.id,periodoId:seccion.periodoId,evaluacion:{...evaluacion}}])
   return null
@@ -132,8 +139,11 @@ export function registrarAprobacion(seccion: Seccion, evaluacion:AprobacionDirec
 
 /** Abre una propuesta si cumple los requisitos. Devuelve el mensaje de error, o null. */
 export function abrirSeccion(seccion: Seccion): string | null {
-  const motivos = bloqueosDeApertura(seccion)
+  const actual=secciones.leer().find(s=>s.id===seccion.id&&s.periodoId===seccion.periodoId)
+  if(!actual)return 'La sección no existe.'
+  const motivos = bloqueosDeApertura(actual)
   if (motivos.length) return 'Apertura bloqueada: ' + motivos.join(' y ') + '.'
-  secciones.guardar(lista => lista.map(s => s.id === seccion.id ? { ...s, estado: 'Abierta', matriculaHabilitada: s.matriculaHabilitada ?? false } : s))
+  const cantidad=reservarDemanda(actual)
+  secciones.guardar(lista => lista.map(s => s.id === actual.id ? { ...s, solicitudes:cantidad, estado: 'Abierta', matriculaHabilitada:true } : s))
   return null
 }

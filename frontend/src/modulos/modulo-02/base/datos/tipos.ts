@@ -107,7 +107,10 @@ export interface Especialidad {
 
 export type CondicionDocente = 'Nombrado' | 'Contratado'
 
+export type TipoDocumentoDocente = 'DNI' | 'Carné de extranjería' | 'Pasaporte'
+
 export interface Docente {
+  tipoDocumento?: TipoDocumentoDocente
   id: string // D01
   dni: string
   nombres: string

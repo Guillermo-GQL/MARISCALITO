@@ -35,7 +35,7 @@ export function RegistrarAnio({ registrados, disponibles, onGuardar, onCerrar }:
     if (anio.length !== 4) return setError('Ingresa un año de cuatro dígitos.')
     if (!disponibles.includes(numero)) return setError('Selecciona primero un año del catálogo sin periodo registrado.')
     if (registrados.includes(numero)) return setError('El año ' + numero + ' ya está registrado. El año debe ser único.')
-    if (!nombre.trim()) return setError('Ingresa el nombre del periodo.')
+    if (nombre.trim().length<5||nombre.trim().length>100) return setError('El nombre debe tener entre 5 y 100 caracteres.')
     if (!esFecha(inicio) || !esFecha(fin)) return setError('Escribe las fechas con el formato dd/mm/aaaa.')
     if (aFecha(fin) <= aFecha(inicio)) return setError('La fecha final debe ser posterior a la fecha de inicio.')
     if (aFecha(inicio).getFullYear() !== numero || aFecha(fin).getFullYear() !== numero) return setError('El calendario escolar debe quedar dentro del año ' + numero + '.')

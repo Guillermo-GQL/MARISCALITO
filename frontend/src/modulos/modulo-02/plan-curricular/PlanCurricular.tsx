@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { BotonM2 } from '../base/componentes/Boton'
-import { asignaciones, cursos, grados, periodos, periodoVigente, planCursos, type Curso } from '../base/datos'
+import { asignaciones, cursos, grados, periodos, periodoVigente, planCursos, secciones, crearAlmacen, type PlanCurso, type Curso } from '../base/datos'
 import { IconoCurso, LIMITE_PAGINA, Paginacion, PieCursos, ordenarCursos } from '../cursos/elementosCursos'
 import informacion from '../cursos/recursos/informacion.svg'
 import '../cursos/cursos.css'
 import './plan-curricular.css'
+
+export const historialPlan=crearAlmacen<{fecha:string;antes:PlanCurso;despues:PlanCurso|null}[]>([])
 
 type Paso = 'habilitar' | 'horas'
 
@@ -58,6 +60,7 @@ export default function PlanCurricular() {
       setMensaje('No se puede retirar un curso con asignaciones en este periodo.')
       return
     }
+    historialPlan.guardar(xs=>[...xs,...planCursos.leer().filter(r=>r.periodoId===periodoId&&r.cursoId===curso.id).map(antes=>({fecha:new Date().toISOString(),antes,despues:null}))])
     planCursos.guardar(actual => actual.filter(r => r.periodoId !== periodoId || r.cursoId !== curso.id))
     setMensaje(curso.nombre + ' se retiró del periodo.')
   }
@@ -70,8 +73,12 @@ export default function PlanCurricular() {
       setMensaje('Ingresa un número entero positivo de horas pedagógicas semanales.')
       return
     }
+    const cargaPorSeccion=new Map<string,number>()
+    for(const a of asignaciones.leer().filter(a=>a.periodoId===periodoId&&a.cursoId===editor.curso.id&&a.estado!=='Retirada'&&secciones.leer().find(s=>s.id===a.seccionId&&s.periodoId===periodoId)?.gradoId===gradoId)) cargaPorSeccion.set(a.seccionId,(cargaPorSeccion.get(a.seccionId)??0)+a.horasSemanales)
+    if([...cargaPorSeccion.values()].some(n=>n>horas)){setMensaje('Las horas no pueden quedar por debajo de la carga asignada.');return}
     planCursos.guardar(actual => {
       const fila = actual.find(p => p.periodoId === periodoId && p.gradoId === gradoId && p.cursoId === editor.curso.id)
+      if(fila&&fila.horasSemanales!==horas)historialPlan.guardar(xs=>[...xs,{fecha:new Date().toISOString(),antes:fila,despues:{...fila,horasSemanales:horas}}])
       return fila ? actual.map(p => p.id === fila.id ? { ...p, horasSemanales: horas } : p)
         : [...actual, { id: crypto.randomUUID(), periodoId, gradoId, cursoId: editor.curso.id, horasSemanales: horas }]
     })

@@ -6,7 +6,7 @@ import { BotonM2 } from '../base/componentes/Boton'
 import { CerrarModal, ModalM2 } from '../base/componentes/Modal'
 import { maximoDe } from '../infraestructura/catalogos'
 import { hrefM2, irM2 } from '../base/rutas'
-import { aulasDisponibles, formularioDeSeccion, guardarSeccion, LETRAS, MINIMO_APERTURA, SECCION_VACIA, validarSeccion, type FormularioSeccion } from './datos'
+import { aulasDisponibles, formularioDeSeccion, guardarSeccion, LETRAS, MINIMO_APERTURA, solicitudesUnicas, SECCION_VACIA, validarSeccion, type FormularioSeccion } from './datos'
 import './secciones.css'
 
 type Errores = ReturnType<typeof validarSeccion>
@@ -171,7 +171,7 @@ export default function Secciones() {
                   <td data-label="Turno">{s.turno}</td>
                   <td data-label="Aula">{aula?.codigo ?? '—'}</td>
                   <td data-label="Capacidad">{aula?.aforoAprobado ? maximoDe(s) : '—'}</td>
-                  <td data-label="Solicitudes únicas">{s.solicitudes ?? '—'}</td>
+                  <td data-label="Solicitudes únicas">{s.estado==='Propuesta'?solicitudesUnicas(s):s.solicitudes ?? '—'}</td>
                   <td data-label="Estado"><span className={'m2s-estado m2s-estado-' + s.estado.toLowerCase()}>{s.estado}</span></td>
                 </tr>
               })}

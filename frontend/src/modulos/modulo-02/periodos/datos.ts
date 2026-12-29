@@ -16,7 +16,7 @@ export interface DetallePeriodo {
   organizacion: Organizacion
   trimestres: Etapa[]
   bimestres: Etapa[]
-  entidad: 'MINEDU' | 'DRE' | 'UGEL'
+  entidad: 'MINEDU' | 'DRE' | 'UGEL' | 'ADECUACIÓN DEL COLEGIO'
   documento: string
   fechaDocumento: string
   aprobacion: string

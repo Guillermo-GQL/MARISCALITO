@@ -4,7 +4,7 @@ import { Icono, type NombreIcono } from './Iconos'
 import { RegistrarAnio, type NuevoAnio } from './RegistrarAnio'
 import { ModalCalendario, ModalConfirmacion, ModalOpciones } from './VentanasPeriodo'
 import {
-  catalogoAnios, ORGANIZACIONES, aFecha, aIso, deIso, detalleInicial, detallesPeriodo, periodoSeleccionado,
+  catalogoAnios, ORGANIZACIONES, aFecha, aIso, deIso, esFecha, detalleInicial, detallesPeriodo, periodoSeleccionado,
   type DetallePeriodo, type Etapa,
 } from './datos'
 import './periodo.css'
@@ -32,6 +32,13 @@ const etapasDe = (detalle: DetallePeriodo) => detalle.organizacion.startsWith('T
 
 /** Revisa fechas, etapas y que haya un solo periodo vigente. Devuelve el mensaje de la barra de validación. */
 function validar(borrador: Borrador, lista: Periodo[], idActual: string | null) {
+  if(!Number.isInteger(borrador.anio)||borrador.anio<1000||borrador.anio>9999||lista.some(p=>p.id!==idActual&&p.anio===borrador.anio))return 'El año lectivo debe ser único y de cuatro dígitos.'
+  if(borrador.nombre.trim().length<5||borrador.nombre.trim().length>100)return 'El nombre debe tener entre 5 y 100 caracteres.'
+  if(!esFecha(borrador.inicio)||!esFecha(borrador.fin))return 'Ingresa fechas válidas.'
+  const d=borrador.detalle
+  if(!ORGANIZACIONES.includes(d.organizacion)||etapasDe(d).length!==(d.organizacion.startsWith('Trimestres')?3:4))return 'La cantidad de etapas debe corresponder al calendario.'
+  if(!['MINEDU','DRE','UGEL','ADECUACIÓN DEL COLEGIO'].includes(d.entidad)||!d.documento.trim()||d.documento==='Sin documento'||d.documento.length>150||!esFecha(d.fechaDocumento))return 'Registra fuente, documento y fecha válidos.'
+  if(d.aprobacion!=='Aprobada por Dirección · Secundaria'||!d.acta.trim()||d.acta==='Sin constancia'||d.acta.length>150||!esFecha(d.fechaAprobacion)||d.adecuaciones==='Adecuaciones pendientes de aprobación')return 'Registra la aprobación documentada de Dirección.'
   const inicio = aFecha(borrador.inicio), fin = aFecha(borrador.fin)
   if (fin <= inicio) return 'La fecha de fin debe ser posterior al inicio del calendario escolar.'
   if (inicio.getFullYear() !== borrador.anio || fin.getFullYear() !== borrador.anio) return 'El calendario escolar debe quedar dentro del año ' + borrador.anio + '.'
@@ -39,6 +46,7 @@ function validar(borrador: Borrador, lista: Periodo[], idActual: string | null) 
   if(feriados.some(f=>!f.fecha||!f.descripcion.trim()||f.fecha<aIso(borrador.inicio)||f.fecha>aIso(borrador.fin))||new Set(feriados.map(f=>f.fecha)).size!==feriados.length)return 'Los feriados requieren fecha única dentro del periodo y descripción.'
   let previo = inicio
   for (const [i, etapa] of etapasDe(borrador.detalle).entries()) {
+    if(!esFecha(etapa.inicio)||!esFecha(etapa.fin))return 'Ingresa fechas válidas para cada etapa.'
     const desde = aFecha(etapa.inicio), hasta = aFecha(etapa.fin)
     if (hasta <= desde || desde < (i === 0 ? inicio : previo) || hasta > fin || (i > 0 && desde <= previo)) {
       return 'Etapas dentro del año, sin superposición: revisa las fechas de ' + etapa.nombre + '.'
@@ -83,7 +91,7 @@ export default function PeriodoLectivo() {
     periodos.guardar(actual => [...actual, {
       id, anio: nuevo.anio, nombre: nuevo.nombre, estado: 'Programado', fechaInicio: aIso(nuevo.inicio), fechaFin: aIso(nuevo.fin), actualizado: '14 oct 2026',
     }])
-    detallesPeriodo.guardar(actual => ({ ...actual, [id]: detalleInicial(nuevo.anio) }))
+    detallesPeriodo.guardar(actual => ({ ...actual, [id]: {...detalleInicial(nuevo.anio), documento:'Sin documento', aprobacion:'Pendiente de aprobación', acta:'Sin constancia'} }))
     periodoSeleccionado.guardar(id)
     setModal(null); setPestana('datos'); setRegistrado(id)
   }
@@ -114,7 +122,7 @@ export default function PeriodoLectivo() {
       lista: ['Año lectivo ' + datos.anio, 'Periodo escolar ' + datos.anio] },
     estado: { titulo: 'Estado del periodo', subtitulo: 'Selecciona un estado para el año lectivo.', lista: ESTADOS },
     organizacion: { titulo: 'Organización del calendario', subtitulo: 'Selecciona cómo se divide el año lectivo.', lista: ORGANIZACIONES },
-    entidad: { titulo: 'Entidad que comunica el calendario', subtitulo: 'Selecciona la fuente del calendario escolar.', lista: ['MINEDU', 'DRE', 'UGEL'] },
+    entidad: { titulo: 'Entidad que comunica el calendario', subtitulo: 'Selecciona la fuente del calendario escolar.', lista: ['MINEDU', 'DRE', 'UGEL', 'ADECUACIÓN DEL COLEGIO'] },
     documento: { titulo: 'Documento fuente', subtitulo: 'Selecciona el documento que comunica el calendario.', icono: 'documento',
       lista: ['CAL-EJ-' + datos.anio + ' · Demostración', 'Sin documento'] },
     aprobacion: { titulo: 'Aprobación aplicable a secundaria', subtitulo: 'Selecciona el estado de la aprobación de Dirección.',

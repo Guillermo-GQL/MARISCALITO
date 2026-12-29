@@ -58,7 +58,7 @@ function VincularGrado({ onCerrar, onGuardado }: { onCerrar: () => void; onGuard
     if (!cod) nuevos.codigo = 'Ingresa el código único del grado.'
     else if (grados.leer().some(g => g.codigo.toUpperCase() === cod)) nuevos.codigo = 'Ese código ya existe: no se crean vínculos duplicados.'
     else if (cod !== 'SEC-' + numero) nuevos.codigo = `El código de ${ORDINALES[numero - 1].toLowerCase()} es SEC-${numero}.`
-    if (!denominacion.trim()) nuevos.denominacion = 'Ingresa la denominación.'
+    if (denominacion.trim().toLowerCase() !== (ORDINALES[numero-1]+' de secundaria').toLowerCase()) nuevos.denominacion='Usa la denominación oficial del grado.'
     else if(lista.some(g=>g.nivelId===nivel.id&&(g.numero===numero||g.denominacion.trim().toLowerCase()===denominacion.trim().toLowerCase()))) nuevos.denominacion='Orden o denominación duplicada en el nivel.'
     if (Object.keys(nuevos).length) { setErrores(nuevos); return }
     grados.guardar(actual => [...actual, { id: cod, codigo: cod, numero, corto: numero + '.º', denominacion: denominacion.trim(), nivelId: nivel.id, estado, actualizado: fechaHoy() }]
@@ -106,7 +106,7 @@ function EditarGrado({ grado, onCerrar, onGuardado }: { grado: Grado; onCerrar: 
   const huboCambio = denominacion.trim() !== grado.denominacion || estado !== grado.estado
 
   const guardar = () => {
-    if (!denominacion.trim()) { setError('Ingresa la denominación.'); return }
+    if (denominacion.trim().toLowerCase() !== (ORDINALES[grado.numero-1]+' de secundaria').toLowerCase()) { setError('Usa la denominación oficial del grado.'); return }
     if(grados.leer().some(g=>g.id!==grado.id&&g.nivelId===grado.nivelId&&g.denominacion.toLowerCase()===denominacion.trim().toLowerCase())){setError('Denominación duplicada en el nivel.');return}
     if (estado === 'Inactivo' && grado.estado === 'Activo') {
       const enUso = seccionesEnUso(grado.id, periodo.id)

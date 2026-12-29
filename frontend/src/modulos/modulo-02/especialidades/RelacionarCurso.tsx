@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { BotonM2 } from '../base/componentes/Boton'
-import { cursos, especialidades, type Especialidad } from '../base/datos'
+import { cursos, docentes, especialidades, type Especialidad } from '../base/datos'
+import { validarCompatibilidad, registrarHistorial } from './modelo'
 import informacion from './recursos/informacion.svg'
 import candado from './recursos/candado.svg'
 import alerta from './recursos/alerta.svg'
@@ -31,8 +32,12 @@ export default function RelacionarCurso({ especialidad, volver }: { especialidad
     if (!actual) return
     if (origen && !actual.cursoIds.includes(origen)) { setError('El vínculo seleccionado ya no está disponible.'); return }
     if (curso.id !== origen && actual.cursoIds.includes(curso.id)) { setError('Este curso ya está relacionado con la especialidad.'); return }
-    especialidades.guardar(lista => lista.map(e => e.id === actual.id
-      ? { ...e, cursoIds: origen ? e.cursoIds.map(id => id === origen ? curso.id : id) : [...e.cursoIds, curso.id] } : e))
+    const siguientes=especialidades.leer().map(e => e.id === actual.id
+      ? { ...e, cursoIds: origen ? e.cursoIds.map(id => id === origen ? curso.id : id) : [...e.cursoIds, curso.id] } : e)
+    const problema=validarCompatibilidad(docentes.leer(),siguientes)
+    if(problema){setError(problema);return}
+    registrarHistorial()
+    especialidades.guardar(siguientes)
     volver()
   }
 
