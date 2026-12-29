@@ -1,4 +1,4 @@
-import { grados, secciones, usePeriodoVigente, planCursos, docentes, especialidades, horarios, bloques, programaciones } from '../datos'
+import { grados, secciones, usePeriodoVigente, cursosPeriodo, docentes, especialidades, horarios, bloques, programaciones } from '../datos'
 import iconoCursos from '../recursos/kpi-cursos.svg'
 import iconoSecciones from '../recursos/kpi-secciones.svg'
 import iconoDocentes from '../recursos/kpi-docentes.svg'
@@ -49,7 +49,7 @@ export default function PanelAcademico() {
   const listaGrados = grados.usar().filter(grado => grado.estado === 'Activo')
   // Figma cuenta las 10 secciones registradas del periodo (2 por grado).
   const abiertas = secciones.usar().filter(seccion => seccion.periodoId === periodo.id && seccion.estado==='Abierta')
-  const planes=planCursos.usar(), profesores=docentes.usar(), esp=especialidades.usar(), hs=horarios.usar(), bs=bloques.usar(), progs=programaciones.usar()
+  const planes=cursosPeriodo.usar(), profesores=docentes.usar(), esp=especialidades.usar(), hs=horarios.usar(), bs=bloques.usar(), progs=programaciones.usar()
   const publicados=new Set(hs.filter(h=>h.periodoId===periodo.id&&h.estado==='Publicado').map(h=>h.id))
   const porGrado = listaGrados.map(grado => ({ grado, total: abiertas.filter(seccion => seccion.gradoId === grado.id).length }))
   const maximo = Math.max(2, ...porGrado.map(item => item.total))

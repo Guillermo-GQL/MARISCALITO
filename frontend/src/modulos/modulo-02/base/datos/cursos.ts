@@ -28,3 +28,8 @@ export const planCursos = crearAlmacen<PlanCurso[]>([
   ...Object.entries(HORAS).map(([codigo, horas]) =>
     ({ id: `PC-2027-SEC-1-${codigo}`, periodoId: 'P2027', gradoId: 'SEC-1', cursoId: 'C-' + codigo, horasSemanales: horas })),
 ])
+
+/** Cursos habilitados en el periodo, independientemente de sus asignaciones a grados. */
+export const cursosPeriodo=crearAlmacen<{periodoId:string;cursoId:string}[]>(
+ [...new Map(planCursos.leer().map(p=>[p.periodoId+'|'+p.cursoId,{periodoId:p.periodoId,cursoId:p.cursoId}])).values()]
+)

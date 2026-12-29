@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { BotonM2 } from '../base/componentes/Boton'
-import { asignaciones, cursos, grados, periodos, periodoVigente, planCursos, secciones, crearAlmacen, type PlanCurso, type Curso } from '../base/datos'
+import { cursos, cursosPeriodo, grados, periodos, periodoVigente, planCursos, type Curso } from '../base/datos'
 import { IconoCurso, LIMITE_PAGINA, Paginacion, PieCursos, ordenarCursos } from '../cursos/elementosCursos'
 import informacion from '../cursos/recursos/informacion.svg'
 import '../cursos/cursos.css'
 import './plan-curricular.css'
 
-export const historialPlan=crearAlmacen<{fecha:string;antes:PlanCurso;despues:PlanCurso|null}[]>([])
+import { habilitarCurso, retirarCurso, guardarHorasPlan } from './modelo'
 
 type Paso = 'habilitar' | 'horas'
 
@@ -16,6 +16,7 @@ export default function PlanCurricular() {
   const listaGrados = grados.usar().filter(g => g.estado === 'Activo')
   const catalogo = cursos.usar()
   const registros = planCursos.usar()
+  const habilitaciones=cursosPeriodo.usar()
   const [periodoId, setPeriodo] = useState(() => periodoVigente(listaPeriodos)?.id ?? '')
   const [gradoId, setGrado] = useState(() => listaGrados[0]?.id ?? '')
   const [paso, setPaso] = useState<Paso>('habilitar')
@@ -26,7 +27,7 @@ export default function PlanCurricular() {
   const grado = listaGrados.find(g => g.id === gradoId)
   const cerrado = !periodo || periodo.estado === 'Cerrado'
   const registrosPeriodo = registros.filter(r => r.periodoId === periodoId)
-  const idsHabilitados = new Set(registrosPeriodo.map(r => r.cursoId))
+  const idsHabilitados = new Set(habilitaciones.filter(r=>r.periodoId===periodoId).map(r=>r.cursoId))
   const registrosGrado = registrosPeriodo.filter(r => r.gradoId === gradoId)
   const horasGrado = new Map(registrosGrado.map(r => [r.cursoId, r.horasSemanales]))
   const habilitados = catalogo.filter(c => idsHabilitados.has(c.id)).sort(ordenarCursos)
@@ -45,45 +46,21 @@ export default function PlanCurricular() {
     setMensaje('')
   }
 
-  function habilitar(id: string) {
-    const curso = candidatos.find(c => c.id === id)
-    if (!curso || cerrado || !listaGrados.some(g => curso.gradoIds.includes(g.id))) return
-    planCursos.guardar(actual => [...actual, ...listaGrados.filter(g => curso.gradoIds.includes(g.id))
-      .filter(g => !actual.some(p => p.periodoId === periodoId && p.gradoId === g.id && p.cursoId === id))
-      .map(g => ({ id: crypto.randomUUID(), periodoId, gradoId: g.id, cursoId: id, horasSemanales: 0 }))])
-    setMensaje(curso.nombre + ' se incluyó en el periodo. Sus horas quedan pendientes.')
+  function habilitar(id:string){
+    const problema=habilitarCurso(periodoId,id)
+    setMensaje(problema||'Curso incluido en el periodo. Asigna las horas por grado.')
   }
-
-  function retirar(curso: Curso) {
-    if (cerrado) return
-    if (asignaciones.leer().some(a => a.periodoId === periodoId && a.cursoId === curso.id && a.estado !== 'Retirada')) {
-      setMensaje('No se puede retirar un curso con asignaciones en este periodo.')
-      return
-    }
-    historialPlan.guardar(xs=>[...xs,...planCursos.leer().filter(r=>r.periodoId===periodoId&&r.cursoId===curso.id).map(antes=>({fecha:new Date().toISOString(),antes,despues:null}))])
-    planCursos.guardar(actual => actual.filter(r => r.periodoId !== periodoId || r.cursoId !== curso.id))
-    setMensaje(curso.nombre + ' se retiró del periodo.')
+  function retirar(curso:Curso, porGrado=false){
+    const problema=retirarCurso(periodoId,curso.id,porGrado?gradoId:undefined)
+    setMensaje(problema||curso.nombre+' retirado '+(porGrado?'del grado.':'del periodo.'))
+    if(!problema)setEditor(null)
   }
-
-  function guardarHoras(evento: FormEvent<HTMLFormElement>) {
+  function guardarHoras(evento:FormEvent<HTMLFormElement>){
     evento.preventDefault()
-    if (!editor || cerrado || !grado || !idsHabilitados.has(editor.curso.id) || !editor.curso.gradoIds.includes(grado.id)) return
-    const horas = Number(editor.horas)
-    if (!editor.horas.trim() || !Number.isSafeInteger(horas) || horas <= 0) {
-      setMensaje('Ingresa un número entero positivo de horas pedagógicas semanales.')
-      return
-    }
-    const cargaPorSeccion=new Map<string,number>()
-    for(const a of asignaciones.leer().filter(a=>a.periodoId===periodoId&&a.cursoId===editor.curso.id&&a.estado!=='Retirada'&&secciones.leer().find(s=>s.id===a.seccionId&&s.periodoId===periodoId)?.gradoId===gradoId)) cargaPorSeccion.set(a.seccionId,(cargaPorSeccion.get(a.seccionId)??0)+a.horasSemanales)
-    if([...cargaPorSeccion.values()].some(n=>n>horas)){setMensaje('Las horas no pueden quedar por debajo de la carga asignada.');return}
-    planCursos.guardar(actual => {
-      const fila = actual.find(p => p.periodoId === periodoId && p.gradoId === gradoId && p.cursoId === editor.curso.id)
-      if(fila&&fila.horasSemanales!==horas)historialPlan.guardar(xs=>[...xs,{fecha:new Date().toISOString(),antes:fila,despues:{...fila,horasSemanales:horas}}])
-      return fila ? actual.map(p => p.id === fila.id ? { ...p, horasSemanales: horas } : p)
-        : [...actual, { id: crypto.randomUUID(), periodoId, gradoId, cursoId: editor.curso.id, horasSemanales: horas }]
-    })
-    setMensaje(horas ? 'Horas semanales guardadas.' : 'Curso pendiente de asignación de horas.')
-    setEditor(null)
+    if(!editor)return
+    const problema=guardarHorasPlan(periodoId,gradoId,editor.curso.id,Number(editor.horas))
+    setMensaje(problema||'Horas semanales guardadas.')
+    if(!problema)setEditor(null)
   }
 
   return <section className="m2c-pagina m2c-plan">
@@ -114,9 +91,9 @@ export default function PlanCurricular() {
       <h2>Asignar curso al grado</h2>
       <p>{editor.curso.codigo} · {editor.curso.nombre} · {grado?.denominacion} · {periodo?.anio}</p>
       <label className="m2c-campo">Horas pedagógicas por semana
-        <input required type="number" value={editor.horas} min={0} step={1} onChange={e => setEditor({ ...editor, horas: e.target.value })} /></label>
+        <input required type="number" value={editor.horas} min={1} step={1} onChange={e => setEditor({ ...editor, horas: e.target.value })} /></label>
       <div className="m2c-acciones"><BotonM2 variante="secundario" onClick={() => { setEditor(null); setMensaje('') }}>Cancelar</BotonM2>
-        <BotonM2 type="submit">Guardar horas</BotonM2></div>
+        {horasGrado.has(editor.curso.id)&&<BotonM2 variante="secundario" onClick={()=>retirar(editor.curso,true)}>Retirar del grado</BotonM2>}<BotonM2 type="submit">Guardar horas</BotonM2></div>
     </form> : <article className="m2c-tarjeta m2c-listado">
       <div className="m2c-tabla-contenedor"><table className="m2c-tabla m2c-plan-tabla" aria-label="Cursos del plan">
         <thead><tr><th scope="col">Código</th><th scope="col">{paso === 'habilitar' ? 'Curso o área curricular' : 'Curso del periodo'}</th>

@@ -96,3 +96,22 @@ test('RF-15: especialidades únicas y nombre válido',()=>{
  assert.ok(validarNombreEspecialidad('A1'))
  assert.equal(validarNombreEspecialidad('Especialidad de Prueba QA'),'')
 })
+
+import { habilitarCurso, guardarHorasPlan, retirarCurso } from '../src/modulos/modulo-02/plan-curricular/modelo'
+import { planCursos, cursosPeriodo } from '../src/modulos/modulo-02/base/datos'
+test('RF-13: habilitar periodo, asignar grado, retirar grado sin quitar curso del periodo',()=>{
+ const p='P2028',c=cursos.leer()[0].id,g=grados.leer()[0].id
+ const antes=planCursos.leer(),hab=cursosPeriodo.leer()
+ try{
+  assert.ok(guardarHorasPlan(p,g,c,5))
+  assert.equal(habilitarCurso(p,c),'')
+  assert.ok(habilitarCurso(p,c))
+  assert.ok(guardarHorasPlan(p,g,c,0))
+  assert.equal(guardarHorasPlan(p,g,c,5),'')
+  assert.equal(guardarHorasPlan(p,g,c,6),'')
+  assert.equal(planCursos.leer().filter(x=>x.periodoId===p&&x.gradoId===g&&x.cursoId===c).length,1)
+  assert.equal(retirarCurso(p,c,g),'')
+  assert.ok(cursosPeriodo.leer().some(x=>x.periodoId===p&&x.cursoId===c))
+  assert.equal(retirarCurso(p,c),'')
+ }finally{planCursos.guardar(antes);cursosPeriodo.guardar(hab)}
+})
