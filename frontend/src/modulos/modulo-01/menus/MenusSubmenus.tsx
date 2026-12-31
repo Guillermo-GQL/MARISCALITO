@@ -1,314 +1,318 @@
-import { useMemo, useState } from 'react'
-import { AlertTriangle, ArrowDown, ArrowUp, ChevronDown, ChevronUp, CheckCircle2, CircleDashed, Copy, Eye, EyeOff, GripVertical, ListTree, MoreHorizontal, Pencil, Plus, Save, Search, Trash2, TriangleAlert } from './interno/iconos'
-import { Avatar, Badge, Btn, Card, EmptyState, Field, Input, PageHead, SearchBox, Segmented, Select, StatTile } from './interno/ui/kit'
-import { ConfirmDialog, Modal } from './interno/ui/modal'
-import { RowMenu } from './interno/ui/rowmenu'
-import { useToast } from './interno/ui/toast'
-import { useDirty } from './interno/guardia'
-import { conEvento, setState, useAdmin } from './interno/datos/store'
-import { uid } from './interno/datos/lib'
-import { ICONOS, iconoDe } from './interno/catalogo-iconos'
-import type { Menu } from './interno/datos/types'
+import { useState } from 'react'
+import { Ico, Modal } from './kit'
+import '../acceso/diseno.css'
 
-const hijos = (l: Menu[], id: string) => l.filter((m) => m.padreId === id).sort((a, b) => a.orden - b.orden)
-const raices = (l: Menu[]) => l.filter((m) => !m.padreId).sort((a, b) => a.orden - b.orden)
-const codigoDe = (n: string) => `NAV-${n.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '')}`
+const BTN_ORO = 'inline-flex h-10 items-center rounded bg-accent-gold px-gutter-lg font-label text-[13px] font-semibold leading-5 text-primary-deep hover:opacity-95'
+const BTN_BORDE = 'inline-flex h-10 items-center rounded border border-outline bg-surface-card px-gutter-lg font-label text-[13px] leading-5 text-primary-deep hover:bg-surface-subtle'
+const BTN_FILA = 'rounded border border-outline bg-surface-card px-gutter-sm py-gutter-xs font-label text-label-sm text-primary-deep hover:bg-surface-subtle'
+const BTN_ICONO = 'flex h-7 w-7 items-center justify-center rounded border border-outline bg-surface-card text-primary-deep hover:bg-surface-subtle'
+const INPUT = 'h-10 w-full rounded border border-outline bg-surface-card px-gutter-md font-body text-[14px] leading-6'
+const ROT = 'font-label text-[12px] leading-4 text-primary-deep'
+const PROTO = <span className="mr-auto font-mono text-mono-sm text-muted">Prototipo sin persistencia</span>
 
+interface Item { id: string; mod: string; name: string; parent: string | null; order: number; ruta: string; icono: string; oculto?: boolean }
+const MODULOS = [['MOD-01', 'Administración del sistema'], ['MOD-02', 'Gestión de matrículas'], ['MOD-03', 'Control de asistencias']]
+const ICONOS = ['badge', 'analytics', 'shield_person', 'calendar_month', 'settings', 'group']
+const INICIAL: Item[] = [
+  { id: 'MNU-01', mod: 'MOD-01', name: 'Panel principal', parent: null, order: 1, ruta: '/panel', icono: 'grid_view' },
+  { id: 'MNU-02', mod: 'MOD-01', name: 'Configuración general', parent: null, order: 2, ruta: '/config', icono: 'settings' },
+  { id: 'MNU-02-01', mod: 'MOD-01', name: 'Identidad del sistema', parent: 'MNU-02', order: 1, ruta: '/config/identidad', icono: 'badge' },
+  { id: 'MNU-02-02', mod: 'MOD-01', name: 'Identidad de la institución', parent: 'MNU-02', order: 2, ruta: '/config/institucion', icono: 'apartment' },
+  { id: 'MNU-02-03', mod: 'MOD-01', name: 'Catálogo de módulos', parent: 'MNU-02', order: 3, ruta: '/config/modulos', icono: 'apps' },
+  { id: 'MNU-02-04', mod: 'MOD-01', name: 'Menús y submenús', parent: 'MNU-02', order: 4, ruta: '/config/menus', icono: 'account_tree' },
+  { id: 'MNU-03', mod: 'MOD-01', name: 'Gestión de accesos', parent: null, order: 3, ruta: '/accesos', icono: 'admin_panel_settings' },
+  { id: 'MNU-03-01', mod: 'MOD-01', name: 'Personas y cuentas', parent: 'MNU-03', order: 1, ruta: '/accesos/personas', icono: 'group' },
+  { id: 'MNU-03-02', mod: 'MOD-01', name: 'Roles y permisos', parent: 'MNU-03', order: 2, ruta: '/accesos/roles', icono: 'shield_person' },
+  { id: 'MNU-03-03', mod: 'MOD-01', name: 'Asignación de menús', parent: 'MNU-03', order: 3, ruta: '/accesos/asignacion', icono: 'tune' },
+  { id: 'MNU-04', mod: 'MOD-01', name: 'Seguridad', parent: null, order: 4, ruta: '/seguridad', icono: 'security' },
+  { id: 'MNU-04-01', mod: 'MOD-01', name: 'Recuperación de cuentas', parent: 'MNU-04', order: 1, ruta: '/seguridad/recuperacion', icono: 'lock_reset' },
+  { id: 'MNU-04-02', mod: 'MOD-01', name: 'Estados y vigencias', parent: 'MNU-04', order: 2, ruta: '/seguridad/estados', icono: 'event_available' },
+  { id: 'MNU-04-03', mod: 'MOD-01', name: 'Historial de accesos', parent: 'MNU-04', order: 3, ruta: '/seguridad/historial', icono: 'history' },
+  { id: 'MNU-M2-01', mod: 'MOD-02', name: 'Matrículas', parent: null, order: 1, ruta: '/matriculas', icono: 'school' },
+  { id: 'MNU-M3-01', mod: 'MOD-03', name: 'Asistencias', parent: null, order: 1, ruta: '/asistencias', icono: 'calendar_month' },
+]
+const copia = (x: Item[]) => x.map(i => ({ ...i }))
+const RUTA_OK = /^\/[a-z0-9-]+(\/[a-z0-9-]+)*$/
+
+type Ventana = null | 'nuevo' | 'nuevo-confirmar' | 'nuevo-ok' | 'submenu' | 'ruta' | 'editar' | 'iconos' | 'editar-confirmar' | 'moverA' | 'guardar' | 'guardado'
+  | 'ocultar' | 'ocultado' | 'restaurar' | 'padre-activo' | 'ciclo' | 'vista'
+
+/** Menús y submenús del Módulo 1: jerarquía de dos niveles, sin ciclos ni cruces entre módulos. */
 export default function MenusSubmenus() {
-  const s = useAdmin()
-  const { notify } = useToast()
-  const [draft, setDraft] = useState<Menu[]>(s.menus)
-  const [sel, setSel] = useState<string | null>('m-cfg-menu')
-  const [abiertos, setAbiertos] = useState<Record<string, boolean>>(() => Object.fromEntries(s.menus.filter((m) => !m.padreId).map((m) => [m.id, m.id === 'm-acc'])))
-  const [q, setQ] = useState(''); const [fMod, setFMod] = useState(''); const [fEst, setFEst] = useState(''); const [fNivel, setFNivel] = useState('')
-  const [form, setForm] = useState<{ modo: 'nuevo' | 'editar'; menu?: Menu } | null>(null)
-  const [conf, setConf] = useState<{ tipo: 'eliminar' | 'bloqueo' | 'salir'; menu: Menu } | null>(null)
-  const [previa, setPrevia] = useState(false)
-  const [guardando, setGuardando] = useState(false)
-  const [arrastre, setArrastre] = useState<string | null>(null)
+  const [items, setItems] = useState<Item[]>(copia(INICIAL))
+  const [snap, setSnap] = useState<Item[] | null>(null)
+  const [pend, setPend] = useState<{ nombre: string; origen: string; destino: string; texto: string } | null>(null)
+  const [mod, setMod] = useState('MOD-01')
+  const [error, setError] = useState('')
+  const [ventana, setVentana] = useState<Ventana>(null)
+  const [activo, setActivo] = useState<Item | null>(null)
+  const [destino, setDestino] = useState('')
+  const [errMover, setErrMover] = useState('')
+  const [form, setForm] = useState({ codigo: '', nombre: '', ruta: '', icono: 'analytics', padre: 'MNU-02' })
+  const [arrastrado, setArrastrado] = useState<string | null>(null)
   const [sobre, setSobre] = useState<string | null>(null)
+  const cerrar = () => setVentana(null)
 
-  const cambios = useMemo(() => {
-    const orig = new Map(s.menus.map((m) => [m.id, JSON.stringify(m)]))
-    const nuevo = new Map(draft.map((m) => [m.id, JSON.stringify(m)]))
-    let n = 0
-    nuevo.forEach((v, k) => { if (orig.get(k) !== v) n++ })
-    orig.forEach((_, k) => { if (!nuevo.has(k)) n++ })
-    return n
-  }, [s.menus, draft])
-  const { dialogo } = useDirty(cambios > 0)
+  const delMod = items.filter(i => i.mod === mod)
+  const raices = delMod.filter(i => !i.parent).sort((a, b) => a.order - b.order)
+  const hijos = (id: string) => delMod.filter(i => i.parent === id).sort((a, b) => a.order - b.order)
+  const ordenados = raices.flatMap(r => [r, ...hijos(r.id)])
+  const nombre = (id: string | null) => id ? items.find(i => i.id === id)?.name ?? id : 'Raíz'
 
-  const principales = draft.filter((m) => !m.padreId), subs = draft.filter((m) => !!m.padreId)
-  const filtrando = !!(q || fMod || fEst || fNivel)
-  const coincide = (m: Menu) => {
-    const t = q.trim().toLowerCase()
-    return (!t || `${m.nombre} ${m.codigo}`.toLowerCase().includes(t)) && (!fMod || m.moduloId === fMod) &&
-      (!fEst || (fEst === 'oculto' ? !m.visible : fEst === 'visible' ? m.visible : m.estado === fEst)) &&
-      (!fNivel || (fNivel === 'menu' ? !m.padreId : !!m.padreId))
-  }
-  const totalCoincide = draft.filter(coincide).length
-  const seleccionado = draft.find((m) => m.id === sel) ?? null
-  const modOf = (id: string) => s.modulos.find((m) => m.id === id)?.nombre ?? '—'
-
-  const filasVisibles = raices(draft).flatMap((p) => {
-    const hs = hijos(draft, p.id)
-    const hsMatch = hs.filter(coincide)
-    if (filtrando && !coincide(p) && hsMatch.length === 0) return []
-    const mostrarHijos = filtrando ? hsMatch : abiertos[p.id] ? hs : []
-    return [{ m: p, nivel: 0 as const, hs: hs.length }, ...mostrarHijos.map((h) => ({ m: h, nivel: 1 as const, hs: 0 }))]
-  })
-
-  const reordenar = (lista: Menu[], id: string, destinoId: string | null, delta?: number) => {
-    const m = lista.find((x) => x.id === id)!
-    const sib = lista.filter((x) => x.padreId === m.padreId).sort((a, b) => a.orden - b.orden)
-    const de = sib.findIndex((x) => x.id === id)
-    let a = destinoId ? sib.findIndex((x) => x.id === destinoId) : de + (delta ?? 0)
-    if (a < 0 || a >= sib.length || a === de) return lista
-    const arr = [...sib]; arr.splice(de, 1); arr.splice(a, 0, m)
-    const nuevoOrden = new Map(arr.map((x, i) => [x.id, i + 1]))
-    return lista.map((x) => (nuevoOrden.has(x.id) ? { ...x, orden: nuevoOrden.get(x.id)! } : x))
-  }
-  const mover = (m: Menu, delta: number) => setDraft((l) => reordenar(l, m.id, null, delta))
-
-  const alternarVisible = (m: Menu) => setDraft((l) => l.map((x) => (x.id === m.id ? { ...x, visible: !x.visible } : x)))
-  const duplicar = (m: Menu) => {
-    const mismos = draft.filter((x) => x.padreId === m.padreId)
-    let codigo = `${m.codigo}-COPIA`, i = 2
-    while (draft.some((x) => x.codigo === codigo)) codigo = `${m.codigo}-COPIA${i++}`
-    const copia: Menu = { ...m, id: uid('m'), nombre: `${m.nombre} (copia)`, codigo, orden: Math.max(0, ...mismos.map((x) => x.orden)) + 1 }
-    setDraft((l) => [...l, copia]); setSel(copia.id)
-    notify({ tipo: 'info', titulo: 'Opción duplicada', texto: m.padreId ? 'Guarda la estructura para aplicar el cambio.' : 'Se duplicó solo el menú, sin sus submenús. Guarda la estructura para aplicar.' })
-  }
-  const intentarEliminar = (m: Menu) => setConf({ tipo: hijos(draft, m.id).length ? 'bloqueo' : 'eliminar', menu: m })
-  const eliminar = (m: Menu) => { setDraft((l) => l.filter((x) => x.id !== m.id)); if (sel === m.id) setSel(null); notify({ tipo: 'info', titulo: 'Opción quitada de la estructura', texto: 'Guarda la estructura para aplicar el cambio.' }) }
-
-  const guardar = () => {
-    setGuardando(true)
-    window.setTimeout(() => {
-      const ids = new Set(draft.map((m) => m.id))
-      setState((st) => {
-        const limpiar = (r: Record<string, string[]>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.filter((id) => ids.has(id))]))
-        return conEvento({ ...st, menus: draft, asignaciones: { rol: limpiar(st.asignaciones.rol), usuario: limpiar(st.asignaciones.usuario) } }, { accion: `Estructura de menús guardada (${cambios} cambio${cambios === 1 ? '' : 's'})`, modulo: 'Menús y submenús' })
-      })
-      setGuardando(false)
-      notify({ titulo: 'Estructura guardada correctamente', texto: 'La navegación ya refleja los cambios.' })
-    }, 700)
-  }
-
-  const guardarForm = (d: Omit<Menu, 'id'>) => {
-    if (form?.modo === 'editar' && form.menu) {
-      setDraft((l) => l.map((x) => (x.id === form.menu!.id ? { ...x, ...d } : x))); setSel(form.menu.id)
-      notify({ tipo: 'info', titulo: 'Opción actualizada', texto: 'Guarda la estructura para aplicar el cambio.' })
-    } else {
-      const nuevo = { ...d, id: uid('m') }
-      setDraft((l) => [...l, nuevo]); setSel(nuevo.id)
-      if (d.padreId) setAbiertos((a) => ({ ...a, [d.padreId!]: true }))
-      notify({ titulo: 'Opción agregada', texto: 'Guarda la estructura para aplicar el cambio.' })
+  const esDescendiente = (cand: string, id: string) => { let c = items.find(i => i.id === cand); while (c?.parent) { if (c.parent === id) return true; c = items.find(i => i.id === c!.parent) } return false }
+  const validar = (id: string, nuevo: string | null) => {
+    const it = items.find(i => i.id === id)
+    if (!it) return 'Elemento no encontrado.'
+    if (id === nuevo) return 'Error de jerarquía: un menú no puede ser su propio padre.'
+    if (nuevo) {
+      const t = items.find(i => i.id === nuevo)
+      if (!t) return 'El menú destino no existe.'
+      if (t.mod !== it.mod) return 'No se permite mover elementos entre módulos distintos.'
+      if (esDescendiente(nuevo, id)) return 'Error de jerarquía: la reubicación generaría un ciclo.'
     }
-    setForm(null)
+    return null
   }
+  const preparar = () => { if (!snap) setSnap(copia(items)) }
+  const mover = (id: string, nuevo: string | null, texto?: string) => {
+    const err = validar(id, nuevo)
+    if (err) { setError(err); return false }
+    setError(''); preparar()
+    const it = items.find(i => i.id === id)!
+    const origen = nombre(it.parent), dest = nombre(nuevo)
+    const hermanos = items.filter(i => i.mod === it.mod && i.parent === nuevo && i.id !== id).length
+    setItems(xs => xs.map(i => i.id === id ? { ...i, parent: nuevo, order: hermanos + 1 } : i))
+    setPend({ nombre: it.name, origen, destino: dest, texto: texto ?? `Pendiente: mover «${it.name}» de «${origen}» a «${dest}» (sin guardar).` })
+    return true
+  }
+  const reordenar = (id: string, dir: number) => {
+    const it = items.find(i => i.id === id)!
+    const hs = items.filter(i => i.mod === it.mod && i.parent === it.parent).sort((a, b) => a.order - b.order)
+    const k = hs.findIndex(i => i.id === id), o = hs[k + dir]
+    if (!o) return
+    preparar()
+    setItems(xs => xs.map(i => i.id === id ? { ...i, order: o.order } : i.id === o.id ? { ...i, order: it.order } : i))
+    setPend({ nombre: it.name, origen: `${nombre(it.parent)} (orden ${it.order})`, destino: `${nombre(it.parent)} (orden ${o.order})`, texto: `Pendiente: reordenar «${it.name}» en «${nombre(it.parent)}» (sin guardar).` })
+  }
+  const deshacer = () => { if (snap) setItems(snap); setSnap(null); setPend(null); setError('') }
+  const soltar = (destinoId: string) => {
+    if (!arrastrado || arrastrado === destinoId) return
+    const t = items.find(i => i.id === destinoId)
+    mover(arrastrado, t && !t.parent ? t.id : t?.parent ?? null)
+    setArrastrado(null); setSobre(null)
+  }
+  const abrirMoverA = (it: Item) => { setActivo(it); setDestino(it.parent ?? ''); setErrMover(''); setVentana('moverA') }
+  const aplicarMoverA = () => { if (!activo) return; const err = validar(activo.id, destino || null); if (err) return setErrMover(err); cerrar(); mover(activo.id, destino || null) }
+  const ejemplo = () => { const d = items.find(i => i.id === 'MNU-04-01'); if (d) { setMod('MOD-01'); mover(d.id, 'MNU-03', 'Ejemplo didáctico: «Recuperación de cuentas» pasa de «Seguridad» a «Gestión de accesos» (sin guardar).') } }
 
-  const limpiar = () => { setQ(''); setFMod(''); setFEst(''); setFNivel('') }
-  const todosAbiertos = raices(draft).every((p) => abiertos[p.id])
+  const nuevoCodigo = (padre: string | null) => padre ? `${padre}-${String(items.filter(i => i.parent === padre).length + 1).padStart(2, '0')}` : `MNU-${String(items.filter(i => !i.parent && i.mod === mod).length + 1).padStart(2, '0')}`
+  const abrirNuevo = (tipo: 'nuevo' | 'submenu') => { setForm({ codigo: tipo === 'nuevo' ? nuevoCodigo(null) : '', nombre: '', ruta: '', icono: 'analytics', padre: raices[0]?.id ?? '' }); setError(''); setVentana(tipo) }
+  const validarNuevo = (esSub: boolean) => {
+    if (form.nombre.trim().length < 3 || form.nombre.trim().length > 40) return setErrMover('Nombre visible obligatorio: ingresa una denominación clara entre 3 y 40 caracteres.')
+    if (!esSub && items.some(i => i.id.toLowerCase() === form.codigo.trim().toLowerCase())) return setErrMover(`El código ${form.codigo.trim().toUpperCase()} ya existe en el árbol de navegación. Ingresa un identificador único.`)
+    if (!RUTA_OK.test(form.ruta.trim())) return setVentana('ruta')
+    setErrMover(''); setVentana(esSub ? 'nuevo-ok' : 'nuevo-confirmar'); if (esSub) crear(true)
+  }
+  const crear = (esSub: boolean) => {
+    const padre = esSub ? form.padre : null
+    const id = esSub ? nuevoCodigo(padre) : form.codigo.trim().toUpperCase()
+    const orden = items.filter(i => i.mod === mod && i.parent === padre).length + 1
+    setItems(xs => [...xs, { id, mod, name: form.nombre.trim(), parent: padre, order: orden, ruta: form.ruta.trim(), icono: form.icono }])
+  }
+  const abrirEditar = (it: Item) => { setActivo(it); setForm({ codigo: it.id, nombre: it.name, ruta: it.ruta, icono: it.icono, padre: it.parent ?? '' }); setErrMover(''); setVentana('editar') }
+  const aplicarEdicion = () => { if (!activo) return; setItems(xs => xs.map(i => i.id === activo.id ? { ...i, name: form.nombre.trim(), ruta: form.ruta.trim(), icono: form.icono } : i)); setVentana(null) }
+  const alternarOculto = (it: Item, oculto: boolean) => setItems(xs => xs.map(i => i.id === it.id ? { ...i, oculto } : i))
+
+  const filaPend = (it: Item) => pend?.nombre === it.name
 
   return (
-    <div className="adm-root">
-      <PageHead
-        title="Menús y submenús" subtitle="Organiza la estructura de navegación y las opciones visibles del sistema."
-        badge={<span className="flex flex-wrap justify-end gap-2"><Badge tone="sky">{principales.length} menús configurados</Badge><Badge tone="sky">{subs.length} submenús</Badge></span>}
-        actions={<>
-          <Btn variant="outline" icon={Eye} onClick={() => setPrevia(true)}>Vista previa</Btn>
-          <Btn icon={Plus} onClick={() => setForm({ modo: 'nuevo' })}>Nuevo menú</Btn>
-          <Btn variant="primary" icon={Save} onClick={guardar} disabled={cambios === 0} loading={guardando}>{guardando ? 'Guardando…' : 'Guardar estructura'}</Btn>
-        </>}
-      />
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile icon={CheckCircle2} tone="green" label="Menús activos" value={principales.filter((m) => m.estado === 'activo').length} />
-        <StatTile icon={CheckCircle2} tone="green" label="Submenús activos" value={subs.filter((m) => m.estado === 'activo').length} />
-        <StatTile icon={CircleDashed} tone="gray" label="Opciones ocultas" value={draft.filter((m) => !m.visible).length} />
-        <StatTile icon={TriangleAlert} tone="orange" label="Cambios sin guardar" value={cambios} />
-      </div>
-
-      <Card className="mt-5 p-5">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_auto]">
-          <SearchBox value={q} onChange={setQ} placeholder="Buscar menú o submenú" />
-          <Select aria-label="Módulo" value={fMod} onChange={(e) => setFMod(e.target.value)}><option value="">Todos los módulos</option>{s.modulos.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</Select>
-          <Select aria-label="Estado" value={fEst} onChange={(e) => setFEst(e.target.value)}><option value="">Todos los estados</option><option value="activo">Activo</option><option value="inactivo">Inactivo</option><option value="visible">Visible</option><option value="oculto">Oculto</option></Select>
-          <Select aria-label="Nivel" value={fNivel} onChange={(e) => setFNivel(e.target.value)}><option value="">Todos los niveles</option><option value="menu">Menú principal</option><option value="sub">Submenú</option></Select>
-          <Btn variant="outline" onClick={limpiar} disabled={!filtrando}>Limpiar filtros</Btn>
+    <div className="m1d">
+      <div className="flex flex-col gap-gutter-md">
+        <header className="flex flex-col gap-gutter-xs">
+          <p className="font-label text-label-sm uppercase text-muted">Configuración general</p>
+          <h1 className="font-headline text-headline-lg text-primary-deep">Menús y submenús</h1>
+        </header>
+        <div className="flex flex-wrap items-center justify-between gap-gutter-md rounded-md border border-outline bg-surface-card p-gutter-md">
+          <div className="flex flex-wrap items-center gap-gutter-md">
+            <label className="flex items-center gap-gutter-sm"><span className="font-label text-label-md text-primary-deep">Módulo:</span>
+              <select value={mod} onChange={e => setMod(e.target.value)} className="rounded border border-outline bg-surface-card px-gutter-md py-gutter-sm font-body text-body-sm">
+                {MODULOS.map(([c, n]) => <option key={c} value={c}>{c} · {n}</option>)}
+              </select></label>
+            <button type="button" onClick={ejemplo} className="inline-flex items-center gap-gutter-xs rounded border border-turquoise bg-success-bg/50 px-gutter-md py-gutter-sm font-label text-label-sm text-primary-deep hover:bg-success-bg"><Ico n="lightbulb" className="text-[16px]" /><span>Ejemplo didáctico: mover «Recuperación de cuentas»</span></button>
+          </div>
+          <div className="flex items-center gap-gutter-sm">
+            <button type="button" onClick={() => setVentana('vista')} className={BTN_FILA}>Previsualizar navegación</button>
+            <button type="button" onClick={() => abrirNuevo('nuevo')} className="inline-flex items-center gap-gutter-xs rounded bg-primary px-gutter-md py-gutter-sm font-label text-label-sm text-on-primary hover:bg-primary-hover"><Ico n="add" className="text-[16px]" /><span>Nuevo menú</span></button>
+            <button type="button" onClick={() => abrirNuevo('submenu')} className="inline-flex items-center gap-gutter-xs rounded border border-outline bg-surface-card px-gutter-md py-gutter-sm font-label text-label-sm text-primary-deep hover:bg-surface-subtle"><span>+ Submenú</span></button>
+          </div>
         </div>
-        <p className="mt-3 text-xs font-semibold text-slate-500">{filtrando ? `${totalCoincide} resultado${totalCoincide === 1 ? '' : 's'}` : `${draft.length} resultados`} · {principales.length} menús y {subs.length} submenús</p>
-      </Card>
+        {pend && (
+          <div className="flex flex-wrap items-center justify-between gap-gutter-md rounded-md border border-turquoise bg-success-bg px-gutter-lg py-gutter-md">
+            <div className="flex min-w-0 items-center gap-gutter-sm text-on-success-bg"><Ico n="swap_vert" className="text-[18px]" /><p className="font-body text-body-sm">{pend.texto}</p></div>
+            <div className="flex shrink-0 items-center gap-gutter-sm"><button type="button" onClick={deshacer} className="rounded border border-outline bg-surface-card px-gutter-md py-gutter-xs font-label text-label-sm text-primary-deep hover:bg-surface-subtle">Deshacer</button>
+              <button type="button" onClick={() => setVentana('guardar')} className="rounded bg-primary px-gutter-md py-gutter-xs font-label text-label-sm text-on-primary hover:bg-primary-hover">Guardar</button></div>
+          </div>)}
+        {error && (
+          <div role="alert" className="flex items-center justify-between gap-gutter-md rounded-md border border-error bg-error-bg px-gutter-lg py-gutter-sm">
+            <div className="flex items-center gap-gutter-sm text-on-error-bg"><Ico n="error" className="text-[18px]" /><p className="font-body text-body-sm">{error}</p></div>
+            <button type="button" onClick={() => setError('')} className="font-label text-label-sm text-on-error-bg hover:underline">Ocultar</button>
+          </div>)}
 
-      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <Card className="p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="text-base font-bold text-[#0e1d4d]">Estructura de navegación</h2><p className="text-xs text-slate-500">Arrastra para reordenar · Selecciona para editar</p></div>
-            <Btn variant="soft" size="sm" onClick={() => setAbiertos(Object.fromEntries(raices(draft).map((p) => [p.id, !todosAbiertos])))}>{todosAbiertos ? 'Vista contraída' : 'Todo expandido'}</Btn>
-          </div>
-          <div className="mt-4 border-t border-[#e3e9f5] pt-3">
-            {filasVisibles.length === 0 && <EmptyState icon={Search} title="No hay opciones con esos filtros" text="Prueba con otros términos o limpia los filtros." action={<Btn variant="outline" onClick={limpiar}>Limpiar filtros</Btn>} />}
-            <ul className="space-y-1" role="tree">
-              {filasVisibles.map(({ m, nivel, hs }) => (
-                <li
-                  key={m.id} role="treeitem" aria-selected={sel === m.id} aria-level={nivel + 1}
-                  draggable onDragStart={(e) => { setArrastre(m.id); e.dataTransfer.effectAllowed = 'move' }}
-                  onDragEnd={() => { setArrastre(null); setSobre(null) }}
-                  onDragOver={(e) => { const a = draft.find((x) => x.id === arrastre); if (a && a.padreId === m.padreId && a.id !== m.id) { e.preventDefault(); setSobre(m.id) } }}
-                  onDrop={(e) => { e.preventDefault(); if (arrastre) setDraft((l) => reordenar(l, arrastre, m.id)); setArrastre(null); setSobre(null) }}
-                  className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 transition ${nivel ? 'ml-9 bg-[#f5f7fc]/70' : 'bg-white'} ${sel === m.id ? 'border-[#0fa3a3] ring-1 ring-[#0fa3a3]' : 'border-transparent hover:border-[#e3e9f5]'} ${sobre === m.id ? 'border-dashed border-[#1553e0] bg-blue-50' : ''} ${arrastre === m.id ? 'opacity-50' : ''}`}
-                >
-                  <GripVertical size={16} className="shrink-0 cursor-grab text-slate-400" aria-hidden />
-                  <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => setSel(m.id)}>
-                    <Avatar text={m.nombre[0].toUpperCase()} tone="blue" size="sm" />
-                    <span className={`min-w-0 flex-1 truncate text-[13px] font-bold ${m.visible ? 'text-[#0e1d4d]' : 'text-slate-400'}`}>{m.nombre}</span>
-                  </button>
-                  <Badge tone="gray" className="hidden sm:inline-flex">{nivel ? 'Submenú' : 'Menú'}</Badge>
-                  <button onClick={() => alternarVisible(m)} aria-label={`${m.visible ? 'Ocultar' : 'Mostrar'} ${m.nombre}`}><Badge tone={m.visible ? 'green' : 'red'}>{m.visible ? 'Visible' : 'Oculto'}</Badge></button>
-                  {nivel === 0 && hs > 0 ? (
-                    <button aria-label={abiertos[m.id] ? 'Contraer' : 'Expandir'} onClick={() => setAbiertos((a) => ({ ...a, [m.id]: !a[m.id] }))} className="rounded-md p-1 text-[#0e1d4d] hover:bg-[#f1f5fb]">
-                      {abiertos[m.id] || filtrando ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                    </button>
-                  ) : <span className="w-6" />}
-                  <RowMenu label={`Acciones de ${m.nombre}`} items={[
-                    { label: 'Editar opción', icon: <Pencil size={14} />, onClick: () => setForm({ modo: 'editar', menu: m }) },
-                    { label: 'Duplicar', icon: <Copy size={14} />, onClick: () => duplicar(m) },
-                    { label: 'Subir', icon: <ArrowUp size={14} />, onClick: () => mover(m, -1) },
-                    { label: 'Bajar', icon: <ArrowDown size={14} />, onClick: () => mover(m, 1) },
-                    { label: m.visible ? 'Ocultar' : 'Mostrar', icon: m.visible ? <EyeOff size={14} /> : <Eye size={14} />, onClick: () => alternarVisible(m), separador: true },
-                    { label: 'Eliminar', icon: <Trash2 size={14} />, tone: 'danger', onClick: () => intentarEliminar(m) },
-                  ]} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Card>
-
-        <Card className="h-fit p-6 xl:sticky xl:top-24">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-[#0e1d4d]">Detalle de la opción</h2>
-            {seleccionado && <Badge tone="sky">{seleccionado.padreId ? 'Submenú seleccionado' : 'Menú seleccionado'}</Badge>}
-          </div>
-          {!seleccionado ? (
-            <p className="mt-6 rounded-xl bg-[#f1f5fb] p-5 text-center text-sm text-slate-500">Selecciona una opción de la estructura para ver su detalle.</p>
-          ) : (
-            <>
-              <div className="mt-5 flex items-center gap-4">
-                <Avatar text={seleccionado.nombre[0].toUpperCase()} tone="blue" size="lg" />
-                <div className="min-w-0"><p className="truncate text-base font-bold text-[#0e1d4d]">{seleccionado.nombre}</p><p className="truncate text-[11px] tracking-wide text-slate-400">{seleccionado.codigo}</p></div>
-              </div>
-              <dl className="mt-5 divide-y divide-[#e3e9f5] text-sm">
-                {[
-                  ['Módulo', modOf(seleccionado.moduloId)], ['Ruta', seleccionado.ruta], ['Orden', String(seleccionado.orden)],
-                  ['Estado', seleccionado.estado === 'activo' ? 'Activo' : 'Inactivo'], ['Visibilidad', seleccionado.visible ? 'Visible' : 'Oculto'],
-                  ['Elemento padre', draft.find((x) => x.id === seleccionado.padreId)?.nombre ?? 'Sin elemento padre'],
-                ].map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-3"><dt className="text-xs text-slate-500">{k}</dt><dd className="text-right text-[13px] font-medium text-[#0e1d4d]">{v}</dd></div>)}
-              </dl>
-              <div className="mt-5 grid grid-cols-2 gap-3">
-                <Btn onClick={() => setForm({ modo: 'editar', menu: seleccionado })}>Editar opción</Btn>
-                <Btn variant="outline" onClick={() => duplicar(seleccionado)}>Duplicar</Btn>
-              </div>
-            </>
-          )}
-        </Card>
+        <div className="grid grid-cols-1 items-start gap-gutter-lg lg:grid-cols-3">
+          <section className="overflow-hidden rounded-md border border-outline bg-surface-card lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-outline bg-surface-subtle px-gutter-lg py-gutter-sm">
+              <span className="font-label text-label-md text-primary-deep">Árbol de menús y submenús</span>
+              <span className="font-body text-body-sm text-muted">Arrastra desde el asa o usa «Mover a…», «Subir» y «Bajar»</span>
+            </div>
+            <div className="divide-y divide-outline">
+              {ordenados.map(it => {
+                const hijo = !!it.parent
+                return (
+                  <div key={it.id} draggable onDragStart={e => { setArrastrado(it.id); e.dataTransfer.effectAllowed = 'move' }}
+                    onDragOver={e => { e.preventDefault(); setSobre(it.id) }} onDragLeave={() => setSobre(null)} onDrop={e => { e.preventDefault(); soltar(it.id) }}
+                    className={'flex flex-wrap items-center justify-between gap-gutter-sm px-gutter-lg py-gutter-sm ' + (hijo ? 'bg-surface-card pl-10' : 'bg-surface font-medium') + (filaPend(it) ? ' border-l-4 border-turquoise bg-success-bg/40' : '') + (sobre === it.id ? ' bg-success-bg/30 ring-2 ring-turquoise' : '') + (it.oculto ? ' opacity-60' : '')}>
+                    <div className="flex min-w-0 items-center gap-gutter-sm">
+                      <Ico n="drag_indicator" className="shrink-0 cursor-grab text-[16px] text-muted" />
+                      <span className="shrink-0 font-mono text-label-sm text-muted">{it.id}</span>
+                      <span className={(hijo ? 'font-body text-body-md text-on-surface-card' : 'font-label text-label-md text-primary-deep') + ' truncate'}>{hijo ? '↳ ' : ''}{it.name}</span>
+                      {filaPend(it) && <span className="rounded-sm bg-warning-bg px-gutter-xs py-0.5 font-label text-label-sm text-on-warning-bg">Pendiente</span>}
+                      {it.oculto && <span className="rounded-sm bg-surface-subtle px-gutter-xs py-0.5 font-label text-label-sm text-muted">Oculto</span>}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-gutter-xs">
+                      <span className="mr-gutter-xs font-label text-label-sm tabular-nums text-muted">Ord. {it.order}</span>
+                      <button type="button" aria-label={`Subir ${it.name}`} onClick={() => reordenar(it.id, -1)} className={BTN_ICONO}><Ico n="arrow_upward" className="text-[14px]" /></button>
+                      <button type="button" aria-label={`Bajar ${it.name}`} onClick={() => reordenar(it.id, 1)} className={BTN_ICONO}><Ico n="arrow_downward" className="text-[14px]" /></button>
+                      {hijo && <button type="button" onClick={() => abrirMoverA(it)} className={BTN_FILA}>Mover a…</button>}
+                      <button type="button" onClick={() => abrirEditar(it)} className={BTN_FILA + ' text-primary'}>Editar</button>
+                      {it.oculto
+                        ? <button type="button" onClick={() => { setActivo(it); setVentana('restaurar') }} className={BTN_FILA}>Restaurar</button>
+                        : <button type="button" onClick={() => { setActivo(it); setVentana(!hijo && hijos(it.id).some(h => !h.oculto) ? 'padre-activo' : 'ocultar') }} className={BTN_FILA}>Ocultar</button>}
+                    </div>
+                  </div>)
+              })}
+            </div>
+          </section>
+          <aside className="flex flex-col gap-gutter-md rounded-md border border-outline bg-surface-card p-gutter-lg">
+            <h2 className="border-b border-outline pb-gutter-sm font-headline text-headline-sm text-primary-deep">Vista previa de navegación</h2>
+            <div className="flex flex-col gap-gutter-xs rounded bg-primary p-gutter-md font-body text-body-sm text-on-primary">
+              <p className="font-label text-label-sm uppercase text-accent-gold">{mod}</p>
+              {raices.filter(r => !r.oculto).map(r => (<div key={r.id} className="flex flex-col gap-gutter-xs">
+                <span className="rounded bg-on-primary/10 px-gutter-sm py-gutter-xs font-label text-label-sm">{r.order}. {r.name}</span>
+                {hijos(r.id).filter(k => !k.oculto).map(k => <span key={k.id} className="pl-6 text-sky-login/90">{k.order} · {k.name}</span>)}
+              </div>))}
+            </div>
+            <div className="flex flex-col gap-gutter-xs rounded border border-outline bg-info-bg p-gutter-md">
+              <p className="font-label text-label-md text-on-info-bg">Reglas de jerarquía y simulación</p>
+              <p className="font-body text-body-sm text-on-info-bg">No se permiten ciclos, autoasignación como padre ni cruces entre módulos distintos. Todo cambio requiere confirmación y registro de auditoría simulado.</p>
+            </div>
+          </aside>
+        </div>
+        <footer className="mt-auto flex flex-wrap items-center gap-gutter-md border-t border-outline pt-gutter-md font-body text-body-sm text-muted"><span>I.E. Mariscal Castilla · Sistema de Gestión de Matrículas y Asistencias</span><span>·</span><span>Versión 1.0.0 · 2026</span></footer>
       </div>
 
-      {dialogo}
-      {form && <FormMenu modo={form.modo} menu={form.menu} draft={draft} onClose={() => setForm(null)} onSave={guardarForm} />}
-
-      {previa && (
-        <Modal title="Vista previa del menú" subtitle="Así se verá la navegación para los usuarios con acceso a todo." onClose={() => setPrevia(false)} accent="teal" size="sm" footer={<Btn onClick={() => setPrevia(false)}>Cerrar</Btn>}>
-          <div className="rounded-xl bg-[#12298a] p-3 text-white">
-            {raices(draft).filter((p) => p.visible && p.estado === 'activo').map((p) => (
-              <div key={p.id} className="mb-2">
-                <p className="flex items-center gap-2 px-2 py-1.5 text-[13px] font-bold">{(() => { const I = iconoDe(p.icono); return <I size={15} className="text-teal-300" /> })()}{p.nombre}</p>
-                {hijos(draft, p.id).filter((h) => h.visible && h.estado === 'activo').map((h) => <p key={h.id} className="rounded-md px-2 py-1.5 pl-9 text-xs text-white/85">{h.nombre}</p>)}
-              </div>
-            ))}
-          </div>
-          {cambios > 0 && <p className="mt-3 flex items-center gap-2 text-xs text-amber-700"><TriangleAlert size={14} />Esta vista incluye {cambios} cambio{cambios === 1 ? '' : 's'} sin guardar.</p>}
+      {(ventana === 'nuevo' || ventana === 'submenu') && (
+        <Modal title={ventana === 'nuevo' ? 'Crear nuevo menú' : 'Agregar submenú'} size="max-w-xl" onClose={cerrar}
+          footer={<>{PROTO}<button type="button" onClick={cerrar} className={BTN_BORDE}>Cancelar</button>
+            {ventana === 'submenu' && <button type="button" onClick={() => setForm(f => ({ ...f, ruta: '/Ruta Mala' }))} className="font-label text-[13px] leading-5 text-primary hover:underline">Simular ruta inválida</button>}
+            <button type="button" onClick={() => validarNuevo(ventana === 'submenu')} className={BTN_ORO}>{ventana === 'nuevo' ? 'Continuar' : 'Guardar submenú'}</button></>}>
+          {ventana === 'nuevo'
+            ? <div className="flex flex-col gap-gutter-sm"><label htmlFor="mn-cod" className={ROT}>Código único *</label><input id="mn-cod" value={form.codigo} onChange={e => setForm(f => ({ ...f, codigo: e.target.value }))} className={INPUT + ' font-mono'} /></div>
+            : <div className="flex flex-col gap-gutter-sm"><label htmlFor="mn-padre" className={ROT}>Menú padre *</label><select id="mn-padre" value={form.padre} onChange={e => setForm(f => ({ ...f, padre: e.target.value }))} className={INPUT}>{raices.map(r => <option key={r.id} value={r.id}>{r.name} ({r.ruta})</option>)}</select></div>}
+          <div className="flex flex-col gap-gutter-sm"><label htmlFor="mn-nom" className={ROT}>{ventana === 'nuevo' ? 'Nombre visible *' : 'Nombre del submenú *'}</label><input id="mn-nom" value={form.nombre} onChange={e => { setForm(f => ({ ...f, nombre: e.target.value })); setErrMover('') }} className={INPUT} /></div>
+          <div className="flex flex-col gap-gutter-sm"><label htmlFor="mn-ruta" className={ROT}>{ventana === 'nuevo' ? 'Ruta base *' : 'Ruta relativa *'}</label><input id="mn-ruta" value={form.ruta} onChange={e => setForm(f => ({ ...f, ruta: e.target.value }))} placeholder="/accesos/reportes" className={INPUT + ' font-mono'} /></div>
+          {ventana === 'nuevo' && <div className="flex items-center gap-gutter-md"><span className={ROT}>Icono Material</span><Ico n={form.icono} className="text-[20px] text-primary" /><span className="font-mono text-mono-sm text-muted">{form.icono}</span><button type="button" onClick={() => setVentana('iconos')} className="font-label text-label-sm text-primary hover:underline">Cambiar</button></div>}
+          {errMover && <p role="alert" className="font-body text-body-sm text-error">{errMover}</p>}
         </Modal>
       )}
-
-      {conf?.tipo === 'eliminar' && (
-        <ConfirmDialog title="¿Eliminar esta opción?" description="La opción dejará de aparecer en la navegación. Los submenús asociados deben reasignarse antes de continuar."
-          note="Si existen dependencias, la eliminación será bloqueada." onCancel={() => setConf(null)} onConfirm={() => { eliminar(conf.menu); setConf(null) }} />
+      {ventana === 'nuevo-confirmar' && (
+        <Modal title="Confirmar creación de menú" size="max-w-xl" onClose={() => setVentana('nuevo')}
+          footer={<>{PROTO}<button type="button" onClick={() => setVentana('nuevo')} className={BTN_BORDE}>Volver a editar</button><button type="button" onClick={() => { crear(false); setVentana('nuevo-ok') }} className={BTN_ORO}>Confirmar creación</button></>}>
+          <p className="font-body text-body-md">Revisa los datos del nuevo menú raíz antes de registrarlo en la jerarquía:</p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-gutter-md gap-y-gutter-xs font-body text-body-sm"><dt className="text-muted">Código:</dt><dd className="font-mono">{form.codigo.trim().toUpperCase()}</dd><dt className="text-muted">Nombre:</dt><dd>{form.nombre.trim()}</dd><dt className="text-muted">Ruta:</dt><dd className="font-mono">{form.ruta.trim()}</dd><dt className="text-muted">Módulo:</dt><dd>{mod}</dd></dl>
+        </Modal>
       )}
-      {conf?.tipo === 'bloqueo' && (
-        <ConfirmDialog tone="warning" icon={AlertTriangle} title="No se puede eliminar esta opción" hideConfirm cancelLabel="Entendido"
-          description={<>«{conf.menu.nombre}» tiene {hijos(draft, conf.menu.id).length} submenú(s): {hijos(draft, conf.menu.id).map((h) => h.nombre).join(', ')}. Reasígnalos o elimínalos primero.</>} onCancel={() => setConf(null)} onConfirm={() => setConf(null)} />
+      {ventana === 'nuevo-ok' && (
+        <Modal title="Menú creado (resultado simulado)" size="max-w-xl" onClose={cerrar} footer={<><button type="button" onClick={() => abrirNuevo('submenu')} className={BTN_BORDE + ' mr-auto'}>Agregar submenú</button><button type="button" onClick={cerrar} className={BTN_ORO}>Volver a Menús</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-success bg-success-bg p-gutter-md text-on-success-bg"><Ico n="check_circle" className="mt-0.5 text-[18px]" /><div className="font-body text-body-md"><p className="font-label text-label-md">«{form.nombre.trim()}» registrado en la vista previa.</p><p>Estado inicial: Activo. Simulación de prototipo: no se modificaron registros reales.</p></div></div>
+        </Modal>
+      )}
+      {ventana === 'ruta' && (
+        <Modal title="Error: ruta inválida" size="max-w-xl" onClose={cerrar} footer={<><button type="button" onClick={cerrar} className={BTN_BORDE + ' mr-auto'}>Cancelar</button><button type="button" onClick={() => setVentana(activo && form.codigo === activo.id ? 'editar' : form.codigo ? 'nuevo' : 'submenu')} className={BTN_ORO}>Corregir ruta</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-error bg-error-bg p-gutter-md text-on-error-bg"><Ico n="link_off" className="mt-0.5 text-[18px]" /><div className="font-body text-body-md"><p className="font-label text-label-md">La ruta ingresada no cumple el formato institucional.</p><p>Debe iniciar con "/" y usar solo minúsculas, números y guiones (sin espacios).</p></div></div>
+        </Modal>
+      )}
+      {ventana === 'iconos' && (
+        <Modal title="Seleccionar icono institucional" size="max-w-xl" onClose={() => setVentana(activo ? 'editar' : 'nuevo')}
+          footer={<><button type="button" onClick={() => setVentana(activo ? 'editar' : 'nuevo')} className={BTN_BORDE + ' mr-auto'}>Cancelar</button><button type="button" onClick={() => setVentana(activo ? 'editar' : 'nuevo')} className={BTN_ORO}>Usar icono {form.icono}</button></>}>
+          <p className="font-body text-body-sm text-muted">Elige un icono de la biblioteca Material Symbols aprobada:</p>
+          <div className="grid grid-cols-3 gap-gutter-sm">{ICONOS.map(n => <button key={n} type="button" onClick={() => setForm(f => ({ ...f, icono: n }))} className={'flex flex-col items-center gap-gutter-xs rounded border p-gutter-md ' + (form.icono === n ? 'border-turquoise bg-success-bg/40' : 'border-outline hover:bg-surface')}><Ico n={n} className="text-[22px] text-primary" /><span className="font-mono text-mono-sm">{n}</span></button>)}</div>
+        </Modal>
+      )}
+      {ventana === 'editar' && activo && (
+        <Modal title="Editar nombre, ruta e icono" size="max-w-xl" onClose={cerrar}
+          footer={<><button type="button" onClick={cerrar} className={BTN_BORDE}>Cancelar</button><button type="button" onClick={() => { if (!form.nombre.trim()) return setErrMover('El nombre es obligatorio.'); if (!RUTA_OK.test(form.ruta.trim())) return setVentana('ruta'); setVentana('editar-confirmar') }} className={BTN_ORO}>Guardar cambios</button></>}>
+          <div className="flex flex-col gap-gutter-sm"><label htmlFor="me-nom" className={ROT}>Nombre del menú *</label><input id="me-nom" value={form.nombre} onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))} className={INPUT} /></div>
+          <div className="flex flex-col gap-gutter-sm"><label htmlFor="me-ruta" className={ROT}>Ruta de navegación *</label><input id="me-ruta" value={form.ruta} onChange={e => setForm(f => ({ ...f, ruta: e.target.value }))} className={INPUT + ' font-mono'} /></div>
+          <div className="flex items-center gap-gutter-md"><span className={ROT}>Icono asignado</span><Ico n={form.icono} className="text-[20px] text-primary" /><span className="font-mono text-mono-sm text-muted">{form.icono}</span><button type="button" onClick={() => setVentana('iconos')} className="font-label text-label-sm text-primary hover:underline">Elegir otro icono</button></div>
+          {errMover && <p role="alert" className="font-body text-body-sm text-error">{errMover}</p>}
+        </Modal>
+      )}
+      {ventana === 'editar-confirmar' && (
+        <Modal title="Confirmar edición de menú" size="max-w-xl" onClose={() => setVentana('editar')} footer={<>{PROTO}<button type="button" onClick={() => setVentana('editar')} className={BTN_BORDE}>Volver</button><button type="button" onClick={aplicarEdicion} className={BTN_ORO}>Confirmar edición</button></>}>
+          <p className="font-body text-body-md">Los cambios de nombre y ruta se reflejarán en el menú lateral para los roles con acceso asignado.</p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-gutter-md gap-y-gutter-xs font-body text-body-sm"><dt className="text-muted">Nombre:</dt><dd>{form.nombre.trim()}</dd><dt className="text-muted">Ruta:</dt><dd className="font-mono">{form.ruta.trim()}</dd><dt className="text-muted">Icono:</dt><dd className="font-mono">{form.icono}</dd></dl>
+        </Modal>
+      )}
+      {ventana === 'moverA' && activo && (
+        <Modal title="Mover a…" size="max-w-xl" onClose={cerrar} footer={<><button type="button" onClick={cerrar} className={BTN_BORDE}>Cancelar</button><button type="button" onClick={aplicarMoverA} className={BTN_ORO}>Aplicar en vista previa</button></>}>
+          <p className="font-body text-body-md">Selecciona el menú raíz que contendrá a <strong>{activo.name}</strong>:</p>
+          <select aria-label="Menú destino" value={destino} onChange={e => { setDestino(e.target.value); setErrMover('') }} className={INPUT}>
+            {items.filter(i => i.mod === activo.mod && !i.parent && i.id !== activo.id).map(r => <option key={r.id} value={r.id}>{r.id} · {r.name}</option>)}
+            <option value={activo.id}>{activo.id} · Mismo menú (probar ciclo)</option>
+          </select>
+          {errMover && <div role="alert" className="flex items-start gap-gutter-sm rounded border border-error bg-error-bg p-gutter-md text-on-error-bg"><Ico n="block" className="mt-0.5 text-[18px]" /><div className="font-body text-body-sm"><p className="font-label text-label-md">Guardado bloqueado por referencia circular</p><p>{errMover} Un menú no puede asignarse como hijo de sí mismo ni de uno de sus propios descendientes.</p></div></div>}
+        </Modal>
+      )}
+      {ventana === 'guardar' && pend && (
+        <Modal title="Confirmar cambio de menú padre" size="max-w-xl" onClose={cerrar} footer={<>{PROTO}<button type="button" onClick={cerrar} className={BTN_BORDE}>Cancelar</button>
+          <button type="button" onClick={() => { setSnap(null); setVentana('guardado') }} className={BTN_ORO}>Confirmar traslado</button></>}>
+          <p className="font-body text-body-md">¿Confirmas el cambio de <strong>{pend.nombre}</strong>?</p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-gutter-md gap-y-gutter-xs font-body text-body-sm"><dt className="text-muted">Padre anterior</dt><dd>{pend.origen}</dd><dt className="text-muted">Nuevo padre</dt><dd>{pend.destino}</dd></dl>
+        </Modal>
+      )}
+      {ventana === 'guardado' && pend && (
+        <Modal title="Nuevo orden guardado (simulado)" size="max-w-xl" onClose={() => { setPend(null); cerrar() }} footer={<>{PROTO}<button type="button" onClick={() => setVentana('vista')} className={BTN_BORDE}>Previsualizar menú</button><button type="button" onClick={() => { setPend(null); cerrar() }} className={BTN_ORO}>Volver a Menús</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-success bg-success-bg p-gutter-md text-on-success-bg"><Ico n="check_circle" className="mt-0.5 text-[18px]" /><div className="font-body text-body-md"><p className="font-label text-label-md">Orden jerárquico actualizado en la vista previa.</p><p>Auditoría simulada: «{pend.nombre}» reubicado de «{pend.origen}» a «{pend.destino}».</p></div></div>
+        </Modal>
+      )}
+      {ventana === 'ocultar' && activo && (
+        <Modal title="Ocultar menú con confirmación" size="max-w-xl" onClose={cerrar} footer={<><button type="button" onClick={cerrar} className={BTN_BORDE}>Cancelar</button><button type="button" onClick={() => { alternarOculto(activo, true); setVentana('ocultado') }} className={BTN_ORO}>Confirmar ocultar</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-warning bg-warning-bg p-gutter-md text-on-warning-bg"><Ico n="visibility_off" className="mt-0.5 text-[18px]" /><div className="font-body text-body-md"><p className="font-label text-label-md">¿Ocultar el menú "{activo.name}"?</p><p>Dejará de mostrarse en la barra lateral, pero conservará sus permisos asociados.</p></div></div>
+        </Modal>
+      )}
+      {ventana === 'padre-activo' && activo && (
+        <Modal title="Advertencia: menú padre con hijos activos" size="max-w-xl" onClose={cerrar} footer={<><button type="button" onClick={cerrar} className={BTN_BORDE}>Cancelar</button><button type="button" onClick={() => { alternarOculto(activo, true); setVentana('ocultado') }} className={BTN_ORO}>Desactivar padre</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-warning bg-warning-bg p-gutter-md text-on-warning-bg"><Ico n="warning" className="mt-0.5 text-[18px]" /><div className="font-body text-body-md"><p className="font-label text-label-md">Este menú padre tiene {hijos(activo.id).filter(h => !h.oculto).length} submenús activos dependientes</p><p>Si desactiva <strong>{activo.name}</strong>, sus submenús dejarán de ser visibles en la navegación lateral y el cambio quedará en auditoría.</p></div></div>
+        </Modal>
+      )}
+      {ventana === 'ocultado' && activo && (
+        <Modal title="Menú ocultado (resultado simulado)" size="max-w-xl" onClose={cerrar} footer={<>{PROTO}<button type="button" onClick={() => { alternarOculto(activo, false); cerrar() }} className={BTN_BORDE}>Restaurar menú</button><button type="button" onClick={cerrar} className={BTN_ORO}>Cerrar</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-info bg-info-bg p-gutter-md text-on-info-bg"><Ico n="info" className="mt-0.5 text-[18px]" /><div className="font-body text-body-md"><p className="font-label text-label-md">El menú "{activo.name}" ahora figura como Oculto.</p><p>Puedes restaurarlo en cualquier momento desde la lista jerárquica.</p></div></div>
+        </Modal>
+      )}
+      {ventana === 'restaurar' && activo && (
+        <Modal title="Restaurar menú oculto" size="max-w-xl" onClose={cerrar} footer={<><button type="button" onClick={cerrar} className={BTN_BORDE}>Cancelar</button><button type="button" onClick={() => { alternarOculto(activo, false); cerrar() }} className={BTN_ORO}>Restaurar visibilidad</button></>}>
+          <p className="font-body text-body-md">El menú <strong>{activo.name}</strong> volverá a estar visible para los roles autorizados.</p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-gutter-md gap-y-gutter-xs font-body text-body-sm"><dt className="text-muted">Estado actual:</dt><dd>Oculto</dd><dt className="text-muted">Nuevo estado:</dt><dd>Visible</dd></dl>
+        </Modal>
+      )}
+      {ventana === 'vista' && (
+        <Modal title="Previsualizar navegación del menú" size="max-w-xl" onClose={cerrar} footer={<><button type="button" onClick={cerrar} className={BTN_ORO + ' ml-auto'}>Cerrar vista previa</button></>}>
+          <p className="font-body text-body-sm text-muted">Simulación de la barra lateral tal como la verá el rol Administrador:</p>
+          <div className="flex flex-col gap-gutter-sm rounded bg-primary p-gutter-md text-on-primary">
+            {raices.filter(r => !r.oculto).map(r => <div key={r.id}><p className="flex items-center gap-gutter-sm font-label text-label-md"><Ico n={r.icono} className="text-[18px]" />{r.name}</p>{hijos(r.id).filter(k => !k.oculto).map(k => <p key={k.id} className="pl-8 font-body text-body-sm text-sky-login">• {k.name}</p>)}</div>)}
+          </div>
+        </Modal>
       )}
     </div>
-  )
-}
-
-type Datos = Omit<Menu, 'id'>
-
-function FormMenu({ modo, menu, draft, onClose, onSave }: { modo: 'nuevo' | 'editar'; menu?: Menu; draft: Menu[]; onClose: () => void; onSave: (d: Datos) => void }) {
-  const { modulos } = useAdmin()
-  const tieneHijos = !!menu && hijos(draft, menu.id).length > 0
-  const inicial: Datos = menu
-    ? { nombre: menu.nombre, codigo: menu.codigo, moduloId: menu.moduloId, padreId: menu.padreId, ruta: menu.ruta, icono: menu.icono, orden: menu.orden, estado: menu.estado, visible: menu.visible }
-    : { nombre: '', codigo: '', moduloId: '', padreId: null, ruta: '/', icono: '', orden: raices(draft).length + 1, estado: 'activo', visible: true }
-  const [d, setD] = useState<Datos>(inicial)
-  const [nivel, setNivel] = useState<'menu' | 'sub'>(menu?.padreId ? 'sub' : 'menu')
-  const [tocado, setTocado] = useState(false)
-  const [codigoManual, setCodigoManual] = useState(!!menu)
-  const dirty = JSON.stringify({ ...d, n: nivel }) !== JSON.stringify({ ...inicial, n: menu?.padreId ? 'sub' : 'menu' })
-  const padres = raices(draft).filter((p) => p.id !== menu?.id)
-
-  const cambiarNivel = (n: 'menu' | 'sub') => {
-    if (n === 'sub' && tieneHijos) return
-    setNivel(n)
-    setD((x) => n === 'menu' ? { ...x, padreId: null } : { ...x, padreId: x.padreId ?? padres[0]?.id ?? null })
-  }
-  const e = {
-    nombre: d.nombre.trim().length < 3 ? 'El nombre es obligatorio (mín. 3 caracteres).' : '',
-    codigo: !/^[A-Z0-9][A-Z0-9_-]{2,}$/.test(d.codigo) ? 'Usa mayúsculas, números o guiones.' : draft.some((m) => m.codigo === d.codigo && m.id !== menu?.id) ? 'Este código ya existe.' : '',
-    moduloId: !d.moduloId ? 'Selecciona un módulo.' : '',
-    padre: nivel === 'sub' && !d.padreId ? 'Selecciona el elemento padre.' : '',
-    ruta: !/^\/[a-z0-9\-/_]*$/i.test(d.ruta) || d.ruta.length < 2 ? 'La ruta debe iniciar con "/".' : '',
-    orden: !Number.isInteger(d.orden) || d.orden < 1 ? 'Ingresa un número de orden válido.' : '',
-  }
-  const ok = !Object.values(e).some(Boolean)
-  const v = (k: keyof typeof e) => (tocado ? e[k] : '')
-  const Ico = d.icono ? iconoDe(d.icono) : ListTree
-
-  return (
-    <Modal title={modo === 'nuevo' ? 'Nuevo menú o submenú' : 'Editar opción de navegación'} subtitle={modo === 'nuevo' ? 'Agrega una opción a la estructura de navegación.' : 'Actualiza la opción seleccionada.'} onClose={onClose} size="lg" dirty={dirty}
-      footer={(cerrar) => <><Btn variant="outline" onClick={cerrar}>Cancelar</Btn><Btn onClick={() => { setTocado(true); if (ok) onSave({ ...d, nombre: d.nombre.trim() }) }}>Guardar opción</Btn></>}>
-      <div className="mb-4"><Segmented className="w-full [&>button]:flex-1" value={nivel} onChange={cambiarNivel} options={[{ id: 'menu', label: 'Menú principal' }, { id: 'sub', label: 'Submenú' }]} /></div>
-      {tieneHijos && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Este menú tiene submenús; para convertirlo en submenú reasígnalos primero.</p>}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nombre" required error={v('nombre')}><Input value={d.nombre} error={!!v('nombre')} maxLength={40} onChange={(x) => setD({ ...d, nombre: x.target.value, codigo: codigoManual ? d.codigo : codigoDe(x.target.value) })} /></Field>
-        <Field label="Código interno" required error={v('codigo')}><Input value={d.codigo} error={!!v('codigo')} maxLength={40} onChange={(x) => { setCodigoManual(true); setD({ ...d, codigo: x.target.value.toUpperCase().replace(/\s+/g, '-') }) }} /></Field>
-        <Field label="Módulo" required error={v('moduloId')}><Select value={d.moduloId} error={!!v('moduloId')} onChange={(x) => setD({ ...d, moduloId: x.target.value })}><option value="">Selecciona un módulo</option>{modulos.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</Select></Field>
-        <Field label="Elemento padre" error={v('padre')}>
-          <Select value={d.padreId ?? ''} disabled={nivel === 'menu'} error={!!v('padre')} onChange={(x) => setD({ ...d, padreId: x.target.value || null })}>
-            {nivel === 'menu' ? <option value="">Sin elemento padre</option> : <><option value="">Selecciona el menú padre</option>{padres.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</>}
-          </Select>
-        </Field>
-        <Field label="Ruta de navegación" required error={v('ruta')}><Input value={d.ruta} error={!!v('ruta')} onChange={(x) => setD({ ...d, ruta: x.target.value })} /></Field>
-        <Field label="Icono"><Select value={d.icono} onChange={(x) => setD({ ...d, icono: x.target.value })}><option value="">Selecciona un icono</option>{Object.entries(ICONOS).map(([k, i]) => <option key={k} value={k}>{i.label}</option>)}</Select></Field>
-        <Field label="Número de orden" required error={v('orden')}><Input type="number" min={1} value={Number.isNaN(d.orden) ? '' : d.orden} error={!!v('orden')} onChange={(x) => setD({ ...d, orden: x.target.value === '' ? NaN : Number(x.target.value) })} /></Field>
-        <Field label="Estado"><Select value={d.estado} onChange={(x) => setD({ ...d, estado: x.target.value as Menu['estado'] })}><option value="activo">Activo</option><option value="inactivo">Inactivo</option></Select></Field>
-        <Field label="Visibilidad"><Select value={d.visible ? 'v' : 'o'} onChange={(x) => setD({ ...d, visible: x.target.value === 'v' })}><option value="v">Visible</option><option value="o">Oculto</option></Select></Field>
-        <Field label="Nivel"><Select value={nivel} onChange={(x) => cambiarNivel(x.target.value as 'menu' | 'sub')}><option value="menu">Menú principal</option><option value="sub" disabled={tieneHijos}>Submenú</option></Select></Field>
-      </div>
-
-      <div className="mt-5 rounded-xl border border-[#e3e9f5] bg-[#f5f7fc] p-4">
-        <div className="mb-3 flex items-center justify-between"><p className="text-xs font-bold text-[#0e1d4d]">Vista previa en el sidebar</p><Badge tone="green" dot>Actualización automática</Badge></div>
-        <div className="flex items-center gap-3 rounded-xl bg-[#12307f] p-3 text-white">
-          <GripVertical size={14} className="text-white/50" />
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/15"><Ico size={17} /></span>
-          <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{d.nombre || 'Nombre de la opción'}</p><p className="truncate text-[11px] text-white/70">{d.nombre ? `${nivel === 'sub' ? 'Submenú' : 'Menú principal'} · orden ${Number.isFinite(d.orden) ? d.orden : '—'}` : 'Nivel, orden y visibilidad pendientes'}</p></div>
-          <span className="hidden rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold sm:block">{nivel === 'sub' ? 'Submenú' : 'Menú'}</span>
-          <span className="hidden rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold sm:block">{d.visible ? 'Visible' : 'Oculto'}</span>
-          <MoreHorizontal size={16} className="text-white/70" />
-        </div>
-      </div>
-      <p className="mt-3 text-[11px] text-slate-400">* Nombre obligatorio · Código único · Ruta válida · Orden numérico · Módulo requerido</p>
-    </Modal>
   )
 }

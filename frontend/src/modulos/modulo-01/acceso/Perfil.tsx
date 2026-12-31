@@ -1,171 +1,172 @@
-import { useState } from 'react'
-import { BookOpen, Check, CheckCircle2, Lock, Mail, Pencil, ShieldCheck, User, X } from './interno/iconos'
-import { Btn, Card, Field, Input, PasswordInput } from './interno/ui/kit'
-import { Modal } from './interno/ui/modal'
-import { useToast } from './interno/ui/toast'
-import { irA } from './interno/nav'
-import { conEvento, setState, useAdmin } from './interno/datos/store'
-import { emailOk, iniciales } from './interno/datos/lib'
-import { DEMO_USERS } from './config'
-import { cerrarSesion, sesionActual } from './sesion'
+import { useEffect, useRef, useState } from 'react'
+import { Ico, Modal } from './kit'
+import { CAMPO } from './Marca'
+import { irA } from './nav'
+import { CUENTAS_DEMO, cuentaActual, revisarClave } from './sesion'
+import './diseno.css'
 
-/**
- * Mi perfil (#perfil). Las rutas #perfil/editar y #perfil/contrasena abren este mismo
- * perfil con su ventana ya desplegada (parámetro `abrir`).
- */
+type Ventana = 'editar' | 'correo' | 'duplicado' | 'guardado' | 'correo-listo' | 'avatar' | 'clave' | 'clave-lista' | null
+const BTN_ORO = 'm1d-foco h-10 rounded bg-accent-gold px-gutter-lg font-label text-label-lg text-primary-deep hover:opacity-95'
+const BTN_PRIMARIO = 'm1d-foco h-10 rounded bg-primary px-gutter-lg font-label text-label-lg text-on-primary hover:bg-primary-hover'
+const BTN_SECUNDARIO = 'h-10 rounded border border-outline bg-surface-card px-gutter-lg font-label text-label-lg text-primary-deep hover:bg-surface-subtle'
+const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const ESTADO_COLOR: Record<string, string> = { ACTIVA: 'bg-success-bg text-on-success-bg', PENDIENTE: 'bg-warning-bg text-on-warning-bg', BLOQUEADA: 'bg-error-bg text-on-error-bg', INACTIVA: 'bg-surface-subtle text-muted', SUSPENDIDA: 'bg-info-bg text-on-info-bg' }
+
+function Dato({ etiqueta, valor, mono }: { etiqueta: string; valor: string; mono?: boolean }) {
+  return <div className="flex flex-col gap-gutter-xs"><dt className="font-body text-body-sm text-muted">{etiqueta}</dt><dd className={'text-on-surface ' + (mono ? 'font-mono text-mono-sm' : 'font-body text-body-md')}>{valor}</dd></div>
+}
+
+/** Mi perfil (#perfil). Solo se pueden editar los datos de contacto; el documento y el rol los administra Dirección. */
 export default function Perfil({ abrir }: { abrir?: 'editar' | 'clave' }) {
-  const s = useAdmin()
-  const { notify } = useToast()
-  const [editar, setEditar] = useState(abrir === 'editar')
-  const [clave, setClave] = useState(abrir === 'clave')
-  const cerrar = (cambiar: (v: boolean) => void) => () => { cambiar(false); if (abrir) irA('perfil') }
-  const p = s.perfil
-  const inic = iniciales(p.nombre) || 'AD'
+  const cuenta = cuentaActual()
+  const [telefono, setTelefono] = useState(cuenta.telefono)
+  const [correo, setCorreo] = useState(cuenta.correoRecuperacion)
+  const [borrador, setBorrador] = useState({ telefono: cuenta.telefono, correo: cuenta.correoRecuperacion })
+  const [ventana, setVentana] = useState<Ventana>(abrir === 'editar' ? 'editar' : abrir === 'clave' ? 'clave' : null)
+  const [error, setError] = useState('')
+  const [avatar, setAvatar] = useState<string>()
+  const [vistaAvatar, setVistaAvatar] = useState<string>()
+  const archivo = useRef<HTMLInputElement>(null)
+  const [claves, setClaves] = useState({ actual: '', nueva: '', confirma: '' })
+  const [errorClave, setErrorClave] = useState('')
+
+  useEffect(() => { document.title = 'Mi perfil — Mariscalito' }, [])
+  useEffect(() => () => { if (avatar) URL.revokeObjectURL(avatar) }, [avatar])
+  const iniciales = cuenta.nombre.split(' ').filter(p => !['Usuario', 'Demo'].includes(p)).map(p => p[0]).join('').slice(0, 2) || 'TI'
+
+  const abrirEditar = () => { setBorrador({ telefono, correo }); setError(''); setVentana('editar') }
+  const guardar = () => {
+    if (!borrador.telefono.trim() || !CORREO_VALIDO.test(borrador.correo.trim())) return setError('Completa el teléfono y un correo de recuperación válido.')
+    const nuevo = borrador.correo.trim().toLowerCase()
+    const usado = CUENTAS_DEMO.some(c => c.usuario !== cuenta.usuario && (c.correo === nuevo || c.correoRecuperacion === nuevo))
+    if (usado) return setVentana('duplicado')
+    if (nuevo !== correo.toLowerCase()) return setVentana('correo')
+    setTelefono(borrador.telefono.trim()); setVentana('guardado')
+  }
+  const aplicarCorreo = () => { setTelefono(borrador.telefono.trim()); setCorreo(borrador.correo.trim()); setVentana('correo-listo') }
+  const cambiarClave = () => {
+    const r = revisarClave(claves.nueva, claves.actual)
+    if (!claves.actual) return setErrorClave('Ingresa tu contraseña actual.')
+    if (claves.nueva !== claves.confirma) return setErrorClave('Las contraseñas no coinciden.')
+    if (r.some(x => !x.ok)) return setErrorClave('La nueva contraseña no cumple la política: ' + r.filter(x => !x.ok).map(x => x.texto.toLowerCase()).join('; ') + '.')
+    setClaves({ actual: '', nueva: '', confirma: '' }); setErrorClave(''); setVentana('clave-lista')
+  }
+  const elegirArchivo = (f?: File) => {
+    if (!f) return
+    if (!/^image\/(png|jpeg)$/.test(f.type) || f.size > 1024 * 1024) return setError('Selecciona una imagen PNG o JPG de hasta 1 MB.')
+    setError(''); setVistaAvatar(URL.createObjectURL(f))
+  }
+  const cerrar = () => { setVentana(null); setError(''); setErrorClave('') }
 
   return (
-    <div className="adm-root">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div><h1 className="text-[1.7rem] font-bold leading-tight text-[#0e1d4d]">Mi perfil</h1><p className="mt-1 text-sm text-slate-500">Tu información institucional y la seguridad de tu cuenta, en un solo lugar.</p></div>
-        <Btn variant="blue" icon={Pencil} onClick={() => setEditar(true)}>Editar perfil</Btn>
-      </div>
-
-      <section className="flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-[#12307f] p-7 text-white shadow-xs sm:p-8">
-        <div className="flex min-w-0 flex-wrap items-center gap-6">
-          <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-3xl bg-blue-50 text-3xl font-bold text-[#12307f]">{inic}</span>
-          <div className="min-w-0">
-            <p className="text-[10px] font-bold tracking-widest text-blue-200">CUENTA INSTITUCIONAL</p>
-            <h2 className="mt-1 text-2xl font-bold sm:text-3xl">{p.nombre}</h2>
-            <p className="mt-1.5 text-sm text-blue-100">{p.correo}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800"><span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />Cuenta activa</span>
-              <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">{p.rol}</span>
+    <div className="m1d">
+      <div className="mx-auto flex max-w-4xl flex-col gap-gutter-lg">
+        <header className="flex flex-col gap-gutter-xs">
+          <p className="font-label text-label-sm uppercase text-muted">Cuenta</p>
+          <h1 className="font-headline text-headline-lg text-primary-deep">Mi perfil institucional</h1>
+        </header>
+        <section className="flex flex-col gap-gutter-lg rounded-md border border-outline bg-surface-card p-gutter-xl">
+          <div className="flex flex-wrap items-center gap-gutter-lg">
+            {avatar
+              ? <img src={avatar} alt="Avatar institucional" className="h-16 w-16 rounded-full border border-outline object-cover" />
+              : <span className="flex h-16 w-16 items-center justify-center rounded-full bg-info-bg font-headline text-headline-md text-primary">{iniciales}</span>}
+            <div className="flex flex-col gap-gutter-xs">
+              <h2 className="font-headline text-headline-md text-primary-deep">{cuenta.nombre}</h2>
+              <p className="font-mono text-mono-sm text-muted">{cuenta.usuario}</p>
+            </div>
+            <span className={'ml-auto rounded-sm px-gutter-sm py-gutter-xs font-label text-label-sm ' + ESTADO_COLOR[cuenta.estado]}>{cuenta.estado}</span>
+          </div>
+          <dl className="grid grid-cols-1 gap-gutter-lg border-t border-outline pt-gutter-lg sm:grid-cols-2">
+            <Dato etiqueta="Documento (solo lectura)" valor={cuenta.documento} />
+            <Dato etiqueta="Rol asignado" valor={cuenta.rol} mono />
+            <Dato etiqueta="Correo institucional" valor={cuenta.correo} />
+            <Dato etiqueta="Correo de recuperación" valor={correo} />
+            <Dato etiqueta="Teléfono de contacto" valor={telefono} mono />
+            <Dato etiqueta="Cargo" valor={cuenta.cargo} />
+          </dl>
+          <p className="rounded bg-surface px-gutter-md py-gutter-sm font-body text-body-sm text-muted">Solo puede actualizar sus datos de contacto. El documento y el rol son administrados por Dirección.</p>
+          <div className="flex flex-wrap items-center justify-between gap-gutter-md border-t border-outline pt-gutter-lg">
+            <div className="flex flex-wrap gap-gutter-md">
+              <button type="button" onClick={() => { setVistaAvatar(undefined); setError(''); setVentana('avatar') }} className="font-label text-label-md text-primary hover:underline">Cambiar avatar</button>
+              <button type="button" onClick={() => { setErrorClave(''); setVentana('clave') }} className="font-label text-label-md text-primary hover:underline">Cambiar contraseña</button>
+            </div>
+            <div className="flex gap-gutter-sm">
+              <button type="button" onClick={() => irA('panel')} className={BTN_SECUNDARIO}>Volver al panel</button>
+              <button type="button" onClick={abrirEditar} className={BTN_ORO}>Editar contacto</button>
             </div>
           </div>
-        </div>
-        <div className="text-left sm:text-right">
-          <BookOpen className="text-amber-400 sm:ml-auto" size={24} />
-          <p className="mt-2 text-base font-bold">{p.institucion}</p>
-          <p className="text-xs text-blue-100">{p.area}</p>
-          <span className="mt-2 block h-0.5 w-8 rounded-sm bg-amber-400 sm:ml-auto" />
-        </div>
-      </section>
-
-      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <Card className="p-6">
-          <h2 className="flex items-center gap-3 text-lg font-bold text-[#0e1d4d]"><User size={18} className="text-[#12307f]" />Información de la cuenta</h2>
-          <p className="ml-[30px] text-sm text-slate-500">Datos que identifican tu acceso a la plataforma.</p>
-          <dl className="mt-6 grid gap-x-8 gap-y-5 sm:grid-cols-2">
-            {[['Nombre para mostrar', p.nombre], ['Correo institucional', p.correo], ['Rol de acceso', p.rol], ['Institución', p.institucion]].map(([k, v]) => (
-              <div key={k}><dt className="text-[11px] text-slate-500">{k}</dt><dd className="mt-0.5 text-sm font-bold text-[#0e1d4d]">{v}</dd></div>
-            ))}
-          </dl>
-          <p className="mt-6 rounded-lg bg-[#f5f7fc] px-4 py-3 text-xs text-slate-500">El rol y la institución dependen de los permisos asignados.</p>
-        </Card>
-
-        <Card className="p-6">
-          <h2 className="flex items-center gap-3 text-lg font-bold text-[#0e1d4d]"><ShieldCheck size={18} className="text-teal-600" />Acceso y seguridad</h2>
-          <p className="mt-1 text-sm text-slate-500">Cuida tus credenciales y mantén el control de tu acceso institucional.</p>
-          <div className="mt-5 rounded-xl bg-[#f5f7fc] p-4"><p className="text-[11px] text-slate-500">Contraseña de acceso</p><p className="mt-1 flex items-center gap-2 text-lg tracking-[0.25em] text-[#0e1d4d]"><Lock size={14} className="text-slate-500" />••••••••••••</p></div>
-          <Btn variant="outline" icon={Lock} className="mt-4 w-full" onClick={() => setClave(true)}>Cambiar contraseña</Btn>
-          <p className="mt-3 text-xs text-slate-500">Usa una contraseña única y evita compartirla.</p>
-        </Card>
+        </section>
       </div>
 
-      <div className="mt-5 flex items-center gap-4 rounded-2xl bg-teal-50 px-6 py-5">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-teal-600 shadow-xs"><Mail size={18} /></span>
-        <div><p className="text-sm font-bold text-[#0e1d4d]">Un perfil actualizado, una mejor comunicación</p><p className="text-xs text-slate-600">Revisa tu correo institucional para recibir avisos y recuperar el acceso a tu cuenta cuando lo necesites.</p></div>
-      </div>
-      <div className="mt-6 flex flex-wrap justify-between gap-2 text-[11px] text-slate-500"><span>Información de uso institucional</span><span>Vista de ejemplo · Los datos corresponden a la cuenta activa al iniciar sesión.</span></div>
-
-      {editar && <EditarPerfil onClose={cerrar(setEditar)} onSaved={() => notify({ titulo: 'Perfil actualizado correctamente', texto: 'Tus datos ya se muestran en el panel.' })} />}
-      {clave && <CambiarClave onClose={cerrar(setClave)} />}
+      {ventana === 'editar' && (
+        <Modal title="Editar datos de contacto propios" onClose={cerrar}
+          footer={<><button type="button" onClick={cerrar} className={BTN_SECUNDARIO}>Cancelar</button><button type="button" onClick={guardar} className={BTN_ORO}>Guardar cambios</button></>}>
+          <p className="font-body text-body-sm text-muted">Solo puede actualizar sus datos de contacto. El documento y el rol son administrados por Dirección.</p>
+          <div className="flex flex-col gap-1"><label htmlFor="pf-doc" className="font-label text-[12px] leading-4 text-primary-deep">Documento (bloqueado)</label>
+            <input id="pf-doc" value={cuenta.documento} disabled className={CAMPO + ' h-10 bg-surface-subtle font-mono text-muted'} /></div>
+          <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
+            <div className="flex flex-col gap-1"><label htmlFor="pf-tel" className="font-label text-[12px] leading-4 text-primary-deep">Teléfono de contacto *</label>
+              <input id="pf-tel" value={borrador.telefono} onChange={e => { setBorrador(b => ({ ...b, telefono: e.target.value })); setError('') }} className={CAMPO + ' h-10 font-mono'} /></div>
+            <div className="flex flex-col gap-1"><label htmlFor="pf-correo" className="font-label text-[12px] leading-4 text-primary-deep">Correo de recuperación *</label>
+              <input id="pf-correo" type="email" value={borrador.correo} onChange={e => { setBorrador(b => ({ ...b, correo: e.target.value })); setError('') }} className={CAMPO + ' h-10'} /></div>
+          </div>
+          {error && <p role="alert" className="font-body text-body-sm text-error">{error}</p>}
+        </Modal>
+      )}
+      {ventana === 'correo' && (
+        <Modal title="Confirmar cambio de correo de recuperación" size="max-w-xl" onClose={() => setVentana('editar')}
+          footer={<><button type="button" onClick={() => setVentana('editar')} className={BTN_SECUNDARIO + ' mr-auto'}>Cancelar</button><button type="button" onClick={aplicarCorreo} className={BTN_PRIMARIO}>Confirmar</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-info bg-info-bg px-gutter-md py-gutter-md text-on-info-bg">
+            <Ico n="mail" className="mt-0.5 text-[18px]" />
+            <p className="font-body text-body-md">¿Confirma actualizar su correo de recuperación a <strong className="font-mono text-mono-sm">{borrador.correo.trim()}</strong>?</p>
+          </div>
+        </Modal>
+      )}
+      {ventana === 'duplicado' && (
+        <Modal title="Error: correo duplicado" size="max-w-xl" onClose={() => setVentana('editar')}
+          footer={<><button type="button" onClick={cerrar} className={BTN_SECUNDARIO + ' mr-auto'}>Cancelar</button><button type="button" onClick={() => setVentana('editar')} className={BTN_ORO}>Corregir</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-error bg-error-bg px-gutter-md py-gutter-md text-on-error-bg">
+            <Ico n="error" className="mt-0.5 text-[18px]" /><p className="font-body text-body-md">El correo ingresado ya está registrado en otra cuenta institucional.</p>
+          </div>
+        </Modal>
+      )}
+      {(ventana === 'guardado' || ventana === 'correo-listo' || ventana === 'clave-lista') && (
+        <Modal title={ventana === 'guardado' ? 'Cambios de perfil guardados' : ventana === 'correo-listo' ? 'Cambio de correo realizado' : 'Contraseña actualizada'} size="max-w-xl" onClose={cerrar}
+          footer={<><span className="mr-auto font-mono text-mono-sm text-muted">Prototipo sin persistencia</span>
+            <button type="button" onClick={cerrar} className={BTN_SECUNDARIO}>Ver mi perfil</button>
+            <button type="button" onClick={() => irA('panel')} className={BTN_PRIMARIO}>Volver al panel</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-success bg-success-bg px-gutter-md py-gutter-md text-on-success-bg">
+            <Ico n={ventana === 'correo-listo' ? 'mark_email_read' : 'check_circle'} className="mt-0.5 text-[18px]" />
+            <p className="font-body text-body-md">{ventana === 'guardado' ? 'Sus datos de contacto fueron actualizados en este prototipo sin persistencia real.'
+              : ventana === 'correo-listo' ? 'El nuevo correo de recuperación quedó registrado en modo prototipo sin persistencia real.'
+              : 'Su contraseña fue actualizada en este prototipo sin persistencia real.'}</p>
+          </div>
+        </Modal>
+      )}
+      {ventana === 'avatar' && (
+        <Modal title="Actualizar avatar institucional" size="max-w-xl" onClose={cerrar}
+          footer={<><button type="button" onClick={cerrar} className={BTN_SECUNDARIO}>Cancelar</button>
+            <button type="button" disabled={!vistaAvatar} onClick={() => { setAvatar(vistaAvatar); cerrar() }} className={BTN_ORO + ' disabled:opacity-50'}>Aplicar avatar</button></>}>
+          <input ref={archivo} type="file" accept="image/png,image/jpeg" className="hidden" onChange={e => elegirArchivo(e.target.files?.[0])} />
+          <button type="button" onClick={() => archivo.current?.click()} className="flex flex-col items-center gap-gutter-sm rounded border border-dashed border-outline-strong bg-surface px-gutter-lg py-gutter-xl hover:bg-surface-subtle">
+            {vistaAvatar ? <img src={vistaAvatar} alt="Vista previa del avatar" className="h-20 w-20 rounded-full object-cover" /> : <Ico n="account_circle" className="text-[48px] text-muted" />}
+            <span className="font-label text-label-md text-primary-deep">Seleccionar imagen PNG o JPG (máx. 1 MB)</span>
+            <span className="font-body text-body-sm text-muted">Solo se muestra en esta sesión; no se sube ningún archivo</span>
+          </button>
+          {error && <p role="alert" className="font-body text-body-sm text-error">{error}</p>}
+        </Modal>
+      )}
+      {ventana === 'clave' && (
+        <Modal title="Cambiar contraseña" size="max-w-xl" onClose={cerrar}
+          footer={<><button type="button" onClick={cerrar} className={BTN_SECUNDARIO}>Cancelar</button><button type="button" onClick={cambiarClave} className={BTN_ORO}>Actualizar contraseña</button></>}>
+          {([['actual', 'Contraseña actual'], ['nueva', 'Nueva contraseña'], ['confirma', 'Confirmar nueva contraseña']] as const).map(([k, et]) => (
+            <div key={k} className="flex flex-col gap-1"><label htmlFor={'pf-' + k} className="font-label text-[12px] leading-4 text-primary-deep">{et}</label>
+              <input id={'pf-' + k} type="password" value={claves[k]} onChange={e => { setClaves(c => ({ ...c, [k]: e.target.value })); setErrorClave('') }} className={CAMPO + ' h-10'} autoComplete={k === 'actual' ? 'current-password' : 'new-password'} /></div>
+          ))}
+          <p className="font-body text-body-sm text-muted">Mínimo 15 caracteres, con mayúscula, minúscula, número y símbolo; distinta de la actual.</p>
+          {errorClave && <p role="alert" className="font-body text-body-sm text-error">{errorClave}</p>}
+        </Modal>
+      )}
     </div>
-  )
-}
-
-function EditarPerfil({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const { perfil } = useAdmin()
-  const inicial = { nombre: perfil.nombre, correo: perfil.correo }
-  const [d, setD] = useState(inicial)
-  const [tocado, setTocado] = useState(false)
-  const dirty = JSON.stringify(d) !== JSON.stringify(inicial)
-  const e = { nombre: d.nombre.trim().length < 3 ? 'Ingresa un nombre para mostrar (mín. 3 caracteres).' : '', correo: !emailOk(d.correo) ? 'Ingresa un correo institucional válido.' : '' }
-  return (
-    <Modal title="Editar perfil" subtitle="Actualiza los datos que se muestran en tu cuenta." onClose={onClose} dirty={dirty}
-      footer={(cerrar) => <><Btn variant="outline" onClick={cerrar}>Cancelar</Btn><Btn disabled={!dirty} onClick={() => {
-        setTocado(true); if (e.nombre || e.correo) return
-        setState((st) => conEvento({ ...st, perfil: { ...st.perfil, nombre: d.nombre.trim(), correo: d.correo.trim() } }, { accion: 'Perfil actualizado', modulo: 'Mi perfil' }))
-        onSaved(); onClose()
-      }}>Guardar cambios</Btn></>}>
-      <div className="grid gap-4">
-        <Field label="Nombre para mostrar" required error={tocado ? e.nombre : ''}><Input value={d.nombre} maxLength={60} error={!!(tocado && e.nombre)} onChange={(x) => setD({ ...d, nombre: x.target.value })} /></Field>
-        <Field label="Correo institucional" required error={tocado ? e.correo : ''}><Input type="email" value={d.correo} error={!!(tocado && e.correo)} onChange={(x) => setD({ ...d, correo: x.target.value })} /></Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Rol de acceso"><Input value={perfil.rol} disabled readOnly /></Field>
-          <Field label="Institución"><Input value={perfil.institucion} disabled readOnly /></Field>
-        </div>
-        <p className="rounded-lg bg-[#f5f7fc] px-4 py-3 text-xs text-slate-500">El rol y la institución no se modifican aquí: dependen de los permisos asignados y de la identidad del sistema.</p>
-      </div>
-    </Modal>
-  )
-}
-
-function CambiarClave({ onClose }: { onClose: () => void }) {
-  const session = sesionActual()
-  const { perfil } = useAdmin()
-  const [f, setF] = useState({ actual: '', nueva: '', repite: '' })
-  const [tocado, setTocado] = useState(false)
-  const [listo, setListo] = useState(false)
-  // Si se abre el perfil sin haber iniciado sesión (demostración), se toma la cuenta del administrador.
-  const claveReal = DEMO_USERS.find((u) => u.user === (session?.user ?? 'admin'))?.password ?? ''
-  const dirty = !!(f.actual || f.nueva || f.repite)
-
-  const base = (perfil.correo.split('@')[0] ?? '').toLowerCase()
-  const req = [
-    { ok: f.nueva.length >= 12, t: 'Al menos 12 caracteres' },
-    { ok: /[A-Za-z]/.test(f.nueva) && /\d/.test(f.nueva) && /[^A-Za-z0-9]/.test(f.nueva), t: 'Combina letras, números y símbolos' },
-    { ok: !!f.nueva && f.nueva !== f.actual, t: 'No reutilices contraseñas anteriores' },
-    { ok: !!f.nueva && !f.nueva.toLowerCase().includes(base) && !/(password|contraseña|123456|qwerty|admin)/i.test(f.nueva), t: 'Evita datos personales o claves comunes' },
-  ]
-  const e = {
-    actual: !f.actual ? 'Ingresa tu contraseña actual.' : f.actual !== claveReal ? 'La contraseña actual no es correcta.' : '',
-    nueva: req.some((r) => !r.ok) ? 'La nueva contraseña no cumple los requisitos.' : '',
-    repite: f.repite !== f.nueva || !f.repite ? 'Las contraseñas no coinciden.' : '',
-  }
-  const v = (k: keyof typeof e) => (tocado ? e[k] : '')
-
-  if (listo) {
-    return (
-      <Modal title="Contraseña actualizada" subtitle="Protege el acceso a tu cuenta institucional." onClose={onClose} accent="teal" size="sm"
-        footer={<><Btn onClick={() => { cerrarSesion(); irA('acceso') }}>Ir al inicio de sesión</Btn><Btn variant="outline" onClick={onClose}>Cerrar</Btn></>}>
-        <div className="flex flex-col items-center py-3 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><CheckCircle2 size={26} /></span>
-          <p className="mt-3 text-sm font-bold text-[#0e1d4d]">Cambio registrado correctamente</p>
-          <p className="mt-1 text-xs text-slate-500">Por seguridad, vuelve a iniciar sesión con tu nueva contraseña.</p>
-        </div>
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-800">Prototipo: se validan las reglas y se registra el evento, pero la contraseña de demostración no se modifica (sigue siendo la original).</p>
-      </Modal>
-    )
-  }
-
-  return (
-    <Modal title="Cambiar contraseña" subtitle="Protege el acceso a tu cuenta institucional." onClose={onClose} dirty={dirty} size="sm"
-      footer={(cerrar) => <><Btn variant="outline" onClick={cerrar}>Cancelar</Btn><Btn onClick={() => {
-        setTocado(true); if (Object.values(e).some(Boolean)) return
-        setState((st) => conEvento({ ...st, eventos: st.eventos }, { accion: 'Contraseña renovada', modulo: 'Mi perfil' })); setListo(true)
-      }}>Validar cambio</Btn></>}>
-      <div className="grid gap-4">
-        <Field label="Contraseña actual" error={v('actual')}><PasswordInput autoComplete="current-password" value={f.actual} error={!!v('actual')} onChange={(x) => setF({ ...f, actual: x.target.value })} /></Field>
-        <Field label="Nueva contraseña" error={v('nueva')}><PasswordInput placeholder="Mínimo 12 caracteres" value={f.nueva} error={!!v('nueva')} onChange={(x) => setF({ ...f, nueva: x.target.value })} /></Field>
-        <Field label="Confirmar nueva contraseña" error={v('repite')}><PasswordInput placeholder="Repite la nueva contraseña" value={f.repite} error={!!v('repite')} onChange={(x) => setF({ ...f, repite: x.target.value })} /></Field>
-      </div>
-      <div className="mt-4 rounded-xl bg-[#f5f7fc] p-4">
-        <p className="text-xs font-bold text-[#0e1d4d]">Requisitos de seguridad</p>
-        <ul className="mt-2 space-y-1.5 text-xs">
-          {req.map((r) => <li key={r.t} className={`flex items-center gap-2 ${r.ok ? 'text-emerald-700' : 'text-slate-500'}`}>{r.ok ? <Check size={13} /> : <X size={13} className="text-slate-300" />}{r.t}</li>)}
-        </ul>
-      </div>
-      <p className="mt-3 text-[11px] text-slate-400">Nunca compartas tu contraseña. El rol y los permisos no se modifican aquí.</p>
-    </Modal>
   )
 }

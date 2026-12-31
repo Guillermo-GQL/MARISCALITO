@@ -1,361 +1,369 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
-import { Button, useNotify } from '../../../compartido/componentes'
-import campus from './colegio.png'
-import { issueLink, protectedEmail, readRequests, recoveryLifetime, saveRequests, statusAt } from './recuperacion-demo'
-import type { RecoveryRequest, RecoveryStatus } from './recuperacion-demo'
-import './recuperacion.css'
+import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
+import { PantallaAcceso, CAMPO, BOTON_ORO, BOTON_BORDE } from '../acceso/Marca'
+import { revisarClave } from '../acceso/sesion'
+import { Ico, Modal } from './kit'
+import { consumirEnlace, emitirEnlace, estadoEnlace, expirarEnlace, VIGENCIA_MS } from './enlaces'
+import '../acceso/diseno.css'
 
-const stateClasses: Record<RecoveryStatus, string> = {
-  Pendiente: 'pending', 'Enlace enviado': 'sent', Recuperada: 'recovered', Vencida: 'expired', Cancelada: 'cancelled',
+const BTN_PRIMARIO = 'inline-flex items-center justify-center rounded bg-primary px-gutter-md py-gutter-sm font-label text-label-md text-on-primary hover:bg-primary-hover'
+const volverAlLogin = (
+  <a href="#acceso" className="inline-flex w-fit items-center gap-gutter-xs font-label text-label-sm text-primary hover:underline">
+    <Ico n="arrow_back" className="text-[14px]" />Volver al inicio de sesión
+  </a>
+)
+const mmss = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000))
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0')
 }
-const dateFormat = new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-const timeFormat = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' })
-const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-const recoverPath = '#acceso/recuperar'
-const resetPath = (code: string) => '#acceso/restablecer?enlace=' + encodeURIComponent(code)
-const demoDocuments: Record<string, string> = {
-  ana: '70001234', luis: '70005678', maria: '70009012', jorge: '70001357', rosa: '70002468', elena: '70003142',
-}
+const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-type RecoveryNotice = { title: string; detail: string }
-
-function RecoveryDialog({ className, title, description, onDismiss, showClose = true, children }: {
-  className: string
-  title: string
-  description?: string
-  onDismiss?: () => void
-  showClose?: boolean
-  children?: ReactNode
-}) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
-  const descriptionId = useId()
-
-  useEffect(() => {
-    const element = dialog.current
-    if (!element) return
-    element.showModal()
-    return () => element.close()
-  }, [])
-
-  return <dialog ref={dialog} className={'rc-modal ' + className} aria-labelledby={titleId}
-    aria-describedby={description ? descriptionId : undefined}
-    onCancel={event => { event.preventDefault(); onDismiss?.() }}>
-    <header className="rc-dialog-heading">
-      <h2 id={titleId}>{title}</h2>
-      {onDismiss && showClose && <button type="button" className="rc-dialog-close" aria-label="Cerrar ventana" onClick={onDismiss}>×</button>}
-    </header>
-    {description && <p className="rc-dialog-description" id={descriptionId}>{description}</p>}
-    {children}
-  </dialog>
-}
-
-function useClock() {
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const interval = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(interval)
-  }, [])
-  return now
-}
-
-function Badge({ status }: { status: RecoveryStatus }) {
-  return <span className={'rc-badge rc-' + stateClasses[status]}>{status}</span>
-}
-
-export function RecuperacionCuentas() {
-  const [rows, setRows] = useState<RecoveryRequest[] | null>(null)
-  const [loadError, setLoadError] = useState(false)
-  const [reload, setReload] = useState(0)
-  const [isRefreshing, setIsRefreshing] = useState(false)
-  const [query, setQuery] = useState('')
-  const [stateFilter, setStateFilter] = useState('')
-  const [dateFilter, setDateFilter] = useState('')
-  const [selectedId, setSelectedId] = useState('')
-  const [action, setAction] = useState<'send' | 'cancel'>()
-  const [notice, setNotice] = useState<RecoveryNotice>()
-  const now = useClock()
-  const notify = useNotify()
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try { setRows(readRequests()); setLoadError(false) }
-      catch { setLoadError(true) }
-      finally { setIsRefreshing(false) }
-    }, reload === 0 ? 230 : 650)
-    return () => window.clearTimeout(timer)
-  }, [reload])
-
-  useEffect(() => {
-    if (!notice) return
-    const timer = window.setTimeout(() => setNotice(undefined), 6000)
-    return () => window.clearTimeout(timer)
-  }, [notice])
-
-  function refresh() {
-    setIsRefreshing(true)
-    setReload(value => value + 1)
-  }
-
-  function perform() {
-    if (!selectedId || !action) return
-    try {
-      const current = readRequests()
-      const target = current.find(item => item.id === selectedId)
-      if (!target || ['Recuperada', 'Cancelada'].includes(statusAt(target))) {
-        setRows(current)
-        notify({ type: 'warning', message: 'La solicitud ya está cerrada.' })
-        setAction(undefined)
-        return
-      }
-      const updated: RecoveryRequest = action === 'send'
-        ? issueLink(target)
-        : { ...target, status: 'Cancelada', code: undefined, expiresAt: undefined }
-      const next = current.map(item => item.id === target.id ? updated : item)
-      saveRequests(next)
-      setRows(next)
-      setAction(undefined)
-      setSelectedId('')
-      setNotice(action === 'send'
-        ? {
-          title: target.status === 'Pendiente' ? 'Enlace generado correctamente' : 'Enlace reenviado correctamente',
-          detail: 'La solicitud tiene una nueva vigencia de 1 minuto.',
-        }
-        : { title: 'Solicitud cancelada', detail: 'El enlace ya no está disponible.' })
-    } catch {
-      setAction(undefined)
-      notify({ type: 'error', message: 'No se pudo actualizar la solicitud.' })
-    }
-  }
-
-  const today = new Date(now).toDateString()
-  const filtered = (rows ?? []).filter(row => {
-    const matchesQuery = normalize(`${row.name} ${row.username} ${row.email} ${demoDocuments[row.id] ?? ''}`).includes(normalize(query.trim()))
-    return matchesQuery && (!stateFilter || statusAt(row, now) === stateFilter) &&
-      (!dateFilter || (dateFilter === 'today' ? new Date(row.requestedAt).toDateString() === today : now - row.requestedAt <= 604_800_000))
-  })
-  const statusCounts = ['Pendiente', 'Enlace enviado', 'Vencida'].map(status => rows?.filter(row => statusAt(row, now) === status).length ?? 0)
-  const selected = rows?.find(row => row.id === selectedId)
-  const selectedState = selected && statusAt(selected, now)
-  const selectedDocument = selected && demoDocuments[selected.id]
-  const selectedExpiry = selected?.expiresAt
-  const secondsLeft = selectedExpiry ? Math.min(60, Math.ceil(Math.max(0, selectedExpiry - now) / 1000)) : 0
-  const countdown = `${Math.floor(secondsLeft / 60).toString().padStart(2, '0')}:${(secondsLeft % 60).toString().padStart(2, '0')}`
-  const isFirstLink = selectedState === 'Pendiente'
-
-  return <section className="rc">
-    <header className="rc-heading">
-      <div><h1>Recuperación de cuentas</h1><p>Administra las solicitudes de recuperación y restablecimiento de acceso de los usuarios.</p></div>
-      {rows && <span className="rc-total">{statusCounts.reduce((sum, count) => sum + count, 0)} solicitudes activas</span>}
-    </header>
-    <div className="rc-metrics">
-      {['Solicitudes pendientes', 'Enlaces enviados', 'Solicitudes vencidas'].map((label, index) => <div className="rc-card" key={label}>
-        <strong className={'rc-metric rc-metric-' + index}>{rows ? statusCounts[index] : '—'}</strong>
-        <div><b>{label}</b><small>{['Requieren atención', 'Enlaces todavía válidos', 'Requieren revisión'][index]}</small></div>
-      </div>)}
-    </div>
-    <div className="rc-card rc-filters">
-      <strong>Buscar solicitudes</strong>
-      <div>
-        <input type="search" aria-label="Nombre, usuario, DNI o correo" placeholder="Nombre, usuario, DNI o correo" value={query} onChange={event => setQuery(event.target.value)} />
-        <select aria-label="Filtrar por estado" value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
-          <option value="">Todos los estados</option>{Object.keys(stateClasses).map(state => <option key={state}>{state}</option>)}
-        </select>
-        <select aria-label="Filtrar por fecha" value={dateFilter} onChange={event => setDateFilter(event.target.value)}>
-          <option value="">Cualquier fecha</option><option value="today">Hoy</option><option value="week">Últimos 7 días</option>
-        </select>
-        <Button onClick={() => { setQuery(''); setStateFilter(''); setDateFilter('') }}>Limpiar filtros</Button>
-        <Button variant="primary" onClick={refresh}>Actualizar</Button>
-      </div>
-    </div>
-    <div className="rc-card rc-requests" aria-busy={isRefreshing || (!rows && !loadError)}>
-      <h2>Solicitudes de recuperación</h2><p>Los enlaces vencen automáticamente después de 1 minuto.</p>
-      <table className="rc-table">
-        <thead><tr>{['Usuario', 'Cuenta', 'Correo protegido', 'Fecha de solicitud', 'Vencimiento', 'Estado', 'Acción'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
-        <tbody>{loadError || !rows || filtered.length === 0 ? <tr className="rc-state-row"><td colSpan={7}>
-          {loadError ? <div className="rc-state" role="alert"><strong>No pudimos cargar las solicitudes.</strong><Button onClick={refresh}>Reintentar</Button></div>
-            : !rows ? <div className="rc-state" role="status">Cargando solicitudes…</div>
-              : <div className="rc-state" role="status"><strong>No se encontraron solicitudes de recuperación</strong><p>Prueba con otros términos o limpia los filtros.</p></div>}
-        </td></tr> : filtered.map(row => <tr key={row.id}>
-          <td data-label="Usuario"><strong>{row.name}</strong></td><td data-label="Cuenta">{row.username}</td>
-          <td data-label="Correo protegido">{protectedEmail(row.email)}</td><td data-label="Fecha de solicitud">{dateFormat.format(row.requestedAt)}</td>
-          <td data-label="Vencimiento">{row.expiresAt ? timeFormat.format(row.expiresAt) : '—'}</td>
-          <td data-label="Estado"><Badge status={statusAt(row, now)} /></td>
-          <td data-label="Acción"><Button aria-label={`Detalle de ${row.name}`} onClick={() => setSelectedId(row.id)}>…</Button></td>
-        </tr>)}</tbody>
-      </table>
-    </div>
-    {isRefreshing && <RecoveryDialog className="rc-update" title="Actualizando solicitudes..."
-      description="Estamos actualizando las solicitudes. Un momento, por favor." />}
-    {selected && selectedState && <RecoveryDialog className="rc-detail" title="Detalle de recuperación" onDismiss={() => setSelectedId('')}>
-      <div className="rc-detail-content">
-        <dl>
-          <div className="rc-detail-wide"><dt>Usuario</dt><dd><strong>{selected.name}</strong></dd></div>
-          <div className="rc-detail-wide"><dt>Nombre de usuario</dt><dd>{selected.username}</dd></div>
-          <div><dt>DNI protegido</dt><dd>{selectedDocument ? `••••••${selectedDocument.slice(-2)}` : '—'}</dd></div>
-          <div><dt>Fecha de solicitud</dt><dd>{dateFormat.format(selected.requestedAt)}</dd></div>
-          <div><dt>Correo protegido</dt><dd>{protectedEmail(selected.email)}</dd></div>
-          <div><dt>Vencimiento</dt><dd>{selectedExpiry ? timeFormat.format(selectedExpiry) : '—'}</dd></div>
-          <div className="rc-detail-wide"><dt>Vigencia del enlace</dt><dd>
-            {selectedState === 'Enlace enviado' ? <span className="rc-countdown">{countdown} restantes</span> : '—'}
-          </dd></div>
-          <div className="rc-detail-wide"><dt>Estado actual</dt><dd><Badge status={selectedState} /></dd></div>
-        </dl>
-        <div className="rc-history">
-          <b>Historial breve</b><p>{timeFormat.format(selected.requestedAt)} · Solicitud creada por el usuario</p>
-          {selectedExpiry && <p>{timeFormat.format(selectedExpiry - recoveryLifetime)} · Enlace generado</p>}
-          {selectedState === 'Enlace enviado' && selected.code && <a href={resetPath(selected.code)}>Abrir enlace de demostración</a>}
-        </div>
-        <footer>
-          {!['Cancelada', 'Recuperada'].includes(selectedState) && <div className="rc-detail-actions">
-            <Button variant="primary" onClick={() => setAction('send')}>{isFirstLink ? 'Enviar enlace' : 'Reenviar enlace'}</Button>
-            <Button onClick={() => setAction('cancel')}>Cancelar solicitud</Button>
-          </div>}
-          <Button className="rc-detail-dismiss" onClick={() => setSelectedId('')}>Cerrar</Button>
-        </footer>
-      </div>
-    </RecoveryDialog>}
-    {action === 'send' && selected && <RecoveryDialog className="rc-confirm rc-confirm-send"
-      title={isFirstLink ? '¿Deseas enviar el enlace de recuperación a este usuario?' : '¿Deseas reenviar el enlace de recuperación a este usuario?'}
-      description="Se generará un nuevo enlace con vigencia de 1 minuto." onDismiss={() => setAction(undefined)}>
-      <footer>
-        <Button variant="primary" onClick={perform}>{isFirstLink ? 'Sí, enviar' : 'Sí, reenviar'}</Button>
-        <Button autoFocus onClick={() => setAction(undefined)}>No, cancelar</Button>
-      </footer>
-    </RecoveryDialog>}
-    {action === 'cancel' && selected && <RecoveryDialog className="rc-confirm rc-confirm-cancel"
-      title="¿Cancelar esta solicitud?" description="El enlace dejará de funcionar y el usuario deberá iniciar una nueva recuperación."
-      showClose={false} onDismiss={() => setAction(undefined)}>
-      <footer>
-        <Button onClick={perform}>Sí, cancelar solicitud</Button>
-        <Button variant="primary" autoFocus onClick={() => setAction(undefined)}>No, continuar</Button>
-      </footer>
-    </RecoveryDialog>}
-    <div className="rc-notice-region" role="status">
-      {notice && <div className="rc-notice"><strong>{notice.title}</strong><p>{notice.detail}</p></div>}
-    </div>
-  </section>
-}
-
-function RecoveryShell({ children }: { children: ReactNode }) {
-  return <main className="rc-public">
-    <section className="rc-campus" style={{ backgroundImage: `linear-gradient(#173685cc,#173685dd), url("${campus}")` }}>
-      <img src="/escudo.png" alt="" /><h2>Sistema de Matrícula<br />y Asistencia</h2>
-      <span /><strong>I.E. Mariscal Castilla</strong><p>Secundaria · Daniel Hernández,<br />Tayacaja – Huancavelica</p>
-    </section>
-    <section className="rc-access">
-      <article className="rc-form">{children}</article>
-    </section>
-  </main>
-}
-
+/* ───────── 1. Solicitar enlace (#acceso/recuperar) ───────── */
 export function SolicitarRecuperacion() {
-  const [email, setEmail] = useState('')
-  const [sent, setSent] = useState<RecoveryRequest>()
-  const [error, setError] = useState('')
-  const emailId = useId()
+  const [correo, setCorreo] = useState('')
+  const [error, setError] = useState(false)
+  const [ventana, setVentana] = useState<'invalido' | 'generica' | null>(null)
+  const [codigo, setCodigo] = useState('')
+  const [inicio, setInicio] = useState(0)
+  const [ahora, setAhora] = useState(Date.now())
 
-  function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!email.trim()) return
-    try {
-      const normalized = email.trim().toLowerCase()
-      const rows = readRequests()
-      const previous = rows.find(row => row.email.toLowerCase() === normalized)
-      const id = crypto.randomUUID()
-      const next = issueLink({ id, email: normalized, name: previous?.name ?? 'Usuario de demostración',
-        username: previous?.username ?? normalized.split('@')[0], requestedAt: Date.now(), status: 'Pendiente' })
-      const pending = rows.map(row => row.email === normalized && statusAt(row) === 'Enlace enviado'
-        ? { ...row, status: 'Vencida' as const, code: undefined, expiresAt: Date.now() } : row)
-      saveRequests([next, ...pending])
-      setSent(next)
-      setError('')
-    } catch {
-      setError('No se pudo generar el enlace. Vuelve a intentarlo.')
-    }
+  useEffect(() => {
+    if (!inicio) return
+    const t = window.setInterval(() => setAhora(Date.now()), 1000)
+    return () => window.clearInterval(t)
+  }, [inicio])
+
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    if (!CORREO.test(correo.trim())) { setError(true); setVentana('invalido'); return }
+    setError(false); setCodigo(emitirEnlace()); setInicio(Date.now()); setAhora(Date.now()); setVentana('generica')
   }
-  return <RecoveryShell>
-    <h1>{sent ? 'Enlace enviado' : 'Recuperar cuenta'}</h1>
-    <p>{sent ? 'El enlace será válido durante 1 minuto.' : 'Ingresa el correo registrado para recibir un enlace temporal.'}</p>
-    <form onSubmit={send}>
-      {sent ? <><label>Información</label><div className="rc-demo-link"><a href={resetPath(sent.code ?? '')}>Abrir enlace de demostración</a></div></>
-        : <><label htmlFor={emailId}>Correo de recuperación</label><input id={emailId} type="email" autoComplete="email" placeholder="ejemplo@correo.com"
-          value={email} onChange={event => setEmail(event.target.value)} required /></>}
-      {error && <p className="rc-form-error" role="alert">{error}</p>}
-      <div className="rc-return"><a href="#acceso">Volver al inicio de sesión</a></div>
-      <Button className="rc-gold" type="submit">{sent ? 'Reenviar enlace' : 'Enviar enlace'}</Button>
-      <small>Demostración local. El enlace se muestra en pantalla.</small>
-    </form>
-  </RecoveryShell>
+  const abrirEnlace = () => { window.location.hash = 'acceso/restablecer?enlace=' + codigo }
+
+  return (
+    <PantallaAcceso ancho="max-w-[400px]">
+      <div className="m1d">
+        <div className="flex flex-col gap-gutter-lg">
+        <header className="flex flex-col gap-gutter-xs">
+          {volverAlLogin}
+          <h2 className="mt-gutter-xs font-headline text-headline-md text-primary-deep">Recuperar acceso</h2>
+          <p className="font-body text-body-sm text-muted text-pretty">Ingresa tu correo institucional o de recuperación registrado.</p>
+        </header>
+        <form onSubmit={enviar} noValidate className="flex flex-col gap-gutter-md">
+          <label className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-md text-primary-deep">Correo de recuperación</span>
+            <input type="email" inputMode="email" value={correo} onChange={e => { setCorreo(e.target.value); setError(false) }}
+              placeholder="correo@institucion.edu.pe" className={CAMPO} aria-invalid={error} />
+            {error && <span role="alert" className="font-body text-body-sm text-error">Ingresa un correo electrónico con formato válido.</span>}
+          </label>
+          <button type="submit" className={BOTON_ORO + ' w-full'}>Enviar enlace de recuperación</button>
+        </form>
+        {inicio > 0 && ventana === null && (
+          <div role="status" className="flex flex-col gap-gutter-sm rounded border border-outline bg-info-bg p-gutter-md">
+            <p className="font-label text-label-md text-on-info-bg">Solicitud procesada</p>
+            <p className="font-body text-body-sm text-on-info-bg text-pretty">Si el correo ingresado corresponde a una cuenta habilitada, recibirás un enlace de un solo uso válido por 1 minuto. No se informa si la cuenta existe o no.</p>
+            <div className="flex items-center justify-between border-t border-outline pt-gutter-xs">
+              <span className="font-label text-label-sm text-on-info-bg tabular-nums">Vigencia: {mmss(VIGENCIA_MS - (ahora - inicio))} min</span>
+              <button type="button" onClick={abrirEnlace} className="font-label text-label-sm text-on-info-bg hover:underline">Abrir enlace (demo) →</button>
+            </div>
+          </div>
+        )}
+        </div>
+      </div>
+
+      {ventana === 'invalido' && (
+        <Modal title="Formato de correo electrónico inválido" size="max-w-xl" onClose={() => setVentana(null)}
+          footer={<><a href="#acceso" className={BOTON_BORDE + ' mr-auto'}>Volver a inicio</a><button type="button" onClick={() => setVentana(null)} className={BOTON_ORO}>Corregir correo</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-error bg-error-bg p-gutter-md text-on-error-bg">
+            <Ico n="error" className="mt-0.5 text-[18px]" />
+            <p className="font-body text-body-md">Verifique que el correo contenga arroba (@) y un dominio válido antes de solicitar el enlace de recuperación.</p>
+          </div>
+          <p className="font-body text-body-sm text-muted">Ejemplo válido: usuario@institucion.edu.pe</p>
+        </Modal>
+      )}
+      {ventana === 'generica' && (
+        <Modal title="Solicitud procesada" size="max-w-xl" onClose={() => setVentana(null)}
+          footer={<><a href="#acceso" className={BOTON_BORDE + ' mr-auto'}>Volver a inicio</a>
+            <button type="button" onClick={() => { expirarEnlace(codigo); setVentana(null) }} className={BOTON_BORDE}>Simular expirado</button>
+            <button type="button" onClick={abrirEnlace} className={BOTON_ORO}>Abrir enlace (demo)</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-info bg-info-bg p-gutter-md text-on-info-bg">
+            <Ico n="mark_email_read" className="mt-0.5 text-[18px]" />
+            <div className="flex flex-col gap-gutter-xs">
+              <p className="font-label text-label-md">Instrucciones enviadas si la cuenta existe</p>
+              <p className="font-body text-body-md">Por seguridad, no confirmamos si el correo ingresado está registrado. Si corresponde a una cuenta activa, recibirá un enlace temporal de un solo uso, válido por 1 minuto.</p>
+            </div>
+          </div>
+          <p className="font-body text-body-sm text-muted">Prototipo sin envío real de correo. Puede simular la apertura del enlace recibido.</p>
+        </Modal>
+      )}
+    </PantallaAcceso>
+  )
 }
 
-function currentCode() {
-  return new URLSearchParams(location.hash.split('?')[1] ?? '').get('enlace')
-}
+/* ───────── 2. Nueva contraseña (#acceso/restablecer?enlace=…) ───────── */
+const leerCodigo = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('enlace')
 
 export function RestablecerCuenta() {
-  const now = useClock()
-  const [code, setCode] = useState(currentCode)
-  const [done, setDone] = useState(false)
+  const [codigo, setCodigo] = useState(leerCodigo)
+  const [ahora, setAhora] = useState(Date.now())
+  const [nueva, setNueva] = useState('')
+  const [confirma, setConfirma] = useState('')
+  const [ver, setVer] = useState(false)
+  const [ventana, setVentana] = useState<'confirmar' | 'listo' | 'reglas' | null>(null)
   const [error, setError] = useState('')
-  useEffect(() => {
-    const update = () => { setCode(currentCode()); setDone(false); setError('') }
-    window.addEventListener('hashchange', update)
-    return () => window.removeEventListener('hashchange', update)
-  }, [])
-  const [requests, setRequests] = useState<{ code: string; rows: RecoveryRequest[] }>()
-  useEffect(() => {
-    if (!code) return
-    try { setRequests({ code, rows: readRequests() }) }
-    catch { setRequests({ code, rows: [] }); setError('No se pudo comprobar el enlace.') }
-  }, [code])
-  const request = code && requests?.code === code ? requests.rows.find(row => row.code === code) : undefined
-  const valid = request && statusAt(request, now) === 'Enlace enviado'
-  if (code && requests?.code !== code) return <RecoveryShell><p role="status">Comprobando el enlace…</p></RecoveryShell>
 
-  function reset(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const values = new FormData(event.currentTarget)
-    const password = String(values.get('password') ?? '')
-    if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9\s]/.test(password)) {
-      setError('Usa al menos 8 caracteres, una mayúscula, una minúscula, un número y un carácter especial.')
-      return
-    }
-    if (password !== values.get('confirm')) {
-      setError('Las contraseñas deben coincidir.')
-      return
-    }
-    try {
-      const current = readRequests()
-      const target = current.find(row => row.code === code)
-      if (!code) return
-      if (!target || statusAt(target) !== 'Enlace enviado') { setRequests({ code, rows: current }); return }
-      const next = current.map(row => row.id === target.id ? { ...row, status: 'Recuperada' as const, code: undefined } : row)
-      saveRequests(next)
-      setRequests({ code, rows: next })
-      setError('')
-      setDone(true)
-    } catch { setError('No se pudo completar la recuperación.') }
+  useEffect(() => {
+    const t = window.setInterval(() => setAhora(Date.now()), 1000)
+    const h = () => { setCodigo(leerCodigo()); setNueva(''); setConfirma(''); setVentana(null) }
+    window.addEventListener('hashchange', h)
+    return () => { window.clearInterval(t); window.removeEventListener('hashchange', h) }
+  }, [])
+
+  const { estado, expira } = useMemo(() => estadoEnlace(codigo), [codigo, ahora]) // eslint-disable-line react-hooks/exhaustive-deps
+  const reglas = revisarClave(nueva).slice(0, 3)
+  const coincide = nueva !== '' && nueva === confirma
+  const reglasOk = reglas.slice(0, 3).every(r => r.ok)
+
+  const guardar = (e: FormEvent) => {
+    e.preventDefault()
+    if (!reglasOk || !coincide) { setError('Las contraseñas deben coincidir y tener al menos 15 caracteres y no usar contraseñas comunes.'); setVentana('reglas'); return }
+    setError(''); setVentana('confirmar')
+  }
+  const confirmar = () => { if (codigo) consumirEnlace(codigo); setNueva(''); setConfirma(''); setVentana('listo') }
+
+  if (estado !== 'valido' && ventana !== 'listo') {
+    const usado = estado === 'usado'
+    return (
+      <PantallaAcceso ancho="max-w-[400px]">
+        <div className="m1d">
+          <div className="flex flex-col gap-gutter-lg">
+          <header className="flex flex-col gap-gutter-xs">
+            {volverAlLogin}
+            <h2 className="mt-gutter-xs font-headline text-headline-md text-primary-deep">{usado ? 'Enlace ya utilizado' : 'Enlace vencido o ya utilizado'}</h2>
+          </header>
+          <div className="flex items-start gap-gutter-md rounded border border-warning bg-warning-bg p-gutter-md text-on-warning-bg">
+            <Ico n={usado ? 'link_off' : 'timer_off'} className="mt-0.5 text-[18px]" />
+            <p className="font-body text-body-md">{usado ? 'Este enlace de un solo uso ya fue canjeado anteriormente. Por seguridad, no puede reutilizarse.' : 'Este enlace superó el límite de expiración de 1 minuto o ya fue consumido. Solicita un nuevo enlace.'}</p>
+          </div>
+          <a href="#acceso/recuperar" className={BOTON_ORO + ' w-full'}>Solicitar nuevo enlace</a>
+          </div>
+        </div>
+      </PantallaAcceso>
+    )
   }
 
-  return <RecoveryShell>
-    <h1>{done ? 'Contraseña restablecida' : valid ? 'Crear nueva contraseña' : 'Enlace vencido'}</h1>
-    {done ? <><p role="status">La recuperación de demostración se completó.</p><a className="rc-gold rc-link-button" href="#acceso">Volver al inicio de sesión</a></> :
-      valid ? <>
-        <p>Mínimo 8 caracteres · 1 mayúscula · 1 minúscula · 1 número · 1 carácter especial.</p>
-        <form onSubmit={reset}>
-          <label>Nueva contraseña<input type="password" name="password" autoComplete="new-password" required /></label>
-          <label>Confirmar contraseña<input type="password" name="confirm" autoComplete="new-password" required /></label>
-          {error && <p className="rc-form-error" role="alert">{error}</p>}
-          <div className="rc-return"><a href="#acceso">Volver al inicio de sesión</a></div>
-          <Button className="rc-gold" type="submit">Guardar nueva contraseña</Button>
-          <small>Usa una contraseña ficticia para la prueba.</small>
+  return (
+    <PantallaAcceso ancho="max-w-[400px]">
+      <div className="m1d">
+        <div className="flex flex-col gap-gutter-lg">
+        <header className="flex flex-col gap-gutter-xs">
+          <h2 className="font-headline text-headline-md text-primary-deep">Establecer nueva contraseña</h2>
+          <p className="font-body text-body-sm text-muted">Enlace de un solo uso verificado.</p>
+        </header>
+        <div className="flex items-center gap-gutter-xs font-label text-label-sm text-muted tabular-nums">
+          <Ico n="timer" className="text-[14px]" /><span>{mmss(expira - ahora)}</span>
+        </div>
+        <form onSubmit={guardar} noValidate className="flex flex-col gap-gutter-md">
+          <label className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-md text-primary-deep">Nueva contraseña</span>
+            <span className="relative block">
+              <input type={ver ? 'text' : 'password'} value={nueva} onChange={e => setNueva(e.target.value)} autoComplete="new-password" className={CAMPO + ' pr-10'} />
+              <button type="button" aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setVer(v => !v)} className="absolute right-gutter-sm top-1/2 -translate-y-1/2 text-muted hover:text-primary-deep">
+                <Ico n={ver ? 'visibility_off' : 'visibility'} className="text-[18px]" />
+              </button>
+            </span>
+          </label>
+          <label className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-md text-primary-deep">Confirmar nueva contraseña</span>
+            <input type={ver ? 'text' : 'password'} value={confirma} onChange={e => setConfirma(e.target.value)} autoComplete="new-password" className={CAMPO} />
+          </label>
+          <ul className="flex flex-col gap-gutter-xs">
+            {[...reglas.map(r => ({ ok: r.ok, texto: r.texto })), { ok: coincide, texto: 'Coincidencia exacta confirmada' }].map(r => (
+              <li key={r.texto} className={'flex items-center gap-gutter-xs font-body text-body-sm ' + (r.ok ? 'text-success' : 'text-muted')}>
+                <Ico n={r.ok ? 'check_circle' : 'radio_button_unchecked'} className="text-[14px]" />{r.texto}
+              </li>
+            ))}
+          </ul>
+          <button type="submit" className={BOTON_ORO + ' w-full'}>Guardar nueva contraseña</button>
         </form>
-      </> : <>
-        <p>El enlace ya no está disponible. Solicita uno nuevo.</p>
-        {error && <p className="rc-form-error" role="alert">{error}</p>}
-        <div className="rc-return"><a href="#acceso">Volver al inicio de sesión</a></div>
-        <a className="rc-gold rc-link-button" href={recoverPath}>Solicitar nuevo enlace</a>
-      </>}
-  </RecoveryShell>
+        </div>
+      </div>
+
+      {ventana === 'reglas' && (
+        <Modal title="Validación de nueva contraseña" size="max-w-xl" onClose={() => setVentana(null)}
+          footer={<button type="button" onClick={() => setVentana(null)} className={BOTON_ORO}>Continuar</button>}>
+          <ul className="flex flex-col gap-gutter-sm">
+            {[...reglas, { ok: coincide, texto: 'Coincidencia exacta confirmada' }].map(r => (
+              <li key={r.texto} className={'flex items-center gap-gutter-sm font-body text-body-md ' + (r.ok ? 'text-success' : 'text-error')}>
+                <Ico n={r.ok ? 'check_circle' : 'error'} className="text-[18px]" />{r.texto}
+              </li>
+            ))}
+          </ul>
+          {error && <p role="alert" className="font-body text-body-sm text-muted">{error}</p>}
+        </Modal>
+      )}
+      {ventana === 'confirmar' && (
+        <Modal title="Confirmar guardado de nueva contraseña" size="max-w-xl" onClose={() => setVentana(null)}
+          footer={<><button type="button" onClick={() => setVentana(null)} className={BOTON_BORDE}>Cancelar</button><button type="button" onClick={confirmar} className={BOTON_ORO}>Confirmar cambio</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-info bg-info-bg p-gutter-md text-on-info-bg">
+            <Ico n="key" className="mt-0.5 text-[18px]" />
+            <p className="font-body text-body-md">¿Confirma actualizar su contraseña institucional? El enlace temporal actual quedará invalidado.</p>
+          </div>
+        </Modal>
+      )}
+      {ventana === 'listo' && (
+        <Modal title="Contraseña actualizada con éxito" size="max-w-xl" onClose={() => { window.location.hash = 'acceso' }}
+          footer={<><span className="mr-auto font-mono text-mono-sm text-muted">Prototipo sin persistencia</span><button type="button" onClick={() => { window.location.hash = 'acceso' }} className={BOTON_ORO}>Continuar a login</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-success bg-success-bg p-gutter-md text-on-success-bg">
+            <Ico n="check_circle" className="mt-0.5 text-[18px]" />
+            <p className="font-body text-body-md">Su nueva contraseña se aplicó en este prototipo sin persistencia real. El enlace de un solo uso quedó invalidado y el cambio fue registrado en auditoría.</p>
+          </div>
+        </Modal>
+      )}
+    </PantallaAcceso>
+  )
+}
+
+/* ───────── 3. Bandeja de recuperación asistida (#recuperacion) ───────── */
+type EstadoSol = 'PENDIENTE' | 'VERIFICADA' | 'RESTABLECIDA' | 'PRESENCIAL'
+type Canal = 'REMOTO' | 'PRESENCIAL'
+interface Solicitud { id: string; usuario: string; nombre: string; documento: string; correo: string; canal: Canal; estado: EstadoSol }
+
+const INICIALES: Solicitud[] = [
+  { id: 'SOL-DEMO-001', usuario: 'demo.docente', nombre: 'Usuario Demo Docente', documento: 'DEMO-003', correo: 'demo.docente@example.test', canal: 'REMOTO', estado: 'PENDIENTE' },
+  { id: 'SOL-DEMO-002', usuario: 'demo.auxiliar', nombre: 'Usuario Demo Auxiliar', documento: 'DEMO-004', correo: 'demo.auxiliar@example.test', canal: 'PRESENCIAL', estado: 'VERIFICADA' },
+  { id: 'SOL-DEMO-003', usuario: 'demo.operador', nombre: 'Usuario Demo Operador', documento: 'DEMO-005', correo: 'demo.operador@example.test', canal: 'REMOTO', estado: 'RESTABLECIDA' },
+]
+const ETIQUETA: Record<EstadoSol, { texto: string; clase: string; verif: string }> = {
+  PENDIENTE: { texto: 'PENDIENTE', clase: 'bg-warning-bg text-on-warning-bg', verif: 'Pendiente verificación' },
+  VERIFICADA: { texto: 'LISTA PARA ATENCIÓN', clase: 'bg-info-bg text-on-info-bg', verif: 'Verificada por Dirección' },
+  RESTABLECIDA: { texto: 'RESUELTA (DEMO)', clase: 'bg-success-bg text-on-success-bg', verif: 'Verificada · DEMO Hoy' },
+  PRESENCIAL: { texto: 'DERIVADA A PRESENCIAL', clase: 'bg-surface-subtle text-muted', verif: 'No verificada · presencial' },
+}
+const SELECT = 'rounded border border-outline bg-surface-card px-gutter-md py-gutter-sm font-body text-body-sm text-primary-deep'
+
+export function RecuperacionCuentas() {
+  const [filas, setFilas] = useState<Solicitud[]>(INICIALES)
+  const [fEstado, setFEstado] = useState('')
+  const [fCanal, setFCanal] = useState('')
+  const [atender, setAtender] = useState<Solicitud | 'nueva' | null>(null)
+  const [cuenta, setCuenta] = useState('')
+  const [canal, setCanal] = useState<Canal>('REMOTO')
+  const [verificada, setVerificada] = useState(true)
+  const [motivo, setMotivo] = useState('Solicitud de recuperación asistida verificada por Dirección.')
+  const [error, setError] = useState(false)
+  const [hecho, setHecho] = useState<Solicitud | null>(null)
+
+  const visibles = filas.filter(f => (!fEstado || f.estado === fEstado) && (!fCanal || f.canal === fCanal))
+
+  const abrir = (s: Solicitud | 'nueva') => {
+    setAtender(s); setError(false); setVerificada(true)
+    setMotivo('Solicitud de recuperación asistida verificada por Dirección.')
+    setCuenta(s === 'nueva' ? 'demo.auxiliar · DEMO-004' : s.usuario + ' · ' + s.documento)
+    setCanal(s === 'nueva' ? 'REMOTO' : s.canal)
+  }
+  const buscar = (): Solicitud | undefined => atender && atender !== 'nueva' ? atender : filas.find(f => cuenta.startsWith(f.usuario)) ?? filas[1]
+  const confirmar = () => {
+    if (!verificada || !motivo.trim()) { setError(true); return }
+    const sol = buscar()
+    if (!sol) return
+    const act = { ...sol, canal, estado: 'RESTABLECIDA' as const }
+    setFilas(fs => fs.map(f => f.id === sol.id ? act : f))
+    setAtender(null); setHecho(act)
+  }
+  const derivar = () => {
+    const sol = buscar()
+    if (sol) setFilas(fs => fs.map(f => f.id === sol.id ? { ...f, canal: 'PRESENCIAL', estado: 'PRESENCIAL' } : f))
+    setAtender(null)
+  }
+
+  return (
+    <div className="m1d">
+      <div className="flex flex-col gap-gutter-lg">
+      <section className="flex flex-wrap items-end justify-between gap-gutter-md rounded-md border border-outline bg-surface-card p-gutter-md">
+        <div className="flex flex-wrap items-end gap-gutter-md">
+          <label className="flex flex-col gap-gutter-xs"><span className="font-label text-label-sm text-primary-deep">Estado</span>
+            <select value={fEstado} onChange={e => setFEstado(e.target.value)} className={SELECT}>
+              <option value="">Todos los estados</option><option value="PENDIENTE">Pendiente de verificación</option>
+              <option value="VERIFICADA">Identidad verificada</option><option value="RESTABLECIDA">Restablecida</option><option value="PRESENCIAL">Derivada a presencial</option>
+            </select></label>
+          <label className="flex flex-col gap-gutter-xs"><span className="font-label text-label-sm text-primary-deep">Canal</span>
+            <select value={fCanal} onChange={e => setFCanal(e.target.value)} className={SELECT}>
+              <option value="">Todos los canales</option><option value="REMOTO">Remoto oficial</option><option value="PRESENCIAL">Presencial</option>
+            </select></label>
+        </div>
+        <button type="button" onClick={() => abrir('nueva')} className={BTN_PRIMARIO + ' gap-gutter-sm whitespace-nowrap'}>
+          <Ico n="lock_reset" className="text-[18px]" /><span>Iniciar restablecimiento asistido</span></button>
+      </section>
+      <section className="flex items-start gap-gutter-sm rounded-md border border-outline bg-info-bg px-gutter-lg py-gutter-md">
+        <Ico n="verified_user" className="mt-0.5 text-[18px] text-on-info-bg" />
+        <p className="font-body text-body-sm text-on-info-bg text-pretty"><strong>Flujo administrativo asistido:</strong> Dirección confirma la identidad y el contacto registrado de la persona solicitante (por canal remoto oficial o presencial). TI emite una credencial temporal de un solo uso y registra responsable y fecha en auditoría.</p>
+      </section>
+      <section className="overflow-x-auto rounded-md border border-outline bg-surface-card">
+        <table className="w-full min-w-[820px] border-collapse text-left">
+          <thead className="border-b border-outline bg-surface-subtle"><tr>
+            {['Solicitud', 'Cuenta / Titular', 'Canal', 'Verificación Dirección', 'Estado'].map(h => <th key={h} scope="col" className="px-gutter-md py-gutter-sm font-label text-label-md text-primary-deep">{h}</th>)}
+            <th scope="col" className="px-gutter-md py-gutter-sm text-right font-label text-label-md text-primary-deep">Acción</th></tr></thead>
+          <tbody className="divide-y divide-outline">
+            {visibles.length === 0 && <tr><td colSpan={6} className="px-gutter-md py-gutter-xl text-center font-body text-body-sm text-muted">No hay solicitudes con esos filtros.</td></tr>}
+            {visibles.map(f => (
+              <tr key={f.id}>
+                <td className="whitespace-nowrap px-gutter-md py-gutter-md font-body text-body-sm text-primary-deep tabular-nums">{f.id}</td>
+                <td className="px-gutter-md py-gutter-md"><p className="font-label text-label-md text-primary-deep">{f.usuario} · {f.nombre}</p><p className="font-body text-body-sm text-muted">{f.documento} · {f.correo}</p></td>
+                <td className="whitespace-nowrap px-gutter-md py-gutter-md font-body text-body-sm">{f.canal === 'REMOTO' ? 'Remoto oficial' : 'Presencial'}</td>
+                <td className="whitespace-nowrap px-gutter-md py-gutter-md font-body text-body-sm text-on-surface-card">{ETIQUETA[f.estado].verif}</td>
+                <td className="whitespace-nowrap px-gutter-md py-gutter-md"><span className={'inline-flex rounded-sm px-gutter-sm py-gutter-xs font-label text-label-sm ' + ETIQUETA[f.estado].clase}>{ETIQUETA[f.estado].texto}</span></td>
+                <td className="whitespace-nowrap px-gutter-md py-gutter-md text-right">
+                  {f.estado === 'RESTABLECIDA' || f.estado === 'PRESENCIAL'
+                    ? <button type="button" onClick={() => setHecho(f)} className="inline-flex items-center rounded border border-outline bg-surface-card px-gutter-sm py-gutter-xs font-label text-label-sm text-primary-deep hover:bg-surface-subtle">Ver detalle</button>
+                    : <button type="button" onClick={() => abrir(f)} className={(f.estado === 'VERIFICADA' ? 'bg-primary text-on-primary hover:bg-primary-hover' : 'border border-outline bg-surface-card text-primary-deep hover:bg-surface-subtle') + ' inline-flex items-center rounded px-gutter-sm py-gutter-xs font-label text-label-sm'}>Atender</button>}
+                </td>
+              </tr>))}
+          </tbody>
+        </table>
+      </section>
+
+      {atender && (
+        <Modal title="Restablecimiento asistido de acceso" onClose={() => setAtender(null)}
+          footer={<><button type="button" onClick={() => setAtender(null)} className={BOTON_BORDE + ' mr-auto'}>Cancelar</button>
+            {error && !verificada && <button type="button" onClick={derivar} className={BOTON_BORDE}>Derivar a presencial</button>}
+            <button type="button" onClick={confirmar} className={BTN_PRIMARIO}>Confirmar restablecimiento</button></>}>
+          <div className="grid grid-cols-1 gap-gutter-md md:grid-cols-2">
+            <label className="flex flex-col gap-gutter-xs"><span className="font-label text-[13px] leading-5 text-primary-deep">Cuenta solicitante (demo)</span>
+              <input value={cuenta} onChange={e => setCuenta(e.target.value)} placeholder="Usuario o número de documento" className={CAMPO} /></label>
+            <label className="flex flex-col gap-gutter-xs"><span className="font-label text-[13px] leading-5 text-primary-deep">Canal de atención</span>
+              <select value={canal} onChange={e => setCanal(e.target.value as Canal)} className={SELECT}><option value="REMOTO">Remoto oficial</option><option value="PRESENCIAL">Presencial</option></select></label>
+          </div>
+          <div className="flex flex-col gap-gutter-sm rounded border border-outline bg-surface-subtle p-4">
+            <label className="inline-flex cursor-pointer items-start gap-gutter-sm">
+              <input type="checkbox" checked={verificada} onChange={e => setVerificada(e.target.checked)} className="mt-0.5 rounded-sm border-outline" />
+              <span className="font-label text-[13px] leading-5 text-primary-deep">Dirección confirmó la identidad y el contacto registrado</span></label>
+            <p className="font-body text-[14px] leading-6 text-muted">No se permite restablecer la cuenta si la identidad no está verificada. Si no se logra verificar por canal remoto, indicar atención presencial.</p>
+          </div>
+          <label className="flex flex-col gap-gutter-xs"><span className="font-label text-[13px] leading-5 text-primary-deep">Motivo obligatorio</span>
+            <textarea rows={3} value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Registra el motivo del restablecimiento asistido..." className={CAMPO} /></label>
+          {error && (!verificada || !motivo.trim()) && <div role="alert" className="rounded border border-error bg-error-bg px-gutter-md py-gutter-sm font-body text-[14px] leading-6 text-on-error-bg">Para continuar, Dirección debe confirmar la identidad y el contacto registrado, e ingresar el motivo obligatorio. Si no se logra verificar, derivar a atención presencial.</div>}
+        </Modal>
+      )}
+      {hecho && (
+        <Modal title={hecho.estado === 'PRESENCIAL' ? 'Solicitud derivada a presencial' : 'Restablecimiento asistido confirmado'} size="max-w-xl" onClose={() => setHecho(null)}
+          footer={<><button type="button" onClick={() => setHecho(null)} className={BOTON_BORDE + ' mr-auto'}>Volver a Recuperación de cuentas</button>
+            {hecho.estado === 'RESTABLECIDA' && <a href="#acceso" className={BTN_PRIMARIO}>Ir a cambio obligatorio (demo)</a>}</>}>
+          <div className="flex items-start gap-gutter-md rounded border border-success bg-success-bg p-gutter-md text-on-success-bg">
+            <Ico n="check_circle" className="mt-0.5 text-[18px]" />
+            <div className="flex flex-col gap-gutter-xs"><p className="font-label text-label-md">{hecho.estado === 'PRESENCIAL' ? 'Atención presencial indicada (simulado)' : 'Restablecimiento registrado en auditoría (simulado)'}</p>
+              <p className="font-body text-body-sm">Cuenta: {hecho.usuario} ({hecho.documento}) · Responsable: Usuario actual · Fecha: DEMO · Hoy 10:15.</p></div>
+          </div>
+          {hecho.estado === 'RESTABLECIDA' && <>
+            <div className="flex flex-col gap-gutter-xs rounded border border-outline bg-surface-subtle p-gutter-md">
+              <span className="font-label text-label-sm text-muted">Credencial temporal (emisión única de demostración)</span>
+              <span className="flex items-center gap-gutter-sm font-mono text-mono-sm text-primary-deep"><Ico n="password" className="text-[18px]" />••••••••••••</span>
+              <p className="font-body text-body-sm text-muted">La credencial temporal es de emisión única de demostración al confirmar y nunca vuelve a mostrarse en consultas posteriores.</p>
+            </div>
+            <p className="font-body text-body-sm text-muted"><strong className="text-primary-deep">Cambio obligatorio:</strong> en el siguiente ingreso del usuario con esta credencial temporal, el sistema exigirá definir una nueva contraseña personal.</p></>}
+        </Modal>
+      )}
+      </div>
+    </div>
+  )
 }

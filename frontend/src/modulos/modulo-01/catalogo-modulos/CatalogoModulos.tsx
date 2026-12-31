@@ -1,244 +1,184 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Clock, Eye, EyeOff, GripVertical, Pencil, Plus, Power, Search, Trash2, Wrench, ChevronRight, MoreHorizontal, ListFilter } from './interno/iconos'
-import { Avatar, Badge, Btn, Card, EmptyState, Field, Input, PageHead, Pager, SearchBox, Select, StatTile, TD, TH, THEAD, Textarea, Toggle } from './interno/ui/kit'
-import { ConfirmDialog, Modal } from './interno/ui/modal'
-import { RowMenu } from './interno/ui/rowmenu'
-import { useToast } from './interno/ui/toast'
-import { conEvento, setState, useAdmin } from './interno/datos/store'
-import { fmtFecha, nowISO, uid } from './interno/datos/lib'
-import { ICONOS, iconoDe } from './interno/catalogo-iconos'
-import type { Categoria, EstadoModulo, Modulo } from './interno/datos/types'
+import { Ico, Modal } from './kit'
+import '../acceso/diseno.css'
 
-const CATEGORIAS: Categoria[] = ['Principal', 'Administración', 'Seguridad', 'Académico', 'Reportes']
-const ESTADO_TONO: Record<EstadoModulo, 'green' | 'gray' | 'orange'> = { activo: 'green', inactivo: 'gray', mantenimiento: 'orange' }
-const ESTADO_LABEL: Record<EstadoModulo, string> = { activo: 'Activo', inactivo: 'Inactivo', mantenimiento: 'Mantenimiento' }
-const PAGE = 8
+const BTN_ORO = 'inline-flex h-10 items-center rounded bg-accent-gold px-gutter-lg font-label text-[13px] font-semibold leading-5 text-primary-deep hover:opacity-95'
+const BTN_BORDE = 'inline-flex h-10 items-center rounded border border-outline bg-surface-card px-gutter-lg font-label text-[13px] leading-5 text-primary-deep hover:bg-surface-subtle'
+const INPUT = 'h-10 w-full rounded border border-outline bg-surface-card px-gutter-md font-body text-[14px] leading-6'
+const AREA = 'w-full rounded border border-outline bg-surface-card px-gutter-md py-gutter-sm font-body text-[14px] leading-6'
+const ROT = 'font-label text-[12px] leading-4 text-primary-deep'
+const PROTO = <span className="mr-auto font-mono text-mono-sm text-muted">Prototipo Módulo 1 · Sin persistencia</span>
 
+type Estado = 'ACTIVO' | 'INACTIVO' | 'PREPARACIÓN'
+interface Modulo { codigo: string; nombre: string; descripcion: string; principal: boolean; menus: number; estado: Estado }
+interface Evento { fecha: string; codigo: string; texto: string }
+
+const MENUS = ['Identidad del sistema', 'Identidad de la institución', 'Catálogo de módulos', 'Menús y submenús', 'Personas y cuentas', 'Roles y permisos', 'Asignación de menús', 'Recuperación de cuentas', 'Estados y vigencia', 'Historial de accesos']
+const INICIAL: Modulo[] = [{ codigo: 'MOD-01', nombre: 'Administración del sistema', descripcion: 'Identidad institucional, catálogo de módulos, menús, roles, cuentas y auditoría.', principal: true, menus: 10, estado: 'ACTIVO' }]
+const HISTORIAL: Evento[] = [{ fecha: '2026-03-01 08:30', codigo: 'MOD-01', texto: 'Activación inicial del módulo' }]
+const COLOR: Record<Estado, string> = { ACTIVO: 'bg-success-bg text-on-success-bg', INACTIVO: 'bg-surface-subtle text-muted', 'PREPARACIÓN': 'bg-warning-bg text-on-warning-bg' }
+
+type Ventana = null | 'crear' | 'campo' | 'duplicado' | 'alta' | 'creado' | 'editar' | 'desactivar' | 'desactivado' | 'activar' | 'activado' | 'menus' | 'historial'
+
+const ahora = () => new Date().toISOString().slice(0, 16).replace('T', ' ')
+
+/** Catálogo de módulos: no se elimina ningún módulo; el historial es de solo lectura. */
 export default function CatalogoModulos() {
-  const s = useAdmin()
-  const { notify } = useToast()
+  const [modulos, setModulos] = useState(INICIAL)
+  const [historial, setHistorial] = useState(HISTORIAL)
   const [q, setQ] = useState('')
-  const [cat, setCat] = useState('')
-  const [est, setEst] = useState('')
-  const [vis, setVis] = useState('')
-  const [page, setPage] = useState(1)
-  const [form, setForm] = useState<{ modo: 'nuevo' | 'editar'; mod?: Modulo } | null>(null)
-  const [detalle, setDetalle] = useState<Modulo | null>(null)
-  const [conf, setConf] = useState<{ tipo: 'desactivar' | 'eliminar' | 'bloqueo'; mod: Modulo } | null>(null)
+  const [ventana, setVentana] = useState<Ventana>(null)
+  const [sel, setSel] = useState<Modulo>(INICIAL[0])
+  const [form, setForm] = useState({ codigo: '', nombre: '', descripcion: '' })
+  const cerrar = () => setVentana(null)
 
-  const lista = useMemo(() => {
+  const visibles = useMemo(() => {
     const t = q.trim().toLowerCase()
-    return [...s.modulos]
-      .filter((m) => !t || `${m.nombre} ${m.descripcion} ${m.codigo}`.toLowerCase().includes(t))
-      .filter((m) => !cat || m.categoria === cat)
-      .filter((m) => !est || m.estado === est)
-      .filter((m) => !vis || (vis === 'visible' ? m.visible : !m.visible))
-      .sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre))
-  }, [s.modulos, q, cat, est, vis])
+    return modulos.filter(m => !t || m.codigo.toLowerCase().includes(t) || m.nombre.toLowerCase().includes(t))
+  }, [modulos, q])
 
-  const ultima = s.modulos.reduce((a, m) => (m.actualizado > a ? m.actualizado : a), '')
-  const hayFiltros = !!(q || cat || est || vis)
-  const limpiar = () => { setQ(''); setCat(''); setEst(''); setVis(''); setPage(1) }
-  const filas = lista.slice((page - 1) * PAGE, page * PAGE)
+  const registrar = (cod: string, texto: string) => setHistorial(h => [...h, { fecha: ahora(), codigo: cod, texto }])
+  const cambiarEstado = (m: Modulo, estado: Estado) => { setModulos(ms => ms.map(x => x.codigo === m.codigo ? { ...x, estado } : x)); registrar(m.codigo, estado === 'ACTIVO' ? 'Activación del módulo' : 'Desactivación del módulo'); setSel({ ...m, estado }) }
+  const abrir = (m: Modulo, v: Ventana) => { setSel(m); setForm({ codigo: m.codigo, nombre: m.nombre, descripcion: m.descripcion }); setVentana(v) }
 
-  const parchear = (id: string, patch: Partial<Modulo>, accion: string) =>
-    setState((st) => conEvento({ ...st, modulos: st.modulos.map((m) => (m.id === id ? { ...m, ...patch, actualizado: nowISO() } : m)) }, { accion, modulo: 'Catálogo de módulos' }))
-
-  const alternarEstado = (m: Modulo) => {
-    if (m.estado === 'activo') setConf({ tipo: 'desactivar', mod: m })
-    else { parchear(m.id, { estado: 'activo' }, `Módulo activado: ${m.nombre}`); notify({ titulo: 'Módulo activado', texto: `${m.nombre} vuelve a estar disponible.` }) }
+  const validarAlta = () => {
+    if (!form.nombre.trim() || !form.codigo.trim()) return setVentana('campo')
+    if (modulos.some(m => m.codigo.toLowerCase() === form.codigo.trim().toLowerCase())) return setVentana('duplicado')
+    setVentana('alta')
   }
-  const alternarVisible = (m: Modulo) => { parchear(m.id, { visible: !m.visible }, `Visibilidad de módulo: ${m.nombre}`); notify({ tipo: 'info', titulo: m.visible ? 'Módulo oculto del menú' : 'Módulo visible en el menú' }) }
-
-  const dependencias = (m: Modulo) => ({
-    menus: s.menus.filter((x) => x.moduloId === m.id).length,
-    permisos: Object.values(s.permisos).filter((p) => (p[m.id]?.length ?? 0) > 0).length,
-  })
-  const intentarEliminar = (m: Modulo) => {
-    const d = dependencias(m)
-    setConf({ tipo: d.menus || d.permisos ? 'bloqueo' : 'eliminar', mod: m })
-  }
-
-  const eliminar = (m: Modulo) => {
-    setState((st) => conEvento({ ...st, modulos: st.modulos.filter((x) => x.id !== m.id) }, { accion: `Módulo eliminado: ${m.nombre}`, modulo: 'Catálogo de módulos' }))
-    notify({ titulo: 'Módulo eliminado', texto: `${m.nombre} se quitó del catálogo.` })
+  const confirmarAlta = () => {
+    const cod = form.codigo.trim().toUpperCase()
+    setModulos(ms => [...ms, { codigo: cod, nombre: form.nombre.trim(), descripcion: form.descripcion.trim() || 'Sin descripción.', principal: false, menus: 0, estado: 'PREPARACIÓN' }])
+    registrar(cod, 'Registro en catálogo (en preparación)'); setVentana('creado')
   }
 
   return (
-    <div className="adm-root">
-      <PageHead
-        title="Catálogo de módulos" subtitle="Administra las funcionalidades disponibles y la navegación del sistema."
-        badge={<span className="flex items-center gap-3"><Badge tone="sky">{s.modulos.length} módulos registrados</Badge><Btn icon={Plus} onClick={() => setForm({ modo: 'nuevo' })}>Nuevo módulo</Btn></span>}
-      />
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile icon={CheckCircle2} tone="green" label="Módulos activos" value={s.modulos.filter((m) => m.estado === 'activo').length} />
-        <StatTile icon={Power} tone="gray" label="Módulos inactivos" value={s.modulos.filter((m) => m.estado === 'inactivo').length} />
-        <StatTile icon={Wrench} tone="orange" label="En mantenimiento" value={s.modulos.filter((m) => m.estado === 'mantenimiento').length} />
-        <StatTile icon={Clock} tone="blue" label="Última actualización" value={<span className="text-xl">{fmtFecha(ultima)}</span>} />
-      </div>
-
-      <Card className="mt-5 p-5">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_auto]">
-          <SearchBox value={q} onChange={(v) => { setQ(v); setPage(1) }} placeholder="Buscar por nombre, descripción o código" />
-          <Select aria-label="Categoría" value={cat} onChange={(e) => { setCat(e.target.value); setPage(1) }}><option value="">Todas las categorías</option>{CATEGORIAS.map((c) => <option key={c}>{c}</option>)}</Select>
-          <Select aria-label="Estado" value={est} onChange={(e) => { setEst(e.target.value); setPage(1) }}><option value="">Todos los estados</option>{(Object.keys(ESTADO_LABEL) as EstadoModulo[]).map((k) => <option key={k} value={k}>{ESTADO_LABEL[k]}</option>)}</Select>
-          <Select aria-label="Visibilidad" value={vis} onChange={(e) => { setVis(e.target.value); setPage(1) }}><option value="">Visible / Oculto</option><option value="visible">Visible</option><option value="oculto">Oculto</option></Select>
-          <Btn variant="outline" onClick={limpiar} disabled={!hayFiltros}>Limpiar filtros</Btn>
+    <div className="m1d">
+      <div className="flex flex-col gap-gutter-lg">
+        <header className="flex flex-col gap-gutter-xs">
+          <p className="font-label text-label-sm uppercase text-muted">Configuración general</p>
+          <h1 className="font-headline text-headline-lg text-primary-deep">Catálogo de módulos</h1>
+        </header>
+        <div className="flex flex-wrap items-center justify-between gap-gutter-md rounded-md border border-outline bg-surface-card p-gutter-md">
+          <div className="relative flex w-full max-w-md items-center">
+            <Ico n="search" className="pointer-events-none absolute left-gutter-sm text-[16px] text-muted" />
+            <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar por código o nombre de módulo..." aria-label="Buscar módulo"
+              className="w-full rounded border border-outline bg-surface-card py-gutter-sm pl-8 pr-gutter-md font-body text-body-md placeholder:text-muted" />
+          </div>
+          <div className="flex items-center gap-gutter-md">
+            <span className="font-body text-body-sm text-muted">No se permite eliminar módulos (conserva historial)</span>
+            <button type="button" onClick={() => { setForm({ codigo: '', nombre: '', descripcion: '' }); setVentana('crear') }} className="inline-flex items-center gap-gutter-sm rounded bg-primary px-gutter-md py-gutter-sm font-label text-label-md text-on-primary hover:bg-primary-hover"><Ico n="add" className="text-[18px]" /><span>Registrar módulo</span></button>
+            <button type="button" onClick={() => setVentana('historial')} className={BTN_BORDE}>Ver historial</button>
+          </div>
         </div>
-        <p className="mt-3 text-xs text-slate-500"><span className="font-bold text-[#0e1d4d]">{lista.length} resultado{lista.length === 1 ? '' : 's'}</span><span className="ml-3">Los resultados se actualizan automáticamente</span></p>
-      </Card>
-
-      <Card className="mt-5">
-        <div className="px-6 pt-6"><h2 className="text-base font-bold text-[#0e1d4d]">Módulos registrados</h2><p className="text-xs text-slate-500">Gestiona estado, visibilidad, orden y navegación.</p></div>
-        <div className="mt-4 overflow-x-auto px-3">
-          <table className="w-full min-w-[960px] text-left">
-            <thead className={THEAD}><tr>{['Módulo', 'Descripción', 'Categoría', 'Estado', 'Visibilidad', 'Orden', 'Actualización', 'Acciones'].map((h, i) => <th key={h} className={`${TH} ${i === 7 ? 'text-center' : ''} ${i === 0 ? 'rounded-l-lg' : ''} ${i === 7 ? 'rounded-r-lg' : ''}`}>{h}</th>)}</tr></thead>
-            <tbody>
-              {filas.map((m) => (
-                <tr key={m.id} className="border-b border-[#e3e9f5] last:border-0 hover:bg-[#f5f7fc]/60">
-                  <td className={TD}>
-                    <div className="flex items-center gap-3">
-                      <Avatar text={abrev(m, s.modulos)} tone="blue" />
-                      <div><p className="font-bold text-[#0e1d4d]">{m.nombre}</p><p className="text-[11px] text-slate-400">{m.codigo}</p></div>
-                    </div>
+        <div className="overflow-hidden rounded-md border border-outline bg-surface-card">
+          <table className="w-full border-collapse text-left">
+            <thead className="border-b border-outline bg-surface-subtle"><tr>
+              {['Código', 'Nombre', 'Descripción', 'Módulo principal', 'Menús asociados', 'Estado'].map(h => <th key={h} scope="col" className="px-gutter-lg py-gutter-sm font-label text-label-md text-primary-deep">{h}</th>)}
+              <th scope="col" className="px-gutter-lg py-gutter-sm text-right font-label text-label-md text-primary-deep">Acciones</th></tr></thead>
+            <tbody className="divide-y divide-outline">
+              {visibles.map(m => (
+                <tr key={m.codigo}>
+                  <td className="px-gutter-lg py-gutter-md font-label text-label-sm text-primary-deep tabular-nums">{m.codigo}</td>
+                  <td className="px-gutter-lg py-gutter-md font-label text-label-md text-primary-deep">{m.nombre}</td>
+                  <td className="px-gutter-lg py-gutter-md font-body text-body-sm text-muted">{m.descripcion}</td>
+                  <td className="px-gutter-lg py-gutter-md font-body text-body-sm text-on-surface-card">{m.principal ? 'Módulo principal' : '—'}</td>
+                  <td className="px-gutter-lg py-gutter-md"><button type="button" onClick={() => abrir(m, 'menus')} className="font-label text-label-sm tabular-nums text-primary-deep hover:underline">{m.menus} menús</button></td>
+                  <td className="px-gutter-lg py-gutter-md"><span className={'inline-flex rounded-sm px-gutter-sm py-gutter-xs font-label text-label-sm ' + COLOR[m.estado]}>{m.estado}</span></td>
+                  <td className="space-x-2 px-gutter-lg py-gutter-md text-right">
+                    <button type="button" onClick={() => abrir(m, 'editar')} className="rounded border border-outline px-gutter-sm py-gutter-xs font-label text-label-sm text-primary-deep hover:bg-surface-subtle">Editar</button>
+                    {m.estado === 'ACTIVO'
+                      ? <button type="button" onClick={() => abrir(m, 'desactivar')} className="rounded border border-outline px-gutter-sm py-gutter-xs font-label text-label-sm text-warning hover:bg-warning-bg">Desactivar</button>
+                      : <button type="button" onClick={() => abrir(m, 'activar')} className="rounded border border-outline px-gutter-sm py-gutter-xs font-label text-label-sm text-success hover:bg-success-bg">Activar</button>}
                   </td>
-                  <td className={`${TD} max-w-[220px]`}>{m.descripcion}</td>
-                  <td className={TD}><Badge tone="sky">{m.categoria}</Badge></td>
-                  <td className={TD}>
-                    <div className="flex items-center gap-2">
-                      <Badge tone={ESTADO_TONO[m.estado]}>{ESTADO_LABEL[m.estado]}</Badge>
-                      <Toggle small checked={m.estado === 'activo'} onChange={() => alternarEstado(m)} label={`Estado de ${m.nombre}`} disabled={m.estado === 'mantenimiento'} />
-                    </div>
-                  </td>
-                  <td className={TD}>
-                    <button onClick={() => alternarVisible(m)} aria-label={`${m.visible ? 'Ocultar' : 'Mostrar'} ${m.nombre} en el menú`}>
-                      <Badge tone={m.visible ? 'blue' : 'gray'} dot>{m.visible ? 'Visible' : 'Oculto'}</Badge>
-                    </button>
-                  </td>
-                  <td className={`${TD} font-bold text-[#0e1d4d]`}>{m.orden}</td>
-                  <td className={`${TD} whitespace-nowrap`}>{fmtFecha(m.actualizado)}</td>
-                  <td className={`${TD} text-center`}>
-                    <RowMenu label={`Acciones de ${m.nombre}`} items={[
-                      { label: 'Ver detalles', icon: <ChevronRight size={14} />, onClick: () => setDetalle(m) },
-                      { label: 'Editar módulo', icon: <Pencil size={14} />, onClick: () => setForm({ modo: 'editar', mod: m }) },
-                      { label: m.visible ? 'Ocultar del menú' : 'Mostrar en el menú', icon: m.visible ? <EyeOff size={14} /> : <Eye size={14} />, onClick: () => alternarVisible(m) },
-                      { label: m.estado === 'activo' ? 'Desactivar módulo' : 'Activar módulo', icon: <Power size={14} />, onClick: () => alternarEstado(m), separador: true },
-                      { label: 'Eliminar módulo', icon: <Trash2 size={14} />, tone: 'danger', onClick: () => intentarEliminar(m) },
-                    ]} />
-                  </td>
-                </tr>
-              ))}
+                </tr>))}
+              {visibles.length === 0 && (
+                <tr><td colSpan={7} className="bg-surface px-gutter-lg py-gutter-xl text-center">
+                  <Ico n="search_off" className="mx-auto text-[28px] text-muted" />
+                  <p className="mt-gutter-xs font-label text-label-md text-primary-deep">No se encontraron módulos para "{q}"</p>
+                  <p className="mt-gutter-xs font-body text-body-sm text-muted">Verifica el código o nombre del módulo, o registra uno nuevo en el catálogo.</p>
+                  <div className="mt-gutter-sm flex justify-center gap-gutter-sm"><button type="button" onClick={() => { setForm({ codigo: '', nombre: '', descripcion: '' }); setVentana('crear') }} className={BTN_BORDE}>Registrar módulo</button><button type="button" onClick={() => setQ('')} className={BTN_ORO}>Limpiar</button></div>
+                </td></tr>)}
+              {!q && <tr><td colSpan={7} className="bg-surface px-gutter-lg py-gutter-xl text-center"><p className="font-label text-label-md text-primary-deep">Catálogo restante pendiente de incorporación</p><p className="mt-gutter-xs font-body text-body-sm text-muted">Sin otros módulos habilitados en esta etapa. Alcance exclusivo: Módulo 1.</p></td></tr>}
             </tbody>
           </table>
         </div>
-        {lista.length === 0 && (
-          <EmptyState icon={Search} title="No se encontraron módulos con los filtros seleccionados" text="Prueba con otros términos o limpia los filtros aplicados."
-            action={hayFiltros ? <Btn variant="outline" onClick={limpiar}>Limpiar filtros</Btn> : undefined} />
-        )}
-        <Pager page={page} total={lista.length} size={PAGE} onPage={setPage} />
-        <div className="h-3" />
-      </Card>
+        <footer className="mt-auto flex flex-wrap items-center gap-gutter-md border-t border-outline pt-gutter-md font-body text-body-sm text-muted"><span>I.E. Mariscal Castilla · Sistema de Gestión de Matrículas y Asistencias</span><span>·</span><span>Versión 1.0.0 · 2026</span></footer>
+      </div>
 
-      {form && <FormModulo modo={form.modo} mod={form.mod} modulos={s.modulos} onClose={() => setForm(null)} onSave={(d) => {
-        if (form.modo === 'nuevo') {
-          setState((st) => conEvento({ ...st, modulos: [...st.modulos, { ...d, id: uid('mod'), actualizado: nowISO() }] }, { accion: `Nuevo módulo registrado: ${d.nombre}`, modulo: 'Catálogo de módulos' }))
-          notify({ titulo: 'Módulo creado correctamente', texto: `${d.nombre} ya forma parte del catálogo.` })
-        } else {
-          parchear(form.mod!.id, d, `Módulo actualizado: ${d.nombre}`)
-          notify({ titulo: 'Módulo actualizado correctamente' })
-        }
-        setForm(null)
-      }} />}
-
-      {detalle && (
-        <Modal title="Detalle del módulo" subtitle={detalle.codigo} onClose={() => setDetalle(null)} accent="teal"
-          footer={<><Btn variant="outline" onClick={() => { const m = detalle; setDetalle(null); setForm({ modo: 'editar', mod: m }) }}>Editar módulo</Btn><Btn onClick={() => setDetalle(null)}>Cerrar</Btn></>}>
-          <dl className="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
-            {[
-              ['Nombre', detalle.nombre], ['Código interno', detalle.codigo], ['Categoría', detalle.categoria], ['Ruta de navegación', detalle.ruta],
-              ['Estado', ESTADO_LABEL[detalle.estado]], ['Visibilidad', detalle.visible ? 'Visible en el menú' : 'Oculto'], ['Orden', String(detalle.orden)], ['Última actualización', fmtFecha(detalle.actualizado)],
-              ['Menús asociados', String(dependencias(detalle).menus)], ['Roles con acceso', String(dependencias(detalle).permisos)],
-            ].map(([k, v]) => <div key={k}><dt className="text-[11px] text-slate-500">{k}</dt><dd className="font-semibold text-[#0e1d4d]">{v}</dd></div>)}
-            <div className="sm:col-span-2"><dt className="text-[11px] text-slate-500">Descripción</dt><dd className="font-semibold text-[#0e1d4d]">{detalle.descripcion || '—'}</dd></div>
-          </dl>
+      {ventana === 'crear' && (
+        <Modal title="Registrar nuevo módulo" size="max-w-xl" onClose={cerrar} footer={<>{PROTO}<button type="button" onClick={cerrar} className={BTN_BORDE}>Cancelar</button><button type="button" onClick={validarAlta} className={BTN_ORO}>Guardar módulo</button></>}>
+          <div className="flex flex-col gap-gutter-sm"><label htmlFor="cm-cod" className={ROT}>Código de módulo *</label><input id="cm-cod" value={form.codigo} onChange={e => setForm(f => ({ ...f, codigo: e.target.value }))} placeholder="MOD-04" className={INPUT + ' font-mono'} /></div>
+          <div className="flex flex-col gap-gutter-sm"><label htmlFor="cm-nom" className={ROT}>Nombre *</label><input id="cm-nom" value={form.nombre} onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))} className={INPUT} /></div>
+          <div className="flex flex-col gap-gutter-sm"><label htmlFor="cm-desc" className={ROT}>Descripción funcional</label><textarea id="cm-desc" rows={3} value={form.descripcion} onChange={e => setForm(f => ({ ...f, descripcion: e.target.value }))} className={AREA} /></div>
+          <p className="font-body text-body-sm text-muted">Nota de prototipo: en esta etapa solo el Módulo 1 está habilitado en producción.</p>
         </Modal>
       )}
-
-      {conf?.tipo === 'desactivar' && (
-        <ConfirmDialog title="¿Desactivar este módulo?" description="El módulo dejará de mostrarse para los usuarios autorizados, pero la información asociada no será eliminada."
-          onCancel={() => setConf(null)}
-          onConfirm={() => { parchear(conf.mod.id, { estado: 'inactivo' }, `Módulo desactivado: ${conf.mod.nombre}`); setConf(null); notify({ tipo: 'info', titulo: 'Módulo desactivado', texto: `${conf.mod.nombre} ya no se muestra a los usuarios.` }) }} />
+      {ventana === 'campo' && (
+        <Modal title="Error: campo obligatorio faltante" size="max-w-xl" onClose={() => setVentana('crear')} footer={<><button type="button" onClick={cerrar} className={BTN_BORDE + ' mr-auto'}>Cerrar</button><button type="button" onClick={() => setVentana('crear')} className={BTN_ORO}>Corregir</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-error bg-error-bg p-gutter-md text-on-error-bg"><Ico n="error" className="mt-0.5 text-[18px]" /><p className="font-body text-body-md">El código y el nombre del módulo son obligatorios para completar el registro.</p></div>
+        </Modal>
       )}
-      {conf?.tipo === 'eliminar' && (
-        <ConfirmDialog title="¿Eliminar este módulo?" description="Esta acción puede afectar las rutas y permisos asociados. Verifica que el módulo no tenga información relacionada."
-          onCancel={() => setConf(null)} onConfirm={() => { eliminar(conf.mod); setConf(null) }} />
+      {ventana === 'duplicado' && (
+        <Modal title="Error: código de módulo duplicado" size="max-w-xl" onClose={() => setVentana('crear')} footer={<><button type="button" onClick={cerrar} className={BTN_BORDE + ' mr-auto'}>Cerrar</button><button type="button" onClick={() => setVentana('crear')} className={BTN_ORO}>Corregir código</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-error bg-error-bg p-gutter-md text-on-error-bg"><Ico n="error" className="mt-0.5 text-[18px]" /><p className="font-body text-body-md">El código <strong className="font-mono">{form.codigo.trim().toUpperCase()}</strong> ya está asignado a "{modulos.find(m => m.codigo.toLowerCase() === form.codigo.trim().toLowerCase())?.nombre}". Ingrese un identificador único.</p></div>
+        </Modal>
       )}
-      {conf?.tipo === 'bloqueo' && (
-        <ConfirmDialog tone="warning" icon={AlertTriangle} title="No se puede eliminar este módulo"
-          description={<>El módulo tiene información asociada a rutas y permisos ({dependencias(conf.mod).menus} menú(s), {dependencias(conf.mod).permisos} rol(es)). Puedes <b>desactivarlo en su lugar</b>.</>}
-          confirmLabel="Desactivar módulo" cancelLabel="Cerrar" hideConfirm={conf.mod.estado !== 'activo'}
-          onCancel={() => setConf(null)}
-          onConfirm={() => { parchear(conf.mod.id, { estado: 'inactivo' }, `Módulo desactivado: ${conf.mod.nombre}`); setConf(null); notify({ tipo: 'info', titulo: 'Módulo desactivado' }) }} />
+      {ventana === 'alta' && (
+        <Modal title="Confirmar alta de módulo" size="max-w-xl" onClose={() => setVentana('crear')} footer={<><button type="button" onClick={() => setVentana('crear')} className={BTN_BORDE}>Cancelar</button><button type="button" onClick={confirmarAlta} className={BTN_ORO}>Confirmar alta</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-info bg-info-bg p-gutter-md text-on-info-bg"><Ico n="add_box" className="mt-0.5 text-[18px]" /><p className="font-body text-body-md">¿Confirma registrar <strong>{form.codigo.trim().toUpperCase()} · {form.nombre.trim()}</strong> en estado PREPARACIÓN?</p></div>
+        </Modal>
+      )}
+      {ventana === 'creado' && (
+        <Modal title="Módulo creado (simulación)" size="max-w-xl" onClose={cerrar} footer={<>{PROTO}<button type="button" onClick={cerrar} className={BTN_ORO}>Volver a Catálogo</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-success bg-success-bg p-gutter-md text-on-success-bg"><Ico n="check_circle" className="mt-0.5 text-[18px]" /><p className="font-body text-body-md">El módulo {form.codigo.trim().toUpperCase()} se registró en el prototipo sin persistencia real.</p></div>
+        </Modal>
+      )}
+      {ventana === 'editar' && (
+        <Modal title={`Editar módulo ${sel.codigo}`} size="max-w-xl" onClose={cerrar} footer={<>{PROTO}<button type="button" onClick={cerrar} className={BTN_BORDE}>Cancelar</button>
+          <button type="button" onClick={() => { if (!form.nombre.trim()) return; setModulos(ms => ms.map(m => m.codigo === sel.codigo ? { ...m, nombre: form.nombre.trim(), descripcion: form.descripcion.trim() } : m)); registrar(sel.codigo, 'Edición de nombre y descripción'); cerrar() }} className={BTN_ORO}>Guardar cambios</button></>}>
+          <div className="flex flex-col gap-gutter-sm"><label htmlFor="ce-cod" className={ROT}>Código de módulo (solo lectura)</label><input id="ce-cod" value={sel.codigo} disabled className={INPUT + ' bg-surface-subtle font-mono text-muted'} /></div>
+          <div className="flex flex-col gap-gutter-sm"><label htmlFor="ce-nom" className={ROT}>Nombre *</label><input id="ce-nom" value={form.nombre} onChange={e => setForm(f => ({ ...f, nombre: e.target.value }))} className={INPUT} /></div>
+          <div className="flex flex-col gap-gutter-sm"><label htmlFor="ce-desc" className={ROT}>Descripción</label><textarea id="ce-desc" rows={3} value={form.descripcion} onChange={e => setForm(f => ({ ...f, descripcion: e.target.value }))} className={AREA} /></div>
+        </Modal>
+      )}
+      {ventana === 'desactivar' && (
+        <Modal title="Confirmar desactivación de módulo" size="max-w-xl" onClose={cerrar} footer={<>{PROTO}<button type="button" onClick={cerrar} className={BTN_BORDE}>Cancelar</button><button type="button" onClick={() => { cambiarEstado(sel, 'INACTIVO'); setVentana('desactivado') }} className={BTN_ORO}>Desactivar</button></>}>
+          <p className="font-body text-body-md text-on-surface">¿Deseas desactivar temporalmente el módulo <strong>{sel.codigo} · {sel.nombre}</strong>?</p>
+          <div className="flex items-start gap-gutter-md rounded border border-warning bg-warning-bg p-gutter-md text-on-warning-bg"><Ico n="warning" className="mt-0.5 text-[18px]" /><div className="font-body text-body-md"><p className="font-label text-label-md">Impacto de la desactivación:</p><p>Los {sel.menus} menús asociados y sus accesos dejarán de mostrarse en la navegación. El módulo no se elimina y conserva su historial en auditoría.</p></div></div>
+        </Modal>
+      )}
+      {ventana === 'desactivado' && (
+        <Modal title="Módulo desactivado (simulación)" size="max-w-xl" onClose={cerrar} footer={<>{PROTO}<button type="button" onClick={cerrar} className={BTN_ORO}>Volver a Catálogo</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-success bg-success-bg p-gutter-md text-on-success-bg"><Ico n="check_circle" className="mt-0.5 text-[18px]" /><p className="font-body text-body-md">El módulo {sel.codigo} fue desactivado en el prototipo sin persistencia real.</p></div>
+        </Modal>
+      )}
+      {ventana === 'activar' && (
+        <Modal title="Confirmar activación de módulo" size="max-w-xl" onClose={cerrar} footer={<>{PROTO}<button type="button" onClick={cerrar} className={BTN_BORDE}>Cancelar</button><button type="button" onClick={() => { cambiarEstado(sel, 'ACTIVO'); setVentana('activado') }} className={BTN_ORO}>Activar módulo</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-info bg-info-bg p-gutter-md text-on-info-bg"><Ico n="power_settings_new" className="mt-0.5 text-[18px]" /><p className="font-body text-body-md">Al activar <strong>{sel.codigo} · {sel.nombre}</strong>, sus menús quedarán disponibles para asignación en roles y cuentas.</p></div>
+        </Modal>
+      )}
+      {ventana === 'activado' && (
+        <Modal title="Módulo activado en prototipo" size="max-w-xl" onClose={cerrar} footer={<>{PROTO}<button type="button" onClick={cerrar} className={BTN_ORO}>Volver al catálogo</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-success bg-success-bg p-gutter-md text-on-success-bg"><Ico n="check_circle" className="mt-0.5 text-[18px]" /><div className="font-body text-body-md"><p className="font-label text-label-md">{sel.codigo} · {sel.nombre} activado</p><p>Simulación visual completada. Prototipo sin persistencia real en servidor.</p></div></div>
+        </Modal>
+      )}
+      {ventana === 'menus' && (
+        <Modal title="Detalle de menús asociados al módulo" size="max-w-xl" onClose={cerrar} footer={<><button type="button" onClick={cerrar} className={BTN_BORDE + ' mr-auto'}>Cerrar</button><button type="button" onClick={() => { window.location.hash = 'menus' }} className={BTN_ORO}>Ir a Menús</button></>}>
+          <div className="flex items-center justify-between rounded border border-outline bg-surface p-gutter-md"><div><p className="font-body text-body-sm text-muted">Módulo seleccionado</p><p className="font-label text-label-md text-primary-deep">{sel.codigo} · {sel.nombre}</p></div><span className={'rounded-sm px-gutter-sm py-gutter-xs font-label text-label-sm ' + COLOR[sel.estado]}>{sel.estado}</span></div>
+          <ul className="divide-y divide-outline rounded border border-outline">
+            {MENUS.slice(0, sel.menus).map((m, i) => <li key={m} className="flex items-center justify-between px-gutter-md py-gutter-sm font-body text-body-sm text-primary-deep"><span>{m}</span><span className="font-mono text-mono-sm text-muted">MNU-{String(i + 1).padStart(2, '0')}</span></li>)}
+            {sel.menus === 0 && <li className="px-gutter-md py-gutter-sm font-body text-body-sm text-muted">Sin menús asociados todavía.</li>}
+          </ul>
+        </Modal>
+      )}
+      {ventana === 'historial' && (
+        <Modal title="Historial inmutable de cambios del catálogo" size="max-w-xl" onClose={cerrar} footer={<>{PROTO}<span className="font-label text-label-sm text-muted">Solo lectura</span><button type="button" onClick={cerrar} className={BTN_ORO}>Cerrar</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-info bg-info-bg p-gutter-md text-on-info-bg"><Ico n="lock" className="mt-0.5 text-[18px]" /><p className="font-body text-body-md">Registro de solo lectura. No existen acciones para modificar o borrar eventos históricos.</p></div>
+          <table className="w-full border-collapse text-left"><thead className="border-b border-outline"><tr>{['Fecha', 'Módulo', 'Acción'].map(h => <th key={h} className="py-gutter-xs font-label text-label-sm text-primary-deep">{h}</th>)}</tr></thead>
+            <tbody className="divide-y divide-outline">{[...historial].reverse().map((e, i) => <tr key={i}><td className="py-gutter-sm font-mono text-mono-sm text-muted">{e.fecha}</td><td className="py-gutter-sm font-label text-label-sm text-primary-deep">{e.codigo}</td><td className="py-gutter-sm font-body text-body-sm">{e.texto}</td></tr>)}</tbody></table>
+        </Modal>
       )}
     </div>
-  )
-}
-
-/** Inicial del módulo; usa dos letras cuando otro módulo anterior comparte la misma inicial (ej. A / As). */
-const abrev = (m: Modulo, todos: Modulo[]) => {
-  const choca = todos.some((x) => x.id !== m.id && x.orden < m.orden && x.nombre[0]?.toUpperCase() === m.nombre[0]?.toUpperCase())
-  return choca ? m.nombre[0].toUpperCase() + m.nombre[1]?.toLowerCase() : (m.nombre[0] ?? '?').toUpperCase()
-}
-
-type Datos = Omit<Modulo, 'id' | 'actualizado'>
-
-function FormModulo({ modo, mod, modulos, onClose, onSave }: { modo: 'nuevo' | 'editar'; mod?: Modulo; modulos: Modulo[]; onClose: () => void; onSave: (d: Datos) => void }) {
-  const inicial: Datos = mod
-    ? { nombre: mod.nombre, codigo: mod.codigo, descripcion: mod.descripcion, categoria: mod.categoria, icono: mod.icono, ruta: mod.ruta, orden: mod.orden, estado: mod.estado, visible: mod.visible }
-    : { nombre: '', codigo: '', descripcion: '', categoria: '' as Categoria, icono: '', ruta: '/', orden: Math.max(0, ...modulos.map((m) => m.orden)) + 1, estado: 'activo', visible: true }
-  const [d, setD] = useState<Datos>(inicial)
-  const [tocado, setTocado] = useState(false)
-  const dirty = JSON.stringify(d) !== JSON.stringify(inicial)
-
-  const e = {
-    nombre: d.nombre.trim().length < 3 ? 'El nombre es obligatorio (mín. 3 caracteres).' : '',
-    codigo: !/^[A-Z0-9][A-Z0-9_-]{2,}$/.test(d.codigo) ? 'Usa mayúsculas, números o guiones (ej. MOD-NOTAS).'
-      : modulos.some((m) => m.codigo === d.codigo && m.id !== mod?.id) ? 'Este código ya existe.' : '',
-    categoria: !d.categoria ? 'Selecciona una categoría.' : '',
-    ruta: !/^\/[a-z0-9\-/_]*$/i.test(d.ruta) || d.ruta.length < 2 ? 'La ruta debe iniciar con "/" (ej. /notas).' : '',
-    orden: !Number.isInteger(d.orden) || d.orden < 1 ? 'Ingresa un número de orden válido.' : '',
-  }
-  const ok = !Object.values(e).some(Boolean)
-  const v = (k: keyof typeof e) => (tocado ? e[k] : '')
-  const Ico = d.icono ? iconoDe(d.icono) : ListFilter
-
-  return (
-    <Modal title={modo === 'nuevo' ? 'Nuevo módulo' : 'Editar módulo'} subtitle={modo === 'nuevo' ? 'Registra una nueva funcionalidad para la plataforma.' : 'Actualiza los datos del módulo.'} onClose={onClose} size="lg" dirty={dirty}
-      footer={(cerrar) => <><Btn variant="outline" onClick={cerrar}>Cancelar</Btn><Btn onClick={() => { setTocado(true); if (ok) onSave({ ...d, nombre: d.nombre.trim(), descripcion: d.descripcion.trim() }) }}>Guardar módulo</Btn></>}>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nombre del módulo" required error={v('nombre')}><Input value={d.nombre} error={!!v('nombre')} maxLength={50} onChange={(x) => setD({ ...d, nombre: x.target.value })} /></Field>
-        <Field label="Código interno" required error={v('codigo')}><Input value={d.codigo} error={!!v('codigo')} maxLength={20} onChange={(x) => setD({ ...d, codigo: x.target.value.toUpperCase().replace(/\s+/g, '-') })} /></Field>
-        <Field label="Descripción" className="sm:col-span-2"><Textarea value={d.descripcion} placeholder="Describe brevemente la función del módulo" maxLength={120} onChange={(x) => setD({ ...d, descripcion: x.target.value })} /></Field>
-        <Field label="Categoría" required error={v('categoria')}><Select value={d.categoria} error={!!v('categoria')} onChange={(x) => setD({ ...d, categoria: x.target.value as Categoria })}><option value="">Selecciona una categoría</option>{CATEGORIAS.map((c) => <option key={c}>{c}</option>)}</Select></Field>
-        <Field label="Icono"><Select value={d.icono} onChange={(x) => setD({ ...d, icono: x.target.value })}><option value="">Selecciona un icono</option>{Object.entries(ICONOS).map(([k, i]) => <option key={k} value={k}>{i.label}</option>)}</Select></Field>
-        <Field label="Ruta de navegación" required error={v('ruta')}><Input value={d.ruta} error={!!v('ruta')} onChange={(x) => setD({ ...d, ruta: x.target.value })} /></Field>
-        <Field label="Número de orden" required error={v('orden')}><Input type="number" min={1} value={Number.isNaN(d.orden) ? '' : d.orden} error={!!v('orden')} onChange={(x) => setD({ ...d, orden: x.target.value === '' ? NaN : Number(x.target.value) })} /></Field>
-        <Field label="Estado inicial"><Select value={d.estado} onChange={(x) => setD({ ...d, estado: x.target.value as EstadoModulo })}>{(Object.keys(ESTADO_LABEL) as EstadoModulo[]).map((k) => <option key={k} value={k}>{ESTADO_LABEL[k]}</option>)}</Select></Field>
-        <Field label="Visibilidad en el menú"><Select value={d.visible ? 'v' : 'o'} onChange={(x) => setD({ ...d, visible: x.target.value === 'v' })}><option value="v">Visible</option><option value="o">Oculto</option></Select></Field>
-      </div>
-
-      <div className="mt-5 rounded-xl border border-[#e3e9f5] bg-[#f5f7fc] p-4">
-        <div className="mb-3 flex items-center justify-between"><p className="text-xs font-bold text-[#0e1d4d]">Vista previa en el menú</p><Badge tone="green" dot>Vista previa en tiempo real</Badge></div>
-        <div className="flex items-center gap-4 rounded-xl bg-[#12307f] p-3 text-white">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0fa3a3]"><Ico size={20} /></span>
-          <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{d.nombre || 'Nombre del módulo'}</p><p className="truncate text-[11px] text-white/70">{d.descripcion || 'Descripción y acceso principal'}</p></div>
-          <span className="hidden rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold sm:block">{String(Number.isFinite(d.orden) ? d.orden : 0).padStart(2, '0')}</span>
-          <span className={`hidden rounded-full px-3 py-1 text-[10px] font-bold sm:block ${d.estado === 'activo' ? 'bg-[#0fa3a3]' : 'bg-white/20'}`}>{ESTADO_LABEL[d.estado]}</span>
-          <GripVertical size={14} className="hidden text-white/50 sm:block" /><MoreHorizontal size={16} className="text-white/70" />
-        </div>
-      </div>
-      <p className="mt-3 text-[11px] text-slate-400">* Nombre obligatorio · Código único · Ruta válida · Orden numérico · Categoría requerida</p>
-    </Modal>
   )
 }

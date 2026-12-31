@@ -1,107 +1,131 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowLeftRight, Eye, EyeOff, Lock, LogIn, User } from './interno/iconos'
-import { irA } from './interno/nav'
-import { ACCESS, CARGO_ACCESS, CARGO_LABEL, DEMO_USERS, MODULO_LABEL } from './config'
-import { FachadaPanel, FachadaTitulo, Logo } from './Marca'
-import { accesoElegido, cerrarSesion, iniciarSesion } from './sesion'
-import './interno/admin.css'
+import { Ico, Modal } from './kit'
+import { BOTON_BORDE, BOTON_ORO, CAMPO, PantallaAcceso, SelectorIdioma } from './Marca'
+import { irA } from './nav'
+import { CLAVE_TEMPORAL_DEMO, cerrarSesion, iniciarSesion, sesionActual } from './sesion'
 
-const CAMPO = 'w-full rounded-xl border border-slate-300 bg-white py-3 pl-11 pr-4 text-sm text-[#14305e] placeholder:text-slate-400 focus:border-[#2447b3] focus:outline-none focus:ring-2 focus:ring-[#2447b3]/20'
+const MENSAJES = {
+  vacio: 'Ingresa tu usuario y contraseña para continuar.',
+  bloqueada: 'Tu cuenta está bloqueada por exceder el límite de intentos. Solicita el desbloqueo a Dirección o TI.',
+  inactiva: 'Tu cuenta está inactiva. Comunícate con Dirección para reactivarla.',
+  suspendida: 'Tu cuenta está suspendida temporalmente. Comunícate con Dirección.',
+} as const
 
-/** Ingresar al sistema (#acceso). Entrar a esta pantalla equivale a cerrar la sesión. */
+const motivoEnRuta = () => new URLSearchParams(location.hash.split('?')[1] ?? '').get('motivo')
+
+/** Ingresar al sistema (#acceso). Si hay una sesión abierta, primero se confirma el cierre. */
 export default function Login() {
-  const [access] = useState(accesoElegido)
-  const [user, setUser] = useState('')
-  const [pass, setPass] = useState('')
-  const [show, setShow] = useState(false)
+  const [temporal, setTemporal] = useState(false)
+  const [usuario, setUsuario] = useState('')
+  const [clave, setClave] = useState('')
+  const [ver, setVer] = useState(false)
   const [error, setError] = useState('')
-  const [forgot, setForgot] = useState(false)
+  const [idioma, setIdioma] = useState(false)
+  const [aviso, setAviso] = useState<'confirmar' | 'salida' | 'expirada' | null>(() =>
+    sesionActual() ? 'confirmar' : motivoEnRuta() === 'expirada' ? 'expirada' : null)
 
-  useEffect(() => { cerrarSesion() }, [])
+  useEffect(() => { document.title = 'Inicio de sesión — Mariscalito' }, [])
 
-  const cfg = ACCESS[access]
-  const demo = DEMO_USERS.filter((u) => CARGO_ACCESS[u.cargo] === access)
+  const alternar = (activar: boolean) => {
+    setTemporal(activar); setError('')
+    setUsuario(activar ? 'usuario.demo.temporal' : ''); setClave(activar ? CLAVE_TEMPORAL_DEMO : '')
+  }
 
-  const onSubmit = (e: FormEvent) => {
+  const enviar = (e: FormEvent) => {
     e.preventDefault()
-    if (!user.trim() || !pass) return setError('Completa tu usuario y contraseña.')
-    const r = iniciarSesion(access, user, pass)
-    if (!r.ok) {
-      return setError(r.motivo === 'access'
-        ? 'Este usuario no pertenece a este acceso. Usa «Cambiar rol» para ingresar por el correcto.'
-        : 'Usuario o contraseña incorrectos.')
-    }
-    if (r.sesion.module !== 'admin') {
-      cerrarSesion()
-      return setError(`Tus credenciales son correctas, pero el módulo «${MODULO_LABEL[r.sesion.module]}» aún no está disponible en esta versión. Por ahora solo ingresa el Administrador.`)
-    }
-    irA('panel')
+    if (temporal) return irA('acceso/primer-ingreso')
+    const r = iniciarSesion(usuario, clave)
+    if (r.ok) return irA('panel')
+    if (r.motivo === 'primer-ingreso') return irA('acceso/primer-ingreso')
+    setError(MENSAJES[r.motivo])
   }
 
   return (
-    <div className="adm-root flex min-h-screen bg-slate-50 text-slate-600">
-      <FachadaPanel footer>
-        <Logo className="h-20 self-start" />
-        <div className="mt-6"><FachadaTitulo size="md" /></div>
-      </FachadaPanel>
-
-      <main id="contenido" tabIndex={-1} className="relative flex flex-1 flex-col items-center justify-center px-6 py-20">
-        <a
-          href="#acceso/cambiar-rol"
-          className="absolute right-6 top-6 inline-flex items-center gap-2 rounded-xl border-2 border-[#e0b53d] bg-white px-4 py-2 text-xs font-bold text-[#0b1a52] transition hover:bg-amber-50"
-        >
-          <ArrowLeftRight size={15} className="text-[#1d3a9e]" /> Cambiar rol
-        </a>
-
-        <div className="mb-8 lg:hidden"><Logo className="h-20" /></div>
-
-        <form onSubmit={onSubmit} noValidate className="w-full max-w-[420px] rounded-3xl border border-slate-200/70 bg-white p-8 shadow-lg">
-          <span className="inline-block w-full rounded-md bg-[#eaf0fe] px-6 py-1.5 text-xs font-semibold text-[#2447b3]">{cfg.badge}</span>
-          <h1 className="mt-4 text-2xl font-bold text-[#0f2447]">Iniciar sesión</h1>
-
-          <label htmlFor="user" className="mt-8 block text-xs font-bold text-[#0f2447]">{cfg.userLabel}</label>
-          <div className="relative mt-2">
-            <User size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-            <input id="user" className={CAMPO} placeholder={cfg.userPlaceholder} autoComplete="username" value={user}
-              onChange={(e) => { setUser(e.target.value); setError('') }} />
+    <>
+      <PantallaAcceso onIdioma={() => setIdioma(true)}>
+        <header className="flex flex-col gap-gutter-xs">
+          {temporal && <span className="inline-flex w-fit rounded-sm bg-warning-bg px-gutter-sm py-gutter-xs font-label text-label-sm text-on-warning-bg">CUENTA TEMPORAL · PRIMER INGRESO</span>}
+          <h2 className={'font-headline text-headline-md text-primary-deep' + (temporal ? ' mt-gutter-xs' : '')}>Iniciar sesión</h2>
+          <p className="font-body text-body-sm text-muted">
+            {temporal ? 'Ingresa con tu cuenta temporal asignada (ejemplo ficticio de prototipo).' : 'Ingresa tus credenciales para acceder al Módulo 1.'}
+          </p>
+        </header>
+        {error && (
+          <div role="alert" className="flex items-start gap-gutter-sm rounded border border-error bg-error-bg px-gutter-md py-gutter-sm">
+            <Ico n="error" className="mt-px text-[16px] text-error" />
+            <span className="font-body text-body-sm text-on-error-bg">{error}</span>
           </div>
-
-          <label htmlFor="pass" className="mt-5 block text-xs font-bold text-[#0f2447]">Contraseña</label>
-          <div className="relative mt-2">
-            <Lock size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-            <input id="pass" type={show ? 'text' : 'password'} className={CAMPO + ' pr-12'} placeholder="Ingresa tu contraseña" autoComplete="current-password"
-              value={pass} onChange={(e) => { setPass(e.target.value); setError('') }} />
-            <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#0f2447]">
-              {show ? <EyeOff size={17} /> : <Eye size={17} />}
-            </button>
+        )}
+        <form onSubmit={enviar} noValidate className="flex flex-col gap-gutter-md">
+          <label className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-md text-primary-deep">Usuario o código de cuenta</span>
+            <input type="text" value={usuario} onChange={e => { setUsuario(e.target.value); setError('') }} placeholder="Ingresa tu usuario" autoComplete="username" className={CAMPO} />
+          </label>
+          <label className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-md text-primary-deep">Contraseña</span>
+            <div className="relative flex items-center">
+              <input type={ver ? 'text' : 'password'} value={clave} onChange={e => { setClave(e.target.value); setError('') }} placeholder="Ingresa tu contraseña" autoComplete="current-password" className={CAMPO + ' pl-gutter-md pr-9'} />
+              <button type="button" onClick={() => setVer(v => !v)} aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'} className="absolute right-gutter-sm p-1 text-muted hover:text-primary-deep">
+                <Ico n={ver ? 'visibility_off' : 'visibility'} className="text-[18px]" />
+              </button>
+            </div>
+          </label>
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <label className="inline-flex cursor-pointer items-center gap-gutter-sm">
+              <input type="checkbox" className="rounded-sm border-outline" />
+              <span className="font-body text-body-sm text-muted">Recordar equipo</span>
+            </label>
+            <a href="#acceso/recuperar" className="font-label text-label-sm text-primary hover:underline">¿Olvidaste tu contraseña?</a>
           </div>
+          <button type="submit" className={BOTON_ORO + ' w-full'}>Iniciar sesión</button>
+        </form>
+        <div className="border-t border-outline pt-gutter-sm text-center">
+          {temporal
+            ? <button type="button" onClick={() => alternar(false)} className="font-label text-label-sm text-primary hover:underline">Volver al inicio de sesión normal</button>
+            : <div className="flex items-center justify-between gap-gutter-sm">
+                <span className="font-body text-body-sm text-muted">Acceso de prototipo:</span>
+                <button type="button" onClick={() => alternar(true)} className="font-label text-label-sm text-primary hover:underline">Probar primer ingreso (demo)</button>
+              </div>}
+        </div>
+      </PantallaAcceso>
 
-          <div className="mt-3 text-right">
-            <button type="button" onClick={() => setForgot((f) => !f)} className="text-xs font-medium text-[#2447b3] hover:underline">¿Olvidaste tu contraseña?</button>
-            {forgot && <p className="mt-1 text-xs text-slate-500">Comunícate con secretaría o con el administrador para restablecerla.</p>}
+      {idioma && <SelectorIdioma onCerrar={() => setIdioma(false)} />}
+
+      {aviso === 'confirmar' && (
+        <Modal title="Confirmar cierre de sesión" size="max-w-xl" onClose={() => irA('panel')}
+          footer={<>
+            <button type="button" onClick={() => irA('panel')} className={BOTON_BORDE + ' mr-auto h-10 font-label text-label-lg'}>Permanecer</button>
+            <button type="button" onClick={() => { cerrarSesion(); setAviso('salida') }} className="m1d-foco h-10 rounded bg-accent-gold px-gutter-lg font-label text-label-lg text-primary-deep hover:opacity-95">Cerrar sesión</button>
+          </>}>
+          <div className="flex items-start gap-gutter-md rounded border border-warning bg-warning-bg px-gutter-md py-gutter-md text-on-warning-bg">
+            <Ico n="logout" className="mt-0.5 text-[18px]" />
+            <p className="font-body text-body-md">¿Está seguro de que desea cerrar su sesión institucional actual? Cualquier edición pendiente sin guardar se descartará.</p>
           </div>
-
-          {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-2.5 text-xs font-medium text-red-600">{error}</p>}
-
-          <button type="submit" className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#162f86] py-3 text-sm font-bold text-white transition hover:bg-[#10236b]">
-            <LogIn size={17} /> Ingresar al sistema
-          </button>
-
-          <div className="mt-6 rounded-xl border border-dashed border-[#2447b3]/40 bg-[#eaf0fe]/60 p-4">
-            <p className="text-xs font-semibold text-[#1d3a9e]">Cuentas de demostración (clic para rellenar)</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {demo.map((d) => (
-                <button key={d.user} type="button" title={`${d.user} / ${d.password}`}
-                  onClick={() => { setUser(d.user); setPass(d.password); setError('') }}
-                  className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#0f2447] shadow-xs ring-1 ring-slate-200 transition hover:ring-[#2447b3]">
-                  {CARGO_LABEL[d.cargo]}
-                </button>
-              ))}
+        </Modal>
+      )}
+      {aviso === 'salida' && (
+        <Modal title="Salida concluida correctamente" size="max-w-xl" onClose={() => setAviso(null)}
+          footer={<><span className="mr-auto font-mono text-mono-sm text-muted">Prototipo sin persistencia</span>
+            <button type="button" onClick={() => setAviso(null)} className="m1d-foco h-10 rounded bg-primary px-gutter-lg font-label text-label-lg text-on-primary hover:bg-primary-hover">Ir a login</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-success bg-success-bg px-gutter-md py-gutter-md text-on-success-bg">
+            <Ico n="check_circle" className="mt-0.5 text-[18px]" />
+            <p className="font-body text-body-md">Su sesión institucional se cerró de forma segura. Puede volver a ingresar cuando lo necesite.</p>
+          </div>
+        </Modal>
+      )}
+      {aviso === 'expirada' && (
+        <Modal title="Sesión expirada por inactividad" size="max-w-xl" onClose={() => setAviso(null)}
+          footer={<><span className="mr-auto font-mono text-mono-sm text-muted">Prototipo sin persistencia</span>
+            <button type="button" onClick={() => setAviso(null)} className="m1d-foco h-10 rounded bg-primary px-gutter-lg font-label text-label-lg text-on-primary hover:bg-primary-hover">Volver a iniciar sesión</button></>}>
+          <div className="flex items-start gap-gutter-md rounded border border-warning bg-warning-bg px-gutter-md py-gutter-md text-on-warning-bg">
+            <Ico n="timer_off" className="mt-0.5 text-[18px]" />
+            <div className="flex flex-col gap-gutter-xs">
+              <p className="font-label text-label-lg">Su sesión institucional ha expirado</p>
+              <p className="font-body text-body-md">Por seguridad, la sesión se cerró automáticamente tras un periodo de inactividad. Vuelva a autenticarse para continuar.</p>
             </div>
           </div>
-        </form>
-      </main>
-    </div>
+        </Modal>
+      )}
+    </>
   )
 }

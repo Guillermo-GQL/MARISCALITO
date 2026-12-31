@@ -4,6 +4,9 @@ import MenusSubmenus from '../../modulos/modulo-01/menus/MenusSubmenus'
 import Login from '../../modulos/modulo-01/acceso/Login'
 import SeleccionPerfil from '../../modulos/modulo-01/acceso/SeleccionPerfil'
 import Perfil from '../../modulos/modulo-01/acceso/Perfil'
+import { PanelPrincipal } from '../../modulos/modulo-01/panel-principal/PanelPrincipal'
+import { Cuentas } from '../../modulos/modulo-01/cuentas/Cuentas'
+import PrimerIngreso from '../../modulos/modulo-01/acceso/PrimerIngreso'
 import { EstadosVigencia } from '../../modulos/modulo-01/estados-vigencia/EstadosVigencia'
 import { Usuarios } from '../../modulos/modulo-01/usuarios/Usuarios'
 import { IdentidadSistema } from '../../modulos/modulo-01/identidad-sistema/IdentidadSistema'
@@ -69,11 +72,14 @@ const PerfilEditar = () => createElement(Perfil, { abrir: 'editar' })
 const PerfilContrasena = () => createElement(Perfil, { abrir: 'clave' })
 
 const views: Partial<Record<RouteId, ComponentType>> = {
+  panel: PanelPrincipal,
+  cuentas: Cuentas,
   modulos: CatalogoModulos,
   menus: MenusSubmenus,
   acceso: Login,
   'acceso/perfiles': SeleccionPerfil,
   'acceso/cambiar-rol': SeleccionPerfil,
+  'acceso/primer-ingreso': PrimerIngreso,
   perfil: Perfil,
   'perfil/editar': PerfilEditar,
   'perfil/contrasena': PerfilContrasena,
