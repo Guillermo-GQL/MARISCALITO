@@ -1,0 +1,11 @@
+/* Solo las acciones del listado y el formulario de Aulas. */
+.m2i-acciones-aula { display:flex; align-items:center; justify-content:flex-end; gap:5px; flex-wrap:nowrap; }
+.m2i .m2i-acciones-aula .m2i-accion { min-width:0; padding:0 8px; }
+.m2p-modal.m2a-modal { width:680px; }
+.m2a-form .m2a-fila { grid-column:1/-1; display:grid; gap:16px; }
+.m2a-form .m2a-tres { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.m2a-modal .m2p-form input[readonly] { background:#f1f5f9; color:#475569; }
+@media(max-width:760px) {
+  .m2i-acciones-aula { flex-wrap:wrap; }
+  .m2a-form .m2a-tres { grid-template-columns:1fr; }
+}

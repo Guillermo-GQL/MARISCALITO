@@ -1,23 +1,18 @@
 /** Figma: "Infraestructura" (1:10451). Ruta: #academico/infraestructura. Modales en ModalesSalon.tsx. */
 import { useEffect, useMemo, useState } from 'react'
 import { aulas, nombreSeccion, TURNOS } from '../base/datos'
-import type { Aula, EstadoAula } from '../base/datos'
 import { BotonM2 } from '../base/componentes/Boton'
 import { detalleDe, detalles, estadoVisible, ocupacionDeAula, resumenInfraestructura, seccionDeAula, vacantesDeAula } from './datos'
 import { ubicacionDe, ubicaciones, pisos, pabellones, maximoDe } from './catalogos'
 import { DetalleSalon, RegistrarSalon } from './ModalesSalon'
+import { EditarAula, VincularAula } from './AccionesAula'
+import './acciones-aula.css'
 import { secciones } from '../base/datos'
 import './infraestructura.css'
 
 const POR_PAGINA = 6
 const sinNumero = '—'
 const normalizar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
-
-function accionDe(aula: Aula, estado: EstadoAula) {
-  if (estado === 'Sobreaforo') return 'Revisar'
-  if (estado === 'Inactivo' || !aula.aforoAprobado) return 'Actualizar'
-  return 'Ver detalle'
-}
 
 export default function Infraestructura() {
   const lista = aulas.usar()
@@ -29,7 +24,7 @@ export default function Infraestructura() {
   const [estado, setEstado] = useState('')
   const [aplicado, setAplicado] = useState({ busqueda: '', turno: '', estado: '' })
   const [pagina, setPagina] = useState(1)
-  const [modal, setModal] = useState<{ tipo: 'registrar' } | { tipo: 'editar' | 'detalle'; id: string } | null>(null)
+  const [modal, setModal] = useState<{ tipo: 'registrar' } | { tipo: 'editar' | 'detalle' | 'vincular'; id: string } | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   useEffect(() => { const t = setTimeout(() => setCargando(false), 350); return () => clearTimeout(t) }, [])
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 4000); return () => clearTimeout(t) }, [aviso])
@@ -51,7 +46,6 @@ export default function Infraestructura() {
   const sinAforo = resumen.pendientes.map(a => a.codigo)
 
   const aplicar = () => { setAplicado({ busqueda, turno, estado }); setPagina(1) }
-  const abrirFila = (aula: Aula, est: EstadoAula) => setModal({ tipo: est === 'Inactivo' || !aula.aforoAprobado ? 'editar' : 'detalle', id: aula.id })
   const exportar = () => {
     const encabezado = ['Código', 'Salón', 'Sección', 'Turno', 'Estado', 'Aforo aprobado', 'Generales', 'Reserva PCD', 'Ocupados', 'Disponibles']
     const filasCsv = filas.map(({ aula, estado: est, detalle, seccion }) => [aula.codigo, aula.nombre, seccion ? nombreSeccion(seccion) : '', detalle.turno, est,
@@ -105,7 +99,7 @@ export default function Infraestructura() {
 
       <div className="m2i-tabla-contenedor">
         <table className="m2i-tabla">
-          <thead><tr><th>Código</th><th>Salón</th><th>Sección</th><th>Turno</th><th>Estado</th><th>Aforo aprobado</th><th>Generales</th><th>Reserva PCD</th><th>Ocupados</th><th>Disponibles</th><th>Acción</th></tr></thead>
+          <thead><tr><th>Código</th><th>Salón</th><th>Sección</th><th>Turno</th><th>Estado</th><th>Aforo aprobado</th><th>Generales</th><th>Reserva PCD</th><th>Ocupados</th><th>Disponibles</th><th>Acciones</th></tr></thead>
           <tbody>
             {cargando && [0, 1, 2, 3, 4, 5].map(i => <tr key={i} className="m2i-esqueleto" aria-hidden="true"><td colSpan={11}><span /></td></tr>)}
             {!cargando && visibles.map(({ aula, estado: est, detalle, seccion }) => {
@@ -121,8 +115,11 @@ export default function Infraestructura() {
                 <td data-label="Reserva PCD">{aprobado ? detalle.reservas : sinNumero}</td>
                 <td data-label="Ocupados">{ocupacionDeAula(aula.id)}</td>
                 <td data-label="Disponibles">{aprobado && est !== 'Inactivo' ? vacantesDeAula(aula.id) : sinNumero}</td>
-                <td data-label="Acción"><button type="button" className="m2i-accion" onClick={() => abrirFila(aula, est)}
-                  aria-label={accionDe(aula, est) + ' ' + aula.codigo}>{accionDe(aula, est)}</button></td>
+                <td data-label="Acciones"><div className="m2i-acciones-aula">
+                  <button type="button" className="m2i-accion" onClick={() => setModal({ tipo: 'detalle', id: aula.id })} aria-label={'Detalle ' + aula.codigo}>Detalle</button>
+                  <button type="button" className="m2i-accion" onClick={() => setModal({ tipo: 'vincular', id: aula.id })} aria-label={'Vincular ' + aula.codigo}>Vincular</button>
+                  <button type="button" className="m2i-accion" onClick={() => setModal({ tipo: 'editar', id: aula.id })} aria-label={'Editar ' + aula.codigo}>Editar</button>
+                </div></td>
               </tr>
             })}
           </tbody>
@@ -167,7 +164,9 @@ export default function Infraestructura() {
 
     {aviso && <div className="m2i-aviso-flotante" role="status">{aviso}</div>}
     {modal?.tipo === 'registrar' && <RegistrarSalon onCerrar={() => setModal(null)} onGuardado={m => { setModal(null); setAviso(m) }} />}
-    {modal?.tipo === 'editar' && aulaModal && <RegistrarSalon editando={aulaModal} onCerrar={() => setModal(null)} onGuardado={m => { setModal(null); setAviso(m) }} />}
+    {modal?.tipo === 'editar' && aulaModal && <EditarAula aula={aulaModal} onCerrar={() => setModal(null)} onGuardado={m => { setModal(null); setAviso(m) }} />}
+    {modal?.tipo === 'vincular' && aulaModal && <VincularAula aula={aulaModal} onCerrar={() => setModal(null)} onGuardado={m => { setModal(null); setAviso(m) }} />}
     {modal?.tipo === 'detalle' && aulaModal && <DetalleSalon aula={aulaModal} onCerrar={() => setModal(null)} onEditar={() => setModal({ tipo: 'editar', id: aulaModal.id })} />}
   </div>
 }
+

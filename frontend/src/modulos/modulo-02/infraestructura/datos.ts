@@ -18,6 +18,10 @@ export interface DetalleSalon {
   entidad: string
   /** Estudiantes distribuidos a mano que aún no figuran en la matrícula de la sección (datos de demostración). */
   ajuste: number
+  fechaVerificacion?: string
+  accesibilidad?: string
+  recorridoAccesible?: string
+  apoyos?: string
 }
 
 const DETALLE_BASE: Record<string, Partial<DetalleSalon>> = {}
@@ -128,7 +132,7 @@ export function validarSalon(f: FormularioSalon, editandoId?: string): Partial<R
   if (!f.capacidad.trim()) errores.capacidad = 'Ingresa la capacidad autorizada.'
   else if (!Number.isInteger(capacidad) || capacidad < 2) errores.capacidad = 'El aforo debe permitir al menos dos reservas.'
   if (!ubicacionOperativa(f.pisoId)) errores.pisoId = 'Selecciona un piso de un pabellón operativo.'
-  if (editandoId && secciones.leer().some(s=>s.aulaId===editandoId&&s.estado!=='Inactiva'&&(capacidad<Math.max(s.matriculados??0,s.maximoAutorizado??0)||f.estado==='Inactivo'))) errores.capacidad='El cambio afectaría una sección vinculada: revisa su máximo y matrícula antes de modificar el aula.'
+  if (editandoId && secciones.leer().some(s=>s.aulaId===editandoId&&s.estado!=='Inactiva'&&(capacidad<Math.max(s.matriculados??0,maximoDe(s))||f.estado==='Inactivo'))) errores.capacidad='El cambio afectaría una sección vinculada: revisa su máximo y matrícula antes de modificar el aula.'
   if (f.turno !== 'Mañana') errores.turno = 'El turno autorizado es Mañana.'
   if (!['Activo','Inactivo'].includes(f.estado)) errores.estado = 'Elige un estado válido.'
   if (!f.documento.trim() || f.documento.trim().length > 150) errores.documento = 'Sustento obligatorio, máximo 150 caracteres.'
@@ -147,9 +151,11 @@ export function guardarSalon(f: FormularioSalon, editandoId?: string): Aula {
   const capacidad = Number(f.capacidad)
   const aprobado = !!(f.documento.trim() && f.entidad.trim())
   const reservas = aprobado ? Number(f.reservas) : 0
+  const anterior = editandoId ? aulaPorId(editandoId) : undefined
+  const maximos = new Map(secciones.leer().filter(s => s.aulaId === editandoId && s.estado !== 'Inactiva').map(s => [s.id, maximoDe(s)]))
   const aula: Aula = {
-    id: editandoId ?? codigo, codigo, nombre: f.nombre.trim(), aforo: capacidad, aforoAprobado: aprobado,
-    tipo: codigo.startsWith('LAB') ? 'Laboratorio' : 'Aula', estado: f.estado === 'Inactivo' ? 'Inactivo' : 'Activo',
+    id: editandoId ?? (aulaPorId(codigo) ? crypto.randomUUID() : codigo), codigo, nombre: f.nombre.trim(), aforo: capacidad, aforoAprobado: aprobado,
+    tipo: anterior?.tipo ?? (codigo.startsWith('LAB') ? 'Laboratorio' : 'Aula'), estado: f.estado === 'Inactivo' ? 'Inactivo' : 'Activo',
   }
   aulas.guardar(lista => editandoId ? lista.map(a => a.id === editandoId ? aula : a) : [...lista, aula])
   detalles.guardar(actual => ({ ...actual, [aula.id]: {
@@ -158,7 +164,7 @@ export function guardarSalon(f: FormularioSalon, editandoId?: string): Aula {
   } }))
   ubicaciones.guardar(xs=>({...xs,[aula.id]:f.pisoId}))
   if (!editandoId) altasDeLaSesion++
-  secciones.guardar(xs=>xs.map(s=>s.aulaId===aula.id&&s.estado!=='Inactiva'?{...s,reserva:reservas}:s))
+  secciones.guardar(xs=>xs.map(s=>s.aulaId===aula.id&&s.estado!=='Inactiva'?{...s,reserva:reservas,...(editandoId ? {maximoAutorizado:maximos.get(s.id)} : {})}:s))
   // Con el nuevo aforo, el estado real puede ser sobreaforo.
   aulas.guardar(lista => lista.map(a => a.id === aula.id ? { ...a, estado: estadoVisible(a) } : a))
   return aula
@@ -176,3 +182,4 @@ export const trazaDistribucion = crearAlmacen<RegistroDistribucion[]>([])
 export function distribuirEstudiante(_aulaId: string, _estudiante: string): string {
   return 'La matrícula se registra exclusivamente en el Módulo 3. M2 solo consulta los datos de demostración.'
 }
+
