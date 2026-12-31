@@ -13,7 +13,14 @@ import type { Aula, Seccion, Turno } from '../base/datos'
 /** Mínimo de estudiantes únicos por sección que muestra Figma ("13 estudiantes únicos · cada sección"). */
 export const MINIMO_APERTURA = 13
 
-export const LETRAS = 'ABCDEFGH'.split('')
+export const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+
+/** Código visible; el ID interno de sección no cambia. */
+export function codigoSeccion(s: Pick<Seccion, 'gradoId' | 'letra'>, anio?: number) {
+  if (!s.gradoId || !s.letra) return ''
+  const codigo = grados.leer().find(g => g.id === s.gradoId)?.codigo ?? s.gradoId
+  return codigo + '-' + s.letra + (anio === undefined ? '' : '-' + String(anio).slice(-2))
+}
 
 export interface AprobacionDireccion {
   aprobada: boolean
@@ -25,6 +32,9 @@ export interface AprobacionDireccion {
   docentes?: boolean
   minimoConfirmado?: boolean
   criterio?: string
+  fechaEvaluacion?: string
+  sustentoMinimo?: string
+  decision?: 'Pendiente' | 'Aprobada' | 'No aprobada'
 }
 
 /** Aprobación simulada de Dirección por sección. Sin registro = pendiente. */
@@ -49,18 +59,19 @@ export const solicitudesUnicas = (s: Seccion) => s.estado==='Propuesta'?solicitu
 export const faltanParaMinimo = (s: Seccion) => Math.max(MINIMO_APERTURA - solicitudesUnicas(s), 0)
 
 /** Motivos por los que una propuesta aún no puede abrirse (vacío = lista para abrir). */
-export function bloqueosDeApertura(s: Seccion): string[] {
+export function bloqueosDeApertura(s: Seccion, evaluacion = aprobacionDe(s.id)): string[] {
   const motivos: string[] = []
   if (faltanParaMinimo(s) > 0) motivos.push('faltan estudiantes únicos')
   if (!s.matriculaHabilitada) motivos.push('matrícula no habilitada')
   if (maximoDe(s)<MINIMO_APERTURA) motivos.push('capacidad insuficiente para la apertura')
-  const evaluacion=aprobacionDe(s.id)
   if (!evaluacion.aprobada || !evaluacion.responsable?.trim() || !evaluacion.documento?.trim() || !evaluacion.fecha) motivos.push('aprobación documentada de Dirección')
   if (!evaluacion.minimoConfirmado) motivos.push('confirmación del mínimo')
   if (!evaluacion.mobiliario) motivos.push('mobiliario disponible')
   if (!evaluacion.docentes) motivos.push('disponibilidad docente')
   if (!periodos.leer().some(p=>p.id===s.periodoId&&p.estado!=='Cerrado')) motivos.push('periodo cerrado')
   if(s.estado!=='Propuesta') motivos.push('sección no propuesta')
+  if(!grados.leer().some(g => g.id === s.gradoId && g.estado === 'Activo')) motivos.push('grado activo')
+  if(secciones.leer().some(otra => otra.id !== s.id && otra.periodoId === s.periodoId && otra.turno === s.turno && otra.aulaId === s.aulaId && otra.estado !== 'Inactiva')) motivos.push('aula disponible en el periodo y turno')
   const aula = aulaPorId(s.aulaId)
   if (!aula || !aula.aforoAprobado || aula.estado !== 'Activo' || !ubicacionOperativa(ubicaciones.leer()[s.aulaId]) || maximoDe(s)>aula.aforo) motivos.push('aula con aforo aprobado')
   return motivos
@@ -130,8 +141,11 @@ export function guardarSeccion(f: FormularioSeccion, editandoId?: string, matric
 /** Registra la aprobación de Dirección (simulada: no hay backend). */
 export const historialEvaluaciones=crearAlmacen<{seccionId:string;periodoId:string;evaluacion:AprobacionDireccion}[]>([])
 export function registrarAprobacion(seccion: Seccion, evaluacion:AprobacionDireccion) {
-  if(seccion.estado!=='Propuesta'||!periodos.leer().some(p=>p.id===seccion.periodoId&&p.estado!=='Cerrado'))return 'No se puede evaluar esta sección.'
-  if(evaluacion.aprobada&&(!seccion.matriculaHabilitada||!evaluacion.fecha||!evaluacion.documento?.trim()||!evaluacion.responsable?.trim()||!evaluacion.minimoConfirmado||!evaluacion.mobiliario||!evaluacion.docentes||faltanParaMinimo(seccion)>0))return 'Completa los recursos, la demanda mínima y la evidencia de Dirección.'
+  const actual = secciones.leer().find(s => s.id === seccion.id && s.periodoId === seccion.periodoId)
+  if(!actual||actual.estado!=='Propuesta'||!periodos.leer().some(p=>p.id===actual.periodoId&&p.estado!=='Cerrado'))return 'No se puede evaluar esta sección.'
+  seccion=actual
+  if (evaluacion.decision && (evaluacion.decision === 'Aprobada') !== evaluacion.aprobada) return 'La decisión de Dirección no coincide con la aprobación.'
+  if(evaluacion.aprobada&&bloqueosDeApertura(seccion,evaluacion).length)return 'Completa los recursos, la demanda mínima y la evidencia de Dirección: '+bloqueosDeApertura(seccion,evaluacion).join(', ')+'.'
   aprobaciones.guardar(xs=>({...xs,[seccion.id]:{...evaluacion}}))
   historialEvaluaciones.guardar(xs=>[...xs,{seccionId:seccion.id,periodoId:seccion.periodoId,evaluacion:{...evaluacion}}])
   return null
