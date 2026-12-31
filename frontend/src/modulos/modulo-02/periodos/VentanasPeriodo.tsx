@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { Ventana } from './Ventanas'
 import { Icono, type NombreIcono } from './Iconos'
 import { aFecha, deFecha } from './datos'
+import { fechaPermitida } from './reglasFechas'
 
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 const DIAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 
 /** Figma: "M2 · Periodo lectivo · 01 · Calendario" (1:10324). */
-export function ModalCalendario({ etiqueta, valor, onAplicar, onCerrar }: {
-  etiqueta: string; valor: string; onAplicar: (fecha: string) => void; onCerrar: () => void
+export function ModalCalendario({ etiqueta, valor, minimo, maximo, onAplicar, onCerrar }: {
+  etiqueta: string; valor: string; minimo?: string; maximo?: string; onAplicar: (fecha: string) => void; onCerrar: () => void
 }) {
   const inicial = aFecha(valor)
   const [mes, setMes] = useState({ anio: inicial.getFullYear(), mes: inicial.getMonth() })
@@ -23,7 +24,7 @@ export function ModalCalendario({ etiqueta, valor, onAplicar, onCerrar }: {
   return <Ventana icono="calendario" titulo="Seleccionar fecha" subtitulo={etiqueta} onCerrar={onCerrar} className="m2p-calendario"
     acciones={<>
       <button type="button" className="m2p-boton m2p-boton-secundario" onClick={onCerrar}>Cancelar</button>
-      <button type="button" className="m2p-boton m2p-boton-principal" disabled={!elegida} onClick={() => elegida && onAplicar(elegida)}>Aplicar fecha</button>
+      <button type="button" className="m2p-boton m2p-boton-principal" disabled={!elegida || !fechaPermitida(elegida, minimo, maximo)} onClick={() => elegida && fechaPermitida(elegida, minimo, maximo) && onAplicar(elegida)}>Aplicar fecha</button>
     </>}>
     <div className="m2p-calendario-mes">
       <button type="button" aria-label="Mes anterior" onClick={() => mover(-1)}><Icono nombre="izquierda" tam={18} grosor={1.5} color="#64748b" /></button>
@@ -35,10 +36,10 @@ export function ModalCalendario({ etiqueta, valor, onAplicar, onCerrar }: {
       {Array.from({ length: desfase }, (_, i) => <span key={'v' + i} />)}
       {Array.from({ length: dias }, (_, i) => {
         const texto = deFecha(new Date(mes.anio, mes.mes, i + 1))
-        return <button key={texto} type="button" aria-pressed={elegida === texto} aria-label={texto} onClick={() => setElegida(texto)}>{i + 1}</button>
+        return <button key={texto} type="button" aria-pressed={elegida === texto} aria-label={texto} disabled={!fechaPermitida(texto, minimo, maximo)} onClick={() => setElegida(texto)}>{i + 1}</button>
       })}
     </div>
-    <p className="m2p-calendario-elegida">{elegida ?? 'Selecciona un día'}</p>
+    <p className="m2p-calendario-elegida">{elegida ?? (minimo && maximo ? 'Fechas permitidas: ' + minimo + ' – ' + maximo : 'Selecciona un día')}</p>
   </Ventana>
 }
 

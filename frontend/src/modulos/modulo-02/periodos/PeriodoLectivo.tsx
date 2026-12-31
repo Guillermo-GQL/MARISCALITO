@@ -7,6 +7,7 @@ import {
   catalogoAnios, ORGANIZACIONES, aFecha, aIso, deIso, esFecha, detalleInicial, detallesPeriodo, periodoSeleccionado,
   type DetallePeriodo, type Etapa,
 } from './datos'
+import { fechaPermitida, limitesEscolares, errorFechasEscolares } from './reglasFechas'
 import './periodo.css'
 
 type Pestana = 'datos' | 'calendario' | 'fuente'
@@ -14,7 +15,7 @@ type Modo = 'ver' | 'editar'
 
 interface Borrador { anio: number; nombre: string; estado: EstadoPeriodo; inicio: string; fin: string; detalle: DetallePeriodo }
 
-type CampoOpciones = 'anio' | 'nombre' | 'estado' | 'organizacion' | 'entidad' | 'documento' | 'aprobacion' | 'adecuaciones' | 'acta'
+type CampoOpciones = 'nombre' | 'estado' | 'entidad' | 'documento' | 'aprobacion' | 'adecuaciones' | 'acta'
 type CampoFecha = 'inicio' | 'fin' | 'fechaDocumento' | 'fechaAprobacion' | `etapa-${number}-${'inicio' | 'fin'}`
 type ModalAbierto =
   | { tipo: 'opciones'; campo: CampoOpciones }
@@ -34,14 +35,13 @@ const etapasDe = (detalle: DetallePeriodo) => detalle.organizacion.startsWith('T
 function validar(borrador: Borrador, lista: Periodo[], idActual: string | null) {
   if(!Number.isInteger(borrador.anio)||borrador.anio<1000||borrador.anio>9999||lista.some(p=>p.id!==idActual&&p.anio===borrador.anio))return 'El año lectivo debe ser único y de cuatro dígitos.'
   if(borrador.nombre.trim().length<5||borrador.nombre.trim().length>100)return 'El nombre debe tener entre 5 y 100 caracteres.'
-  if(!esFecha(borrador.inicio)||!esFecha(borrador.fin))return 'Ingresa fechas válidas.'
+  const errorFechas = errorFechasEscolares(borrador.anio, borrador.inicio, borrador.fin)
+  if (errorFechas) return errorFechas
   const d=borrador.detalle
   if(!ORGANIZACIONES.includes(d.organizacion)||etapasDe(d).length!==(d.organizacion.startsWith('Trimestres')?3:4))return 'La cantidad de etapas debe corresponder al calendario.'
   if(!['MINEDU','DRE','UGEL','ADECUACIÓN DEL COLEGIO'].includes(d.entidad)||!d.documento.trim()||d.documento==='Sin documento'||d.documento.length>150||!esFecha(d.fechaDocumento))return 'Registra fuente, documento y fecha válidos.'
   if(d.aprobacion!=='Aprobada por Dirección · Secundaria'||!d.acta.trim()||d.acta==='Sin constancia'||d.acta.length>150||!esFecha(d.fechaAprobacion)||d.adecuaciones==='Adecuaciones pendientes de aprobación')return 'Registra la aprobación documentada de Dirección.'
   const inicio = aFecha(borrador.inicio), fin = aFecha(borrador.fin)
-  if (fin <= inicio) return 'La fecha de fin debe ser posterior al inicio del calendario escolar.'
-  if (inicio.getFullYear() !== borrador.anio || fin.getFullYear() !== borrador.anio) return 'El calendario escolar debe quedar dentro del año ' + borrador.anio + '.'
   const feriados=borrador.detalle.feriados??[]
   if(feriados.some(f=>!f.fecha||!f.descripcion.trim()||f.fecha<aIso(borrador.inicio)||f.fecha>aIso(borrador.fin))||new Set(feriados.map(f=>f.fecha)).size!==feriados.length)return 'Los feriados requieren fecha única dentro del periodo y descripción.'
   let previo = inicio
@@ -84,7 +84,20 @@ export default function PeriodoLectivo() {
   const cambiar = (cambio: Partial<Borrador>) => { setBorrador(actual => actual && { ...actual, ...cambio }); setValidacion(null) }
   const cambiarDetalle = (cambio: Partial<DetallePeriodo>) => setBorrador(actual => actual && { ...actual, detalle: { ...actual.detalle, ...cambio } })
 
-  const seleccionar = (id: string) => { periodoSeleccionado.guardar(id); setModo('ver'); setBorrador(null); setValidacion(null); setRegistrado(null) }
+  const seleccionar = (id: string) => {
+    if (id === periodo.id) { setRegistrado(null); return }
+    if (editando && JSON.stringify(borrador) !== JSON.stringify(desdePeriodo(periodo, detalles[periodo.id] ?? detalleInicial(periodo.anio)))) {
+      setValidacion('Guarda o cancela los cambios antes de seleccionar otro año.')
+      return
+    }
+    const destino = lista.find(item => item.id === id)
+    if (!destino) return
+    periodoSeleccionado.guardar(id)
+    if (editando && destino.estado !== 'Cerrado') {
+      setBorrador(desdePeriodo(destino, detalles[id] ?? detalleInicial(destino.anio))); setModo('editar')
+    } else { setModo('ver'); setBorrador(null) }
+    setValidacion(null); setRegistrado(null)
+  }
   const registrar = () => { cancelar(); if(!disponibles.length){setVerCatalogo(true);setErrorAnio('Registra un año disponible antes de crear un periodo.');return}setModal({ tipo: 'registrar' }) }
   const guardarNuevo = (nuevo: NuevoAnio) => {
     const id = 'P' + nuevo.anio
@@ -113,15 +126,10 @@ export default function PeriodoLectivo() {
   }
 
   // ── Opciones de cada campo (Figma usa el mismo modal 3292:725 para todos) ──
-  const registrados = new Set(lista.map(item => item.anio))
-  const ultimo = Math.max(...registrados)
   const opciones: Record<CampoOpciones, { titulo: string; subtitulo: string; lista: string[]; icono?: NombreIcono }> = {
-    anio: { titulo: 'Año del periodo', subtitulo: 'Selecciona el año lectivo que vas a registrar.', icono: 'calendario',
-      lista: [1, 2, 3].map(paso => String(ultimo + paso)).filter(anio => !registrados.has(Number(anio))) },
     nombre: { titulo: 'Nombre del periodo lectivo', subtitulo: 'Selecciona el nombre del año lectivo.',
       lista: ['Año lectivo ' + datos.anio, 'Periodo escolar ' + datos.anio] },
     estado: { titulo: 'Estado del periodo', subtitulo: 'Selecciona un estado para el año lectivo.', lista: ESTADOS },
-    organizacion: { titulo: 'Organización del calendario', subtitulo: 'Selecciona cómo se divide el año lectivo.', lista: ORGANIZACIONES },
     entidad: { titulo: 'Entidad que comunica el calendario', subtitulo: 'Selecciona la fuente del calendario escolar.', lista: ['MINEDU', 'DRE', 'UGEL', 'ADECUACIÓN DEL COLEGIO'] },
     documento: { titulo: 'Documento fuente', subtitulo: 'Selecciona el documento que comunica el calendario.', icono: 'documento',
       lista: ['CAL-EJ-' + datos.anio + ' · Demostración', 'Sin documento'] },
@@ -134,14 +142,20 @@ export default function PeriodoLectivo() {
   }
   const elegir = (campo: CampoOpciones, valor: string) => {
     setModal(null)
-    if (campo === 'anio') return
     if (campo === 'estado' && valor === 'Cerrado') { setModal({ tipo: 'confirmar' }); return }
     if (campo === 'nombre' || campo === 'estado') cambiar({ [campo]: valor } as Partial<Borrador>)
     else cambiarDetalle({ [campo]: valor } as Partial<DetallePeriodo>)
   }
   const aplicarFecha = (campo: CampoFecha, fecha: string) => {
     setModal(null); setValidacion(null)
-    if (campo === 'inicio' || campo === 'fin') { cambiar({ [campo]: fecha }); return }
+    if (campo === 'inicio' || campo === 'fin') {
+      const { minimo, maximo } = limitesEscolares(datos.anio, campo, datos.inicio, datos.fin)
+      if (!fechaPermitida(fecha, minimo, maximo)) {
+        setValidacion('Elige una fecha válida: el fin debe ser posterior al inicio y ambos del mismo año.')
+        return
+      }
+      cambiar({ [campo]: fecha }); return
+    }
     if (campo === 'fechaDocumento' || campo === 'fechaAprobacion') { cambiarDetalle({ [campo]: fecha }); return }
     const [, indice, lado] = campo.split('-')
     const clave = detalle.organizacion.startsWith('Trimestres') ? 'trimestres' : 'bimestres'
@@ -167,8 +181,8 @@ export default function PeriodoLectivo() {
 
     <section className="m2p-periodo-anios" aria-label="Años registrados">
       <h2>Periodos lectivos registrados</h2>
-      <button type="button" onClick={()=>setVerCatalogo(!verCatalogo)}>Catálogo de años</button>
-      {verCatalogo&&<div><p>Un año del catálogo no crea un periodo lectivo.</p><label>Año <input aria-label="Año del catálogo" maxLength={4} value={anioNuevo} onChange={e=>setAnioNuevo(e.target.value)}/></label><label>Denominación oficial <input value={denominacion} onChange={e=>setDenominacion(e.target.value)}/></label><button type="button" onClick={()=>{const a=Number(anioNuevo);if(!/^\d{4}$/.test(anioNuevo)||catalogo.some(x=>x.anio===a)){setErrorAnio('Año inválido o duplicado.');return}catalogoAnios.guardar(xs=>[...xs,{anio:a,denominacion:denominacion.trim()}]);setAnioNuevo('');setDenominacion('');setErrorAnio('')}}>Añadir año</button>{errorAnio&&<p role="alert">{errorAnio}</p>}<ul>{catalogo.map(a=><li key={a.anio}>{a.anio} · {a.denominacion||'Pendiente de publicación'} {!lista.some(p=>p.anio===a.anio)&&<button type="button" onClick={()=>catalogoAnios.guardar(xs=>xs.filter(x=>x.anio!==a.anio))}>Eliminar</button>}</li>)}</ul></div>}
+      <button type="button" aria-expanded={verCatalogo} onClick={()=>setVerCatalogo(!verCatalogo)}>Catálogo de años</button>
+
       <div className="m2p-periodo-lista-anios">
         {lista.map(item => <button key={item.id} type="button" aria-pressed={item.id === periodo.id}
           title={item.anio + ' · ' + item.estado} onClick={() => seleccionar(item.id)}>{item.anio}</button>)}
@@ -177,6 +191,8 @@ export default function PeriodoLectivo() {
         <Icono nombre="mas" tam={18} grosor={1.7} color="white" />Registrar año
       </button>
     </section>
+
+      {verCatalogo&&<div className="m2p-periodo-catalogo"><p>Un año del catálogo no crea un periodo lectivo.</p><label>Año <input aria-label="Año del catálogo" maxLength={4} value={anioNuevo} onChange={e=>setAnioNuevo(e.target.value)}/></label><label>Denominación oficial <input value={denominacion} onChange={e=>setDenominacion(e.target.value)}/></label><button type="button" onClick={()=>{const a=Number(anioNuevo);if(!/^\d{4}$/.test(anioNuevo)||catalogo.some(x=>x.anio===a)){setErrorAnio('Año inválido o duplicado.');return}catalogoAnios.guardar(xs=>[...xs,{anio:a,denominacion:denominacion.trim()}]);setAnioNuevo('');setDenominacion('');setErrorAnio('')}}>Añadir año</button>{errorAnio&&<p role="alert">{errorAnio}</p>}<ul>{catalogo.map(a=><li key={a.anio}>{a.anio} · {a.denominacion||'Pendiente de publicación'} {!lista.some(p=>p.anio===a.anio)&&<button type="button" onClick={()=>catalogoAnios.guardar(xs=>xs.filter(x=>x.anio!==a.anio))}>Eliminar</button>}</li>)}</ul></div>}
 
     {registrado === periodo.id ? <PeriodoRegistrado periodo={periodo} onVolver={() => setRegistrado(null)} /> :
     <section className="m2p-periodo-ficha" aria-label={'Periodo lectivo ' + datos.anio}>
@@ -196,7 +212,12 @@ export default function PeriodoLectivo() {
       <div className="m2p-periodo-contenido" role="tabpanel">
         {pestana === 'datos' && <>
           <div className="m2p-periodo-fila">
-            {campoOpciones('anio', 'Año', String(datos.anio), '260px', true)}
+            <label className="m2p-periodo-campo" style={{ flex: 'none', width: '260px' }}>
+              <span className="m2p-periodo-etiqueta">Año</span>
+              <select className="m2p-periodo-valor m2p-periodo-select" value={periodo.id} onChange={e => seleccionar(e.target.value)}>
+                {lista.map(item => <option key={item.id} value={item.id}>{item.anio} · {item.estado}</option>)}
+              </select>
+            </label>
             {campoOpciones('nombre', 'Nombre del periodo lectivo', datos.nombre, '1fr')}
           </div>
           <div className="m2p-periodo-fila">
@@ -211,7 +232,13 @@ export default function PeriodoLectivo() {
         </>}
 
         {pestana === 'calendario' && <>
-          <div className="m2p-periodo-fila">{campoOpciones('organizacion', 'Organización del calendario', detalle.organizacion, '1fr')}</div>
+          <div className="m2p-periodo-fila"><label className="m2p-periodo-campo" style={{ flex: 1 }}>
+              <span className="m2p-periodo-etiqueta">Organización del calendario</span>
+              <select className="m2p-periodo-valor m2p-periodo-select" value={detalle.organizacion} disabled={!editando}
+                onChange={e => { cambiarDetalle({ organizacion: e.target.value as DetallePeriodo['organizacion'] }); setValidacion(null) }}>
+                {ORGANIZACIONES.map(opcion => <option key={opcion} value={opcion}>{opcion}</option>)}
+              </select>
+            </label></div>
           <TablaEtapas etapas={etapasDe(detalle)} activa={editando}
             onFecha={(indice, lado, etapa) => setModal({ tipo: 'calendario', campo: `etapa-${indice}-${lado}`,
               etiqueta: etapa.nombre + ' · ' + (lado === 'inicio' ? 'Inicio' : 'Fin'), valor: etapa[lado] })} />
@@ -256,6 +283,7 @@ export default function PeriodoLectivo() {
       icono={opciones[modal.campo].icono} opciones={opciones[modal.campo].lista}
       onElegir={valor => elegir(modal.campo, valor)} onCerrar={() => setModal(null)} />}
     {modal?.tipo === 'calendario' && <ModalCalendario etiqueta={modal.etiqueta} valor={modal.valor}
+      {...(modal.campo === 'inicio' || modal.campo === 'fin' ? limitesEscolares(datos.anio, modal.campo, datos.inicio, datos.fin) : {})}
       onAplicar={fecha => aplicarFecha(modal.campo, fecha)} onCerrar={() => setModal(null)} />}
     {modal?.tipo === 'confirmar' && <ModalConfirmacion onCerrar={() => setModal(null)}
       onConfirmar={() => { cambiar({ estado: 'Cerrado' }); setModal(null) }} />}
