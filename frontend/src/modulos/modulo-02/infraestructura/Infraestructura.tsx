@@ -4,6 +4,7 @@ import { aulas, nombreSeccion, TURNOS } from '../base/datos'
 import type { Aula, EstadoAula } from '../base/datos'
 import { BotonM2 } from '../base/componentes/Boton'
 import { detalleDe, detalles, estadoVisible, ocupacionDeAula, resumenInfraestructura, seccionDeAula, vacantesDeAula } from './datos'
+import { ubicacionDe, ubicaciones, pisos, pabellones, maximoDe } from './catalogos'
 import { DetalleSalon, RegistrarSalon } from './ModalesSalon'
 import { secciones } from '../base/datos'
 import './infraestructura.css'
@@ -20,9 +21,10 @@ function accionDe(aula: Aula, estado: EstadoAula) {
 
 export default function Infraestructura() {
   const lista = aulas.usar()
-  detalles.usar(); secciones.usar() // la ocupación y el turno se recalculan cuando cambian
+  const det=detalles.usar(), secs=secciones.usar(), u=ubicaciones.usar(), ps=pisos.usar(), pb=pabellones.usar() // la ocupación y el turno se recalculan cuando cambian
   const [cargando, setCargando] = useState(true)
   const [busqueda, setBusqueda] = useState('')
+  const [pisoFiltro,setPisoFiltro]=useState(''),[pabFiltro,setPabFiltro]=useState('')
   const [turno, setTurno] = useState('')
   const [estado, setEstado] = useState('')
   const [aplicado, setAplicado] = useState({ busqueda: '', turno: '', estado: '' })
@@ -35,10 +37,12 @@ export default function Infraestructura() {
   const resumen = resumenInfraestructura(lista)
   const filas = useMemo(() => lista.map(aula => ({ aula, estado: estadoVisible(aula), detalle: detalleDe(aula), seccion: seccionDeAula(aula.id) })).filter(f => {
     const q = normalizar(aplicado.busqueda)
+    const lugar=ubicacionDe(f.aula.id)
+    if(pisoFiltro&&lugar.piso?.id!==pisoFiltro||pabFiltro&&lugar.pabellon?.id!==pabFiltro)return false
     if (aplicado.turno && f.detalle.turno !== aplicado.turno) return false
     if (aplicado.estado && f.estado !== aplicado.estado) return false
     return !q || [f.aula.codigo, f.aula.nombre, f.seccion ? nombreSeccion(f.seccion) : ''].some(x => normalizar(x).includes(q))
-  }), [lista, aplicado])
+  }), [lista, aplicado, det, secs, u, ps, pb, pisoFiltro, pabFiltro])
 
   const paginas = Math.max(Math.ceil(filas.length / POR_PAGINA), 1)
   const actual = Math.min(pagina, paginas)
@@ -65,7 +69,7 @@ export default function Infraestructura() {
   return <div className="m2i">
     <header className="m2i-cabecera">
       <div>
-        <h1>Infraestructura</h1>
+        <h1>Aulas</h1>
         <p>Gestiona los salones registrados, el aforo aprobado por entidad verificadora y las vacantes disponibles por sección.</p>
       </div>
       <BotonM2 className="m2i-registrar" onClick={() => setModal({ tipo: 'registrar' })}>＋ Registrar salón</BotonM2>
@@ -83,6 +87,8 @@ export default function Infraestructura() {
       <p className="m2i-sub">Consulta el salón vinculado, el aforo aprobado con sustento, la ocupación y las vacantes disponibles dentro del aforo.</p>
       <form className="m2i-filtros" onSubmit={ev => { ev.preventDefault(); aplicar() }}>
         <input type="search" aria-label="Buscar por código, salón o sección" placeholder="Buscar por código, salón o sección" value={busqueda} onChange={ev => setBusqueda(ev.target.value)} />
+        <select aria-label="Pabellón" value={pabFiltro} onChange={e=>{setPabFiltro(e.target.value);setPisoFiltro('');setPagina(1)}}><option value="">Todos los pabellones</option>{pb.map(p=><option key={p.id} value={p.id}>{p.nombre}</option>)}</select>
+        <select aria-label="Piso" value={pisoFiltro} onChange={e=>{setPisoFiltro(e.target.value);setPagina(1)}}><option value="">Todos los pisos</option>{ps.filter(p=>!pabFiltro||p.pabellonId===pabFiltro).map(p=><option key={p.id} value={p.id}>{p.nombre} · {pb.find(b=>b.id===p.pabellonId)?.nombre}</option>)}</select>
         <select aria-label="Turno" value={turno} onChange={ev => setTurno(ev.target.value)}>
           <option value="">Turno: Todos</option>
           {TURNOS.map(t => <option key={t} value={t}>Turno: {t}</option>)}
@@ -106,8 +112,8 @@ export default function Infraestructura() {
               const aprobado = aula.aforoAprobado
               return <tr key={aula.id}>
                 <td data-label="Código">{aula.codigo}</td>
-                <td data-label="Salón">{aula.nombre}</td>
-                <td data-label="Sección">{seccion ? nombreSeccion(seccion).replace('.º', '.°') : sinNumero}</td>
+                <td data-label="Salón">{aula.nombre}<br/><small>{ubicacionDe(aula.id).pabellon?.nombre} · {ubicacionDe(aula.id).piso?.nombre}</small></td>
+                <td data-label="Sección">{seccion ? nombreSeccion(seccion).replace('.º', '.°') + ' · Máx. '+maximoDe(seccion) : sinNumero}</td>
                 <td data-label="Turno">{detalle.turno}</td>
                 <td data-label="Estado"><span className={'m2i-estado m2i-estado-' + est.toLowerCase()}>{est}</span></td>
                 <td data-label="Aforo aprobado">{aprobado ? aula.aforo : sinNumero}</td>

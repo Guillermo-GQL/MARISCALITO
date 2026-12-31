@@ -3,6 +3,7 @@ import { BotonM2 } from '../base/componentes/Boton'
 import { CerrarModal, ModalM2 } from '../base/componentes/Modal'
 import { cursos, grados, niveles, planCursos, type Curso } from '../base/datos'
 import { irM2, parametrosRuta, useHashM2 } from '../base/rutas'
+import { validarCatalogoCurso } from './modelo'
 import { BLOQUE_GENERAL, PieCursos, gradosCurso, tipoCurso, type CursoCatalogo } from './elementosCursos'
 import alerta from './recursos/alerta.svg'
 import candado from './recursos/candado.svg'
@@ -26,7 +27,7 @@ function EditorCurso({ existente, catalogo }: { existente?: CursoCatalogo; catal
   const [formulario, setFormulario] = useState({
     codigo: existente?.codigo ?? '', nombre: existente?.nombre ?? '', tipo: existente?.tipo ?? 'Taller' as Curso['tipo'],
     nivelId: nivelInicial, bloque: existente?.bloque ?? BLOQUE_GENERAL,
-    gradoIds: existente?.gradoIds ?? listaGrados.filter(g => g.nivelId === nivelInicial).map(g => g.id),
+    gradoIds: existente?.gradoIds ?? listaGrados.filter(g => g.nivelId === nivelInicial && g.estado==='Activo').map(g => g.id),
   })
   const [interaccion, setInteraccion] = useState(false)
   const [error, setError] = useState('')
@@ -41,6 +42,8 @@ function EditorCurso({ existente, catalogo }: { existente?: CursoCatalogo; catal
     setInteraccion(true)
     const nombre = formulario.nombre.trim()
     if (repetido) return
+    const problema=validarCatalogoCurso(codigo,nombre,formulario.gradoIds,formulario.nivelId,existente?.id)
+    if(problema){setError(problema);return}
     if (!codigo || !nombre || !formulario.gradoIds.length) {
       setError('Completa el código, el nombre y al menos un grado.')
       return

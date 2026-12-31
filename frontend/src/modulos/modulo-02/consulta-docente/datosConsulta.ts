@@ -24,7 +24,7 @@ export function filtrosIniciales(datos: DatosConsulta, parametros: Record<string
   }
 }
 
-export function consultarDocente(datos: DatosConsulta, filtros: FiltrosConsulta) {
+export function consultarDocente(datos: DatosConsulta, filtros: FiltrosConsulta, soloPublicados=false) {
   const docente = datos.docentes.find(d => d.id === filtros.docenteId)
   const areas = datos.especialidades.filter(e => docente?.especialidadIds.includes(e.id))
   const especialidad = areas.find(e => e.id === filtros.especialidadId)
@@ -39,7 +39,7 @@ export function consultarDocente(datos: DatosConsulta, filtros: FiltrosConsulta)
       return { ...asignacion, curso: curso?.nombre ?? '—', grado: grado?.corto ?? '—', seccion: seccion?.letra ?? '—',
         salon: aula?.codigo ?? '—', especialidad: areas.find(e => e.cursoIds.includes(asignacion.cursoId))?.nombre ?? '—' }
     })
-  const horariosDelPeriodo = datos.horarios.filter(h => h.periodoId === filtros.periodoId && h.estado !== 'Inactivo')
+  const horariosDelPeriodo = datos.horarios.filter(h => h.periodoId === filtros.periodoId && (soloPublicados?h.estado==='Publicado':h.estado !== 'Inactivo'))
   const bloquesDelPeriodo = datos.bloques.filter(b => horariosDelPeriodo.some(h => h.id === b.horarioId))
   const ocupaciones = datos.programaciones.flatMap(p => {
     const bloque = bloquesDelPeriodo.find(b => b.id === p.bloqueId)

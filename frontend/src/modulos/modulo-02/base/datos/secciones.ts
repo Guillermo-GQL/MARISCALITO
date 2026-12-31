@@ -13,7 +13,7 @@ const base = (id: string, aulaId: string, extra: Partial<Seccion> = {}): Seccion
 export const secciones = crearAlmacen<Seccion[]>([
   base('1A', 'A-101', { solicitudes: 25, matriculados: 12, reserva: 2, tutor: 'María Quispe' }),
   base('1B', 'A-102', { solicitudes: 13, matriculados: 14, reserva: 2, tutor: 'Carlos Medina' }),
-  base('2A', 'A-201', { solicitudes: 24, matriculados: 13, reserva: 2, tutor: 'Ana Torres' }),
+  base('2A', 'A-201', { solicitudes: 24, matriculados: 26, maximoAutorizado: 30, reserva: 2, tutor: 'Ana Torres' }),
   base('2B', 'A-202', { estado: 'Propuesta', solicitudes: 8, matriculaHabilitada: true }),
   base('3A', 'A-301', { matriculados: 11, reserva: 2, tutor: 'Elena Paredes' }),
   base('3B', 'A-302'),

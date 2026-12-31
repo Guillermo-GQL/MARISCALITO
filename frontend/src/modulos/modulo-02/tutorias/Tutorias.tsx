@@ -75,6 +75,7 @@ function NuevaTutoria({ onCerrar, onGuardada }: { onCerrar: () => void; onGuarda
       <Seleccion id="m2t-seccion" etiqueta="Sección" valor={f.seccionId} onCambio={v => cambiar('seccionId', v)}
         placeholder={sinSecciones ? 'Sin secciones disponibles' : 'Seleccionar sección'} deshabilitado={!f.periodoId || !f.gradoId || sinSecciones}
         opciones={secs.map(s => ({ valor: s.id, texto: nombreSeccion(s) + (tutorActivoDeSeccion(s.periodoId, s.id) ? ' · con tutor' : '') }))} />
+      <label className="m2t-campo">Desde<input type="date" value={f.desde??""} onChange={e=>cambiar("desde",e.target.value)}/></label><label className="m2t-campo">Hasta<input type="date" value={f.hasta??""} onChange={e=>cambiar("hasta",e.target.value)}/></label>
       <div className="m2t-campo">
         <label htmlFor="m2t-observacion">Observación (opcional)</label>
         <input id="m2t-observacion" value={f.observacion} placeholder="Agregar una nota sobre la tutoría" onChange={e => cambiar('observacion', e.target.value)} />
@@ -93,6 +94,8 @@ function NuevaTutoria({ onCerrar, onGuardada }: { onCerrar: () => void; onGuarda
 /* ── Gestionar tutoría ── */
 
 function GestionarTutoria({ tutoria, onCerrar, onGuardada }: { tutoria: Tutoria; onCerrar: () => void; onGuardada: (mensaje: string) => void }) {
+  const [fechaCambio,setFechaCambio]=useState('')
+  const historial=tutorias.usar()
   const [docenteId, setDocenteId] = useState(tutoria.docenteId)
   const [estado, setEstado] = useState<Tutoria['estado']>(tutoria.estado)
   const [error, setError] = useState<string | null>(null)
@@ -106,19 +109,22 @@ function GestionarTutoria({ tutoria, onCerrar, onGuardada }: { tutoria: Tutoria;
     if (!seccion) return
     const problema = validarTutoria({ periodoId: tutoria.periodoId, gradoId: seccion.gradoId, seccionId: tutoria.seccionId, docenteId, observacion: '' }, estado, tutoria.id)
     if (problema) { setError(problema); return }
-    actualizarTutoria(tutoria.id, { docenteId, estado })
+    if(docenteId!==tutoria.docenteId&&!confirm('¿Confirmas el reemplazo y cierre del tramo anterior?'))return
+    const fallo=actualizarTutoria(tutoria.id, { docenteId, estado },fechaCambio)
+    if(fallo){setError(fallo);return}
     onGuardada('Tutoría de ' + nombreSeccion(seccion) + ' actualizada.')
   }
 
   return <ModalM2 titulo="Gestionar tutoría" onCerrar={onCerrar} className="m2t-modal m2t-modal-gestionar">
     <CerrarModal onClick={onCerrar} />
     <h2 className="m2t-modal-titulo">Gestionar tutoría</h2>
-    <p className="m2t-modal-sub">Consulta y actualiza los datos de la tutoría asignada.</p>
+    <p className="m2t-modal-sub">Consulta y actualiza los datos de la tutoría asignada.</p><details><summary>Historial de tutoría</summary>{historial.filter(t=>t.periodoId===tutoria.periodoId&&t.seccionId===tutoria.seccionId).map(t=><p key={t.id}>{listaDocentes.find(d=>d.id===t.docenteId)?.nombres} · {t.desde??periodo?.fechaInicio} – {t.hasta??periodo?.fechaFin} · {t.estado}</p>)}</details>
     <div className="m2t-formulario">
       <div className="m2t-completo">
         <Seleccion id="m2t-g-docente" etiqueta="Tutor responsable" valor={docenteId} onCambio={v => { setError(null); setDocenteId(v) }} placeholder="Seleccionar docente"
           opciones={opcionesDocente.map(d => ({ valor: d.id, texto: nombreDocente(d) }))} />
       </div>
+      {docenteId!==tutoria.docenteId&&<label className="m2t-campo">Fecha del reemplazo<input type="date" value={fechaCambio} onChange={e=>setFechaCambio(e.target.value)}/></label>}
       <DatoFijo id="m2t-g-seccion" etiqueta="Sección" valor={seccion ? nombreSeccion(seccion) : '—'} />
       <DatoFijo id="m2t-g-estudiantes" etiqueta="Estudiantes a cargo" valor={seccion?.matriculados != null ? String(seccion.matriculados) : '—'} />
       <DatoFijo id="m2t-g-periodo" etiqueta="Periodo lectivo" valor={periodo ? String(periodo.anio) : '—'} />

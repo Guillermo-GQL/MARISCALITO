@@ -31,7 +31,7 @@ function Consulta({ vista, personal = false }: { vista: Vista; personal?: boolea
   const [sinClases, setSinClases] = useState(false)
   const periodo = datos.periodos.find(p => p.id === filtros.periodoId)
   const docente = datos.docentes.find(d => d.id === filtros.docenteId)
-  const resultado = consultarDocente(datos, aplicados)
+  const resultado = consultarDocente(datos, aplicados, personal)
   const nombre = resultado.docente ? nombreDocente(resultado.docente) : ''
   const horario = vista === 'horario'
   const fechaInicio = periodo?.fechaInicio ?? ''

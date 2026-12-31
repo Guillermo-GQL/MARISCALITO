@@ -5,9 +5,9 @@ export const DIAS: DiaSemana[] = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Vi
 
 /** Fuente única de horarios por sección (periodo 2026). 2B aún no tiene horario (caso "sin horario"). */
 export const horarios = crearAlmacen<Horario[]>([
-  { id: 'H-1A', periodoId: 'P2026', seccionId: '1A', estado: 'Publicado' },
+  { id: 'H-1A', periodoId: 'P2026', seccionId: '1A', estado: 'Borrador' },
   { id: 'H-1B', periodoId: 'P2026', seccionId: '1B', estado: 'Borrador' },
-  { id: 'H-2A', periodoId: 'P2026', seccionId: '2A', estado: 'Publicado' },
+  { id: 'H-2A', periodoId: 'P2026', seccionId: '2A', estado: 'Borrador' },
 ])
 
 const b = (horarioId: string, n: number, dia: DiaSemana, inicio: string, fin: string): Bloque =>

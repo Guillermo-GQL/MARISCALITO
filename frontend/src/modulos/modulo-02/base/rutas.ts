@@ -48,10 +48,13 @@ const de = (entregable: string, titulo: string, extra: Partial<DefinicionRuta> =
 export const CATALOGO_M2: Record<RutaM2, RutaCatalogo> = {
   acceso: de('M2-01', 'Iniciar sesión', { sinMenu: true, perfiles: ['coordinador', 'docente'] }),
   panel: de('M2-01', 'Panel académico'),
-  periodos: de('M2-02', 'Periodo lectivo'),
+  periodos: de('M2-02', 'Periodos lectivos'),
+  'periodos/calendario': de('M2-02', 'Calendario escolar'),
   'niveles-grados': de('M2-03', 'Niveles y grados'),
   secciones: de('M2-03', 'Secciones y apertura'),
-  infraestructura: de('M2-04', 'Infraestructura'),
+  infraestructura: de('M2-04', 'Aulas'),
+  'infraestructura/pabellones': de('M2-04', 'Pabellones'),
+  'infraestructura/pisos': de('M2-04', 'Pisos'),
   cursos: de('M2-05', 'Catálogo de cursos'),
   'plan-curricular': de('M2-05', 'Cursos por periodo y grado'),
   especialidades: de('M2-06', 'Especialidades'),
@@ -111,17 +114,17 @@ export interface EntradaMenu {
 
 /** Menú del coordinador tal como está en Figma (C2N · Navegación local). */
 const MENU_COORDINADOR: EntradaMenu[] = [
-  { id: 'panel', titulo: 'Panel de inicio', icono: 'panel', ruta: 'panel' },
-  { id: 'periodo', titulo: 'Periodo lectivo', icono: 'periodo', ruta: 'periodos' },
+  { id: 'panel', titulo: 'Panel principal', icono: 'panel', ruta: 'panel' },
+  { id: 'periodo', titulo: 'Periodo lectivo', icono: 'periodo', ruta: 'periodos', hijos: [{ ruta: 'periodos', titulo: 'Periodos lectivos' }, { ruta: 'periodos/calendario', titulo: 'Calendario escolar' }] },
+  { id: 'infraestructura', titulo: 'Infraestructura', icono: 'infraestructura', ruta: 'infraestructura', hijos: [{ruta:'infraestructura/pabellones',titulo:'Pabellones'},{ruta:'infraestructura/pisos',titulo:'Pisos'},{ruta:'infraestructura',titulo:'Aulas'}] },
   {
-    id: 'niveles', titulo: 'Niveles, Grados', tituloLinea2: 'y Secciones', icono: 'niveles', ruta: 'niveles-grados',
+    id: 'niveles', titulo: 'Niveles, grados y secciones', icono: 'niveles', ruta: 'niveles-grados',
     hijos: [
       { ruta: 'niveles-grados', titulo: 'Niveles y grados' },
       { ruta: 'secciones', titulo: 'Secciones y apertura' },
       { ruta: 'horarios', titulo: 'Horarios por sección' },
     ],
   },
-  { id: 'infraestructura', titulo: 'Infraestructura', icono: 'infraestructura', ruta: 'infraestructura' },
   {
     id: 'cursos', titulo: 'Cursos', icono: 'cursos', ruta: 'cursos',
     hijos: [
@@ -144,7 +147,6 @@ const MENU_COORDINADOR: EntradaMenu[] = [
       { ruta: 'reportes/secciones', titulo: 'Consulta de secciones' },
       { ruta: 'consulta-docente', titulo: 'Consulta por docente' },
       { ruta: 'horario-docente', titulo: 'Horario por docente' },
-      { ruta: 'reportes/resumen', titulo: 'Resumen académico' },
     ],
   },
 ]

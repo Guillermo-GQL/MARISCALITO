@@ -49,6 +49,7 @@ export interface Seccion {
   periodoId: string
   /** Solicitudes únicas de apertura (null = no aplica). Sin dato: la sección no está en revisión de apertura. */
   solicitudes?: number | null
+  maximoAutorizado?: number // tope operativo de la sección, independiente del aforo
   matriculados?: number
   /** Vacantes reservadas (PCD) dentro del aforo aprobado. */
   reserva?: number
@@ -106,7 +107,10 @@ export interface Especialidad {
 
 export type CondicionDocente = 'Nombrado' | 'Contratado'
 
+export type TipoDocumentoDocente = 'DNI' | 'Carné de extranjería' | 'Pasaporte'
+
 export interface Docente {
+  tipoDocumento?: TipoDocumentoDocente
   id: string // D01
   dni: string
   nombres: string
@@ -135,6 +139,8 @@ export interface Asignacion {
 
 export interface Tutoria {
   id: string
+  desde?: string
+  hasta?: string
   periodoId: string
   seccionId: string
   docenteId: string
@@ -174,8 +180,11 @@ export interface Programacion {
 /** Cambio autorizado de una programación (historial). */
 export interface CambioHorario {
   id: string
-  programacionId: string
-  tipo: 'Día' | 'Bloque' | 'Docente' | 'Sección' | 'Aula'
+  programacionId?: string
+  horarioId?: string
+  periodoId?: string
+  seccionId?: string
+  tipo: 'Día' | 'Bloque' | 'Docente' | 'Sección' | 'Aula' | 'Estado'
   antes: string
   despues: string
   motivo: string

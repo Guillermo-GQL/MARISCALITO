@@ -1,0 +1,2 @@
+/* La selección de pabellón es de solo lectura al editar un piso. */
+.m2p-modal-piso .m2p-form select:disabled { background:#f8fafc; color:#94a3b8; cursor:not-allowed; opacity:1; }
