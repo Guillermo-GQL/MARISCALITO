@@ -6,7 +6,7 @@ const NOMBRES = ['Primero', 'Segundo', 'Tercero', 'Cuarto', 'Quinto']
 /** Fuente única de grados (SEC-1 a SEC-5). */
 export const grados = crearAlmacen<Grado[]>(NOMBRES.map((nombre, i) => ({
   id: 'SEC-' + (i + 1),
-  codigo: 'SEC-' + (i + 1),
+  codigo: 'SEC-' + String(i + 1).padStart(2, '0'),
   numero: i + 1,
   corto: i + 1 + '.º',
   denominacion: nombre + ' de secundaria',
