@@ -4,7 +4,8 @@ import { aulas, nombreSeccion, TURNOS } from '../base/datos'
 import { BotonM2 } from '../base/componentes/Boton'
 import { detalleDe, detalles, estadoVisible, ocupacionDeAula, resumenInfraestructura, seccionDeAula, vacantesDeAula } from './datos'
 import { ubicacionDe, ubicaciones, pisos, pabellones, maximoDe } from './catalogos'
-import { DetalleSalon, RegistrarSalon } from './ModalesSalon'
+import { RegistrarSalon } from './ModalesSalon'
+import { irM2 } from '../base/rutas'
 import { EditarAula, VincularAula } from './AccionesAula'
 import './acciones-aula.css'
 import { secciones } from '../base/datos'
@@ -24,7 +25,7 @@ export default function Infraestructura() {
   const [estado, setEstado] = useState('')
   const [aplicado, setAplicado] = useState({ busqueda: '', turno: '', estado: '' })
   const [pagina, setPagina] = useState(1)
-  const [modal, setModal] = useState<{ tipo: 'registrar' } | { tipo: 'editar' | 'detalle' | 'vincular'; id: string } | null>(null)
+  const [modal, setModal] = useState<{ tipo: 'registrar' } | { tipo: 'editar' | 'vincular'; id: string } | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   useEffect(() => { const t = setTimeout(() => setCargando(false), 350); return () => clearTimeout(t) }, [])
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 4000); return () => clearTimeout(t) }, [aviso])
@@ -116,7 +117,7 @@ export default function Infraestructura() {
                 <td data-label="Ocupados">{ocupacionDeAula(aula.id)}</td>
                 <td data-label="Disponibles">{aprobado && est !== 'Inactivo' ? vacantesDeAula(aula.id) : sinNumero}</td>
                 <td data-label="Acciones"><div className="m2i-acciones-aula">
-                  <button type="button" className="m2i-accion" onClick={() => setModal({ tipo: 'detalle', id: aula.id })} aria-label={'Detalle ' + aula.codigo}>Detalle</button>
+                  <button type="button" className="m2i-accion" onClick={() => irM2('infraestructura/detalle', { id:aula.id })} aria-label={'Detalle ' + aula.codigo}>Detalle</button>
                   <button type="button" className="m2i-accion" onClick={() => setModal({ tipo: 'vincular', id: aula.id })} aria-label={'Vincular ' + aula.codigo}>Vincular</button>
                   <button type="button" className="m2i-accion" onClick={() => setModal({ tipo: 'editar', id: aula.id })} aria-label={'Editar ' + aula.codigo}>Editar</button>
                 </div></td>
@@ -166,7 +167,6 @@ export default function Infraestructura() {
     {modal?.tipo === 'registrar' && <RegistrarSalon onCerrar={() => setModal(null)} onGuardado={m => { setModal(null); setAviso(m) }} />}
     {modal?.tipo === 'editar' && aulaModal && <EditarAula aula={aulaModal} onCerrar={() => setModal(null)} onGuardado={m => { setModal(null); setAviso(m) }} />}
     {modal?.tipo === 'vincular' && aulaModal && <VincularAula aula={aulaModal} onCerrar={() => setModal(null)} onGuardado={m => { setModal(null); setAviso(m) }} />}
-    {modal?.tipo === 'detalle' && aulaModal && <DetalleSalon aula={aulaModal} onCerrar={() => setModal(null)} onEditar={() => setModal({ tipo: 'editar', id: aulaModal.id })} />}
   </div>
 }
 

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { aulas, nombreSeccion, periodos, secciones, TURNOS, type Aula } from '../base/datos'
 import { BotonM2 } from '../base/componentes/Boton'
 import { CerrarModal, ModalM2 } from '../base/componentes/Modal'
-import { maximoDe, pabellones, pisos, ubicacionDe, ubicacionOperativa } from './catalogos'
+import { evidenciaVacia, type EvidenciaCapacidad, maximoDe, pabellones, pisos, ubicacionDe, ubicacionOperativa } from './catalogos'
 import { detalleDe } from './datos'
 import { edicionDeAula, guardarEdicionAula, guardarVinculoAula, type EdicionAula, type VinculoAula } from './modeloAulas'
 import './pabellones.css'
@@ -10,14 +10,25 @@ import './acciones-aula.css'
 
 type Props = { aula: Aula; onCerrar: () => void; onGuardado: (mensaje: string) => void }
 
-function Campo({ etiqueta, obligatorio, error, children }: { etiqueta: string; obligatorio?: boolean; error?: string; children: ReactNode }) {
+export function Campo({ etiqueta, obligatorio, error, children }: { etiqueta: string; obligatorio?: boolean; error?: string; children: ReactNode }) {
   return <label>{etiqueta} {obligatorio && <span>*</span>}{children}{error && <small role="alert">{error}</small>}</label>
 }
 function Pie({ cerrar, texto }: { cerrar: () => void; texto: string }) {
   return <div className="m2p-acciones"><BotonM2 variante="secundario" onClick={cerrar}>Cancelar</BotonM2><BotonM2 className="m2p-dorado" type="submit">▣ {texto}</BotonM2></div>
 }
-function Nota({ children }: { children: ReactNode }) {
+export function Nota({ children }: { children: ReactNode }) {
   return <div className="m2p-nota"><span aria-hidden="true">⛨</span><p>{children}</p></div>
+}
+
+export function VerificacionesCapacidad({ valor, cambiar }: { valor:EvidenciaCapacidad; cambiar:(valor:EvidenciaCapacidad)=>void }) {
+  const opciones = [
+    ['seguridad','Seguridad física y rutas de evacuación verificadas sin obstrucción.'],
+    ['accesibilidad','Accesibilidad del aula y recorrido preservados para estudiantes con discapacidad.'],
+    ['mobiliario','Disponibilidad de mobiliario y apoyos coordinables confirmada.'],
+  ] as const
+  return <fieldset className="m2a-verificaciones"><legend>Verificaciones obligatorias previas al incremento</legend>
+    {opciones.map(([k,etiqueta])=><label key={k}><input type="checkbox" checked={valor[k]} onChange={e=>cambiar({...valor,[k]:e.target.checked})}/>{etiqueta}</label>)}
+  </fieldset>
 }
 
 export function EditarAula({ aula, onCerrar, onGuardado }: Props) {
@@ -69,7 +80,7 @@ export function VincularAula({ aula, onCerrar, onGuardado }: Props) {
   const p = ps.find(x => x.estado === 'Vigente') ?? ps.find(x => x.estado !== 'Cerrado')
   const turno = detalleDe(aula).turno
   const vinculo = ss.find(s => s.aulaId === aula.id && s.periodoId === p?.id && s.turno === turno && s.estado !== 'Inactiva')
-  const [f, setF] = useState<VinculoAula>({ periodoId: p?.id ?? '', seccionId: vinculo?.id ?? '', maximo: vinculo ? String(maximoDe(vinculo)) : '', motivo: '', referencia: '', responsable: '' })
+  const [f, setF] = useState<VinculoAula>({ periodoId: p?.id ?? '', seccionId: vinculo?.id ?? '', maximo: vinculo ? String(maximoDe(vinculo)) : '', motivo: '', referencia: '', responsable: '', evidencia:evidenciaVacia() })
   const [error, setError] = useState('')
   const cambiar = (valor: Partial<VinculoAula>) => { setF(x => ({ ...x, ...valor })); setError('') }
   const vinculada = ss.find(s => s.aulaId === aula.id && s.periodoId === f.periodoId && s.turno === turno && s.estado !== 'Inactiva')
@@ -84,11 +95,11 @@ export function VincularAula({ aula, onCerrar, onGuardado }: Props) {
       <div className="m2p-form">
         <Campo etiqueta="Periodo lectivo" obligatorio><select value={f.periodoId} onChange={e => {
           const s = ss.find(x => x.periodoId === e.target.value && x.aulaId === aula.id && x.turno === turno && x.estado !== 'Inactiva')
-          cambiar({ periodoId: e.target.value, seccionId: s?.id ?? '', maximo: s ? String(maximoDe(s)) : '', motivo:'', referencia:'', responsable:'' })
+          cambiar({ periodoId: e.target.value, seccionId: s?.id ?? '', maximo: s ? String(maximoDe(s)) : '', motivo:'', referencia:'', responsable:'', evidencia:evidenciaVacia() })
         }}><option value="">Seleccione periodo</option>{ps.filter(p => p.estado !== 'Cerrado').map(p => <option key={p.id} value={p.id}>{p.anio} ({p.estado})</option>)}</select></Campo>
         <Campo etiqueta="Sección" obligatorio><select value={f.seccionId} onChange={e => {
           const s = opciones.find(x => x.id === e.target.value)
-          cambiar({ seccionId: e.target.value, maximo: s ? String(maximoDe(s)) : '', motivo:'', referencia:'', responsable:'' })
+          cambiar({ seccionId: e.target.value, maximo: s ? String(maximoDe(s)) : '', motivo:'', referencia:'', responsable:'', evidencia:evidenciaVacia() })
         }}><option value="">Seleccione sección</option>{opciones.map(s => <option key={s.id} value={s.id}>{nombreSeccion(s)} · {s.estado}{s.aulaId ? ' · ' + (aa.find(a => a.id === s.aulaId)?.codigo ?? s.aulaId) : ''}</option>)}</select></Campo>
         <Campo etiqueta="Matriculados (M3 · solo lectura)"><input readOnly value={seleccion ? String(seleccion.matriculados ?? 0) : '—'}/></Campo>
         <Campo etiqueta="Máximo autorizado" obligatorio><input type="number" min={1} max={aula.aforo} value={f.maximo} onChange={e => cambiar({ maximo:e.target.value })}/></Campo>
@@ -96,6 +107,8 @@ export function VincularAula({ aula, onCerrar, onGuardado }: Props) {
           <Campo etiqueta="Motivo" obligatorio><input value={f.motivo} onChange={e => cambiar({motivo:e.target.value})}/></Campo>
           <Campo etiqueta="Referencia de autorización de Dirección" obligatorio><input value={f.referencia} onChange={e => cambiar({referencia:e.target.value})}/></Campo>
           <Campo etiqueta="Responsable" obligatorio><input value={f.responsable} onChange={e => cambiar({responsable:e.target.value})}/></Campo>
+          <Campo etiqueta="Fecha de autorización" obligatorio><input type="date" value={f.evidencia?.fechaAutorizacion ?? ''} onChange={e=>cambiar({evidencia:{...(f.evidencia ?? evidenciaVacia()),fechaAutorizacion:e.target.value}})}/></Campo>
+          <VerificacionesCapacidad valor={f.evidencia ?? evidenciaVacia()} cambiar={evidencia=>cambiar({evidencia})}/>
         </>}
       </div>
       {anterior && anterior.id !== aula.id && <Nota>Al guardar, la sección cambiará del aula {anterior.codigo} al aula {aula.codigo}. Su matrícula no se modifica.</Nota>}

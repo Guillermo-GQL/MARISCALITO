@@ -1,0 +1,45 @@
+/* Pantalla de detalle Stitch; no cambia el listado ni el menú compartido. */
+.m2ad {padding:12px 0 24px;color:#0f172a;font-family:'Inter Variable',Inter,Arial,sans-serif}
+.m2ad *, .m2ad-ajuste * {box-sizing:border-box}
+.m2ad h1,.m2ad h2,.m2ad p,.m2ad dl,.m2ad dd{margin:0}
+.m2ad-cabecera,.m2ad-panel header,.m2ad-desglose header {display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.m2ad-cabecera h1 {font-size:25px;font-weight:700;line-height:1.3;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.m2ad-cabecera p {font-size:13px;color:#64748b;margin-top:5px}
+.m2ad-botones {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.m2ad .m2-boton {min-width:0;width:auto;height:36px;border-radius:5px!important;font-size:12px!important}
+.m2ad .m2-boton-principal {background:#1d2996;border-color:#1d2996!important}
+.m2ad .m2-boton-principal:hover {background:#142071}
+.m2ad-estado {display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;white-space:nowrap;border-radius:12px;padding:4px 9px;background:#fff;color:#64748b}
+.m2ad-estado:before {content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.m2ad-estado-activo,.m2ad-verde {color:#15803d!important}
+.m2ad-estado-sobreaforo {color:#b91c1c}
+.m2ad-indicadores {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+.m2ad-tarjeta {background:#fff;border:1px solid #e5eaf0;border-radius:7px;box-shadow:0 1px 2px #14213d08;min-width:0}
+.m2ad-indicador {padding:16px;display:flex;flex-direction:column;gap:6px}
+.m2ad-indicador span,.m2ad-indicador small,.m2ad-panel header small,.m2ad-dato dt,.m2ad-desglose small {color:#64748b;font-size:12px;line-height:1.45}
+.m2ad-indicador strong {font-size:22px;line-height:1.25;font-weight:700;overflow-wrap:anywhere}
+.m2ad-paneles {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px;align-items:stretch}
+.m2ad-panel {padding:16px}
+.m2ad-panel>header {padding-bottom:12px;border-bottom:1px solid #edf1f5;align-items:center}
+.m2ad-panel h2 {font-size:16px;font-weight:650;line-height:1.35}
+.m2ad-datos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px!important}
+.m2ad-datos-una {grid-template-columns:1fr}
+.m2ad-dato dd {font-size:13px;color:#334155;line-height:1.5;overflow-wrap:anywhere}
+.m2ad-desglose {margin-top:14px;padding:12px;border-radius:6px;background:#eff5fa;font-size:13px;line-height:1.5}
+.m2ad-desglose header {margin-bottom:6px}
+.m2ad-desglose header strong {font-size:12px}
+.m2ad-desglose p {margin:6px 0}
+.m2ad-volver {display:inline-flex;align-items:center;margin-top:18px;background:#fff;border:1px solid #e5eaf0;padding:9px 12px;border-radius:5px;color:#334155;text-decoration:none;font-size:12px}
+.m2ad-aviso {margin-top:12px!important;padding:10px 12px;background:#ecfdf5;color:#166534;border-radius:5px;font-size:13px}
+.m2p-modal.m2ad-ajuste {width:780px}
+.m2ad-form {gap:12px 15px}
+.m2ad-contexto,.m2ad-lectura,.m2ad-maximo-fila {grid-column:1/-1;display:grid;gap:9px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.m2ad-lectura {padding:10px;background:#eff5fa;border:1px solid #e5eaf0;border-radius:6px}
+.m2ad-lectura span,.m2ad-lectura strong {display:block;font-size:12px;line-height:1.4}
+.m2ad-lectura span {color:#64748b}
+.m2ad-maximo-fila {grid-template-columns:1fr 2.5fr}
+.m2ad-rango {color:#64748b;font-size:11px;display:block;margin-top:5px}
+.m2ad-error {color:#b91c1c;border:1px solid #f4b4b4;background:#fff7f7;padding:8px 10px;border-radius:5px;font-size:12px;margin-top:12px!important}
+.m2ad-ajuste .m2p-dorado:disabled {background:#f2d9a0!important;border-color:#f2d9a0!important;color:#7b7567!important;cursor:not-allowed;opacity:0.8}
+@media(max-width:1050px){.m2ad-cabecera{flex-direction:column}.m2ad-botones{justify-content:flex-start}.m2ad-indicadores{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.m2ad-paneles,.m2ad-datos{grid-template-columns:1fr}.m2ad-contexto,.m2ad-lectura{grid-template-columns:repeat(2,minmax(0,1fr))}.m2ad-maximo-fila{grid-template-columns:1fr}.m2ad-indicador strong{font-size:18px}}

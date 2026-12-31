@@ -47,7 +47,7 @@ test('Vincular: matrícula M3 intacta, límites, autorización y no duplicidad',
  assert.ok(guardarVinculoAula('A-201',vinculo('2A','25')))
  assert.ok(guardarVinculoAula('A-201',vinculo('2A','33')))
  assert.ok(guardarVinculoAula('A-201',vinculo('2A','31')))
- assert.equal(guardarVinculoAula('A-201',vinculo('2A','31',{motivo:'Ajuste',referencia:'DIR-QA',responsable:'Dirección'})),null)
+ assert.equal(guardarVinculoAula('A-201',vinculo('2A','31',{motivo:'Ajuste',referencia:'DIR-QA',responsable:'Dirección',evidencia:{fechaAutorizacion:'2026-03-20',seguridad:true,accesibilidad:true,mobiliario:true}})),null)
  assert.equal(s('2A').matriculados,26)
  assert.equal(maximoDe(s('2A')),31)
  assert.ok(guardarVinculoAula('A-201',vinculo('2B','15')))

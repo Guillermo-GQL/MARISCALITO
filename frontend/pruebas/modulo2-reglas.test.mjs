@@ -15,7 +15,7 @@ test('Aforo, máximo y matrícula son independientes; ajuste autorizado',()=>{
  assert.ok(ajustarCapacidad('2A','P2026',25,'','',''))
  assert.ok(ajustarCapacidad('2A','P2026',35,'','',''))
  assert.ok(ajustarCapacidad('2A','P2026',31,'','',''))
- assert.equal(ajustarCapacidad('2A','P2026',31,'Ajuste demo','RES-DEMO','Dirección'),null)
+ assert.equal(ajustarCapacidad('2A','P2026',31,'Ajuste demo','RES-DEMO','Dirección',{fechaAutorizacion:'2026-03-20',seguridad:true,accesibilidad:true,mobiliario:true}),null)
  assert.equal(sec().matriculados,26)
  assert.equal(vacantesDeAula('A-201'),5)
  assert.equal(filasDelPeriodo('P2026').find(s=>s.id==='2A')?.vacantes,5)
