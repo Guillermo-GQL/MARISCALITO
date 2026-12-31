@@ -10,8 +10,10 @@ export const ORGANIZACIONES: Organizacion[] = ['Trimestres · 3 etapas', 'Bimest
 
 export interface Etapa { nombre: string; inicio: string; fin: string } // fechas dd/mm/aaaa
 
-export const catalogoAnios=crearAlmacen(periodos.leer().map(p=>({anio:p.anio,denominacion:''})))
+export const catalogoAnios=crearAlmacen([...periodos.leer().map(p=>({anio:p.anio,denominacion:''})), {anio:Math.max(...periodos.leer().map(p=>p.anio))+1,denominacion:''}])
 export interface DetallePeriodo {
+  turnoIds?: string[]
+  gradoIds?: string[]
   feriados?: {fecha:string;descripcion:string}[]
   organizacion: Organizacion
   trimestres: Etapa[]
@@ -58,7 +60,7 @@ export const detallesPeriodo = crearAlmacen<Record<string, DetallePeriodo>>(
 )
 
 /** Periodo que se muestra al entrar en Periodo lectivo (Figma: 2028). */
-export const periodoSeleccionado = crearAlmacen('P2028')
+export const periodoSeleccionado = crearAlmacen('P2026')
 
 // ── Fechas dd/mm/aaaa ──
 export const aFecha = (texto: string) => {

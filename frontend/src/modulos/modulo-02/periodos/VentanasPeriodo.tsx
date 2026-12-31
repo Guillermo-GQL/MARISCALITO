@@ -11,7 +11,7 @@ const DIAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 export function ModalCalendario({ etiqueta, valor, minimo, maximo, onAplicar, onCerrar }: {
   etiqueta: string; valor: string; minimo?: string; maximo?: string; onAplicar: (fecha: string) => void; onCerrar: () => void
 }) {
-  const inicial = aFecha(valor)
+  const inicial = fechaPermitida(valor) ? aFecha(valor) : new Date()
   const [mes, setMes] = useState({ anio: inicial.getFullYear(), mes: inicial.getMonth() })
   const [elegida, setElegida] = useState<string | null>(null)
   const dias = new Date(mes.anio, mes.mes + 1, 0).getDate()

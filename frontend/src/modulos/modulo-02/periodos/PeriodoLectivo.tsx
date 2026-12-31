@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { periodos, type EstadoPeriodo, type PeriodoLectivo as Periodo } from '../base/datos'
+import { periodos, grados, TURNOS, type EstadoPeriodo, type PeriodoLectivo as Periodo } from '../base/datos'
 import { Icono, type NombreIcono } from './Iconos'
-import { RegistrarAnio, type NuevoAnio } from './RegistrarAnio'
 import { ModalCalendario, ModalConfirmacion, ModalOpciones } from './VentanasPeriodo'
 import {
   catalogoAnios, ORGANIZACIONES, aFecha, aIso, deIso, esFecha, detalleInicial, detallesPeriodo, periodoSeleccionado,
@@ -21,7 +20,6 @@ type ModalAbierto =
   | { tipo: 'opciones'; campo: CampoOpciones }
   | { tipo: 'calendario'; campo: CampoFecha; etiqueta: string; valor: string }
   | { tipo: 'confirmar' }
-  | { tipo: 'registrar' }
   | null
 
 const ESTADOS: EstadoPeriodo[] = ['Programado', 'Vigente', 'Cerrado']
@@ -39,8 +37,8 @@ function validar(borrador: Borrador, lista: Periodo[], idActual: string | null) 
   if (errorFechas) return errorFechas
   const d=borrador.detalle
   if(!ORGANIZACIONES.includes(d.organizacion)||etapasDe(d).length!==(d.organizacion.startsWith('Trimestres')?3:4))return 'La cantidad de etapas debe corresponder al calendario.'
-  if(!['MINEDU','DRE','UGEL','ADECUACIÓN DEL COLEGIO'].includes(d.entidad)||!d.documento.trim()||d.documento==='Sin documento'||d.documento.length>150||!esFecha(d.fechaDocumento))return 'Registra fuente, documento y fecha válidos.'
-  if(d.aprobacion!=='Aprobada por Dirección · Secundaria'||!d.acta.trim()||d.acta==='Sin constancia'||d.acta.length>150||!esFecha(d.fechaAprobacion)||d.adecuaciones==='Adecuaciones pendientes de aprobación')return 'Registra la aprobación documentada de Dirección.'
+  if((borrador.estado==='Vigente'||d.aprobacion==='Aprobada por Dirección · Secundaria')&&(!['MINEDU','DRE','UGEL','ADECUACIÓN DEL COLEGIO'].includes(d.entidad)||!d.documento.trim()||d.documento==='Sin documento'||d.documento.length>150||!esFecha(d.fechaDocumento)))return 'Registra fuente, documento y fecha válidos.'
+  if((borrador.estado==='Vigente'||d.aprobacion==='Aprobada por Dirección · Secundaria')&&(d.aprobacion!=='Aprobada por Dirección · Secundaria'||!d.acta.trim()||d.acta==='Sin constancia'||d.acta.length>150||!esFecha(d.fechaAprobacion)||d.adecuaciones==='Adecuaciones pendientes de aprobación'))return 'Registra la aprobación documentada de Dirección.'
   const inicio = aFecha(borrador.inicio), fin = aFecha(borrador.fin)
   const feriados=borrador.detalle.feriados??[]
   if(feriados.some(f=>!f.fecha||!f.descripcion.trim()||f.fecha<aIso(borrador.inicio)||f.fecha>aIso(borrador.fin))||new Set(feriados.map(f=>f.fecha)).size!==feriados.length)return 'Los feriados requieren fecha única dentro del periodo y descripción.'
@@ -65,18 +63,16 @@ function validar(borrador: Borrador, lista: Periodo[], idActual: string | null) 
 export default function PeriodoLectivo() {
   const lista = [...periodos.usar()].sort((a, b) => a.anio - b.anio)
   const detalles = detallesPeriodo.usar()
-  const catalogo=catalogoAnios.usar()
-  const disponibles=catalogo.filter(a=>!lista.some(p=>p.anio===a.anio)).map(a=>a.anio)
-  const [anioNuevo,setAnioNuevo]=useState(''),[denominacion,setDenominacion]=useState(''),[verCatalogo,setVerCatalogo]=useState(false),[errorAnio,setErrorAnio]=useState('')
+  const catalogo = catalogoAnios.usar()
+  const gradosActivos = grados.usar().filter(g=>g.estado==='Activo')
   const idSeleccionado = periodoSeleccionado.usar()
   const periodo = lista.find(item => item.id === idSeleccionado) ?? lista[lista.length - 1]
   const [pestana, setPestana] = useState<Pestana>('datos')
-  const [modo, setModo] = useState<Modo>('ver')
-  const [borrador, setBorrador] = useState<Borrador | null>(null)
+  const entradaEditar = new URLSearchParams(location.hash.split('?')[1]??'').get('editar')==='1' && periodo.estado !== 'Cerrado'
+  const [modo, setModo] = useState<Modo>(entradaEditar?'editar':'ver')
+  const [borrador, setBorrador] = useState<Borrador | null>(()=>entradaEditar?desdePeriodo(periodo,detalles[periodo.id]??detalleInicial(periodo.anio)):null)
   const [modal, setModal] = useState<ModalAbierto>(null)
   const [validacion, setValidacion] = useState<string | null>(null)
-  /** Año recién registrado: muestra la confirmación de Figma 81:788 en lugar de la ficha. */
-  const [registrado, setRegistrado] = useState<string | null>(null)
 
   const editando = modo !== 'ver' && borrador !== null
   const datos: Borrador = editando ? borrador : desdePeriodo(periodo, detalles[periodo.id] ?? detalleInicial(periodo.anio))
@@ -85,7 +81,7 @@ export default function PeriodoLectivo() {
   const cambiarDetalle = (cambio: Partial<DetallePeriodo>) => setBorrador(actual => actual && { ...actual, detalle: { ...actual.detalle, ...cambio } })
 
   const seleccionar = (id: string) => {
-    if (id === periodo.id) { setRegistrado(null); return }
+    if (id === periodo.id) return
     if (editando && JSON.stringify(borrador) !== JSON.stringify(desdePeriodo(periodo, detalles[periodo.id] ?? detalleInicial(periodo.anio)))) {
       setValidacion('Guarda o cancela los cambios antes de seleccionar otro año.')
       return
@@ -96,17 +92,7 @@ export default function PeriodoLectivo() {
     if (editando && destino.estado !== 'Cerrado') {
       setBorrador(desdePeriodo(destino, detalles[id] ?? detalleInicial(destino.anio))); setModo('editar')
     } else { setModo('ver'); setBorrador(null) }
-    setValidacion(null); setRegistrado(null)
-  }
-  const registrar = () => { cancelar(); if(!disponibles.length){setVerCatalogo(true);setErrorAnio('Registra un año disponible antes de crear un periodo.');return}setModal({ tipo: 'registrar' }) }
-  const guardarNuevo = (nuevo: NuevoAnio) => {
-    const id = 'P' + nuevo.anio
-    periodos.guardar(actual => [...actual, {
-      id, anio: nuevo.anio, nombre: nuevo.nombre, estado: 'Programado', fechaInicio: aIso(nuevo.inicio), fechaFin: aIso(nuevo.fin), actualizado: '14 oct 2026',
-    }])
-    detallesPeriodo.guardar(actual => ({ ...actual, [id]: {...detalleInicial(nuevo.anio), documento:'Sin documento', aprobacion:'Pendiente de aprobación', acta:'Sin constancia'} }))
-    periodoSeleccionado.guardar(id)
-    setModal(null); setPestana('datos'); setRegistrado(id)
+    setValidacion(null)
   }
   const cancelar = () => { setModo('ver'); setBorrador(null); setValidacion(null) }
   const accionPrincipal = () => {
@@ -117,7 +103,7 @@ export default function PeriodoLectivo() {
     if (error) { setValidacion(error); return }
     const registro: Periodo = {
       id, anio: borrador.anio, nombre: borrador.nombre, estado: borrador.estado,
-      fechaInicio: aIso(borrador.inicio), fechaFin: aIso(borrador.fin), actualizado: '14 oct 2026',
+      fechaInicio: aIso(borrador.inicio), fechaFin: aIso(borrador.fin), actualizado: new Date().toLocaleDateString('es-PE'),
     }
     periodos.guardar(actual => actual.map(item => item.id === id ? registro : item))
     detallesPeriodo.guardar(actual => ({ ...actual, [id]: borrador.detalle }))
@@ -170,32 +156,20 @@ export default function PeriodoLectivo() {
     <Campo key={campo} etiqueta={etiqueta} valor={valor} ancho={ancho} icono="calendario"
       activo={editando} onClick={() => setModal({ tipo: 'calendario', campo, etiqueta, valor })} />
 
-  const textoAccion = modo === 'ver' ? 'Edita el periodo seleccionado. Los cambios se aplican solo en Módulo 2.'
+  const textoAccion = modo === 'ver' ? 'Edita el periodo seleccionado.'
     : 'Selecciona un campo para cambiarlo y guarda los cambios del periodo.'
 
   return <div className="m2p-periodo">
-    <header className="m2p-periodo-encabezado">
-      <h1>Periodo lectivo</h1>
-      <p>Consulta un año registrado o configura uno nuevo desde Años registrados.</p>
+    <header className="m2p-listado-cabecera">
+      <div><button className="m2p-listado-boton" onClick={()=>{if(!editando||confirm('¿Descartar los cambios sin guardar?'))location.hash='#academico/periodos'}}>← Volver</button><h1>Detalle y calendario escolar</h1><p>{datos.nombre} · Del {datos.inicio} al {datos.fin}</p></div>
+      <div className="m2p-listado-botones"><label>Periodo: <select className="m2p-periodo-valor m2p-periodo-select" value={periodo.id} onChange={e=>seleccionar(e.target.value)}>{lista.map(p=><option value={p.id} key={p.id}>{p.anio} · {p.estado}</option>)}</select></label>{!editando&&periodo.estado!=='Cerrado'&&<button className="m2p-listado-primario" onClick={accionPrincipal}>✎ Editar periodo</button>}</div>
     </header>
-
-    <section className="m2p-periodo-anios" aria-label="Años registrados">
-      <h2>Periodos lectivos registrados</h2>
-      <button type="button" aria-expanded={verCatalogo} onClick={()=>setVerCatalogo(!verCatalogo)}>Catálogo de años</button>
-
-      <div className="m2p-periodo-lista-anios">
-        {lista.map(item => <button key={item.id} type="button" aria-pressed={item.id === periodo.id}
-          title={item.anio + ' · ' + item.estado} onClick={() => seleccionar(item.id)}>{item.anio}</button>)}
-      </div>
-      <button type="button" className="m2p-periodo-registrar" onClick={registrar}>
-        <Icono nombre="mas" tam={18} grosor={1.7} color="white" />Registrar año
-      </button>
-    </section>
-
-      {verCatalogo&&<div className="m2p-periodo-catalogo"><p>Un año del catálogo no crea un periodo lectivo.</p><label>Año <input aria-label="Año del catálogo" maxLength={4} value={anioNuevo} onChange={e=>setAnioNuevo(e.target.value)}/></label><label>Denominación oficial <input value={denominacion} onChange={e=>setDenominacion(e.target.value)}/></label><button type="button" onClick={()=>{const a=Number(anioNuevo);if(!/^\d{4}$/.test(anioNuevo)||catalogo.some(x=>x.anio===a)){setErrorAnio('Año inválido o duplicado.');return}catalogoAnios.guardar(xs=>[...xs,{anio:a,denominacion:denominacion.trim()}]);setAnioNuevo('');setDenominacion('');setErrorAnio('')}}>Añadir año</button>{errorAnio&&<p role="alert">{errorAnio}</p>}<ul>{catalogo.map(a=><li key={a.anio}>{a.anio} · {a.denominacion||'Pendiente de publicación'} {!lista.some(p=>p.anio===a.anio)&&<button type="button" onClick={()=>catalogoAnios.guardar(xs=>xs.filter(x=>x.anio!==a.anio))}>Eliminar</button>}</li>)}</ul></div>}
-
-    {registrado === periodo.id ? <PeriodoRegistrado periodo={periodo} onVolver={() => setRegistrado(null)} /> :
-    <section className="m2p-periodo-ficha" aria-label={'Periodo lectivo ' + datos.anio}>
+    {!editando?<div className="m2p-detalle-stitch">
+      <section><h3>Datos del periodo</h3><dl className="m2p-detalle-grid">{[['Año',String(datos.anio)],['Nombre',datos.nombre],['Nivel','Secundaria'],['Estado',datos.estado],['Fecha de inicio',datos.inicio],['Fecha de fin',datos.fin],['Organización',detalle.organizacion],['Denominación oficial',catalogo.find(a=>a.anio===datos.anio)?.denominacion||'Pendiente de definir']].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section>
+      <section><div className="m2p-detalle-titulo"><h3>Etapas</h3><small>Vista de solo lectura</small></div><table className="m2p-reg-etapas"><thead><tr><th>Etapa</th><th>Fecha inicio</th><th>Fecha fin</th></tr></thead><tbody>{etapasDe(detalle).map(e=><tr key={e.nombre}><td>{e.nombre}</td><td>{e.inicio}</td><td>{e.fin}</td></tr>)}</tbody></table></section>
+      <div className="m2p-detalle-dos"><section><h3>Turnos y grados</h3><small>Turnos</small><div className="m2p-detalle-tags">{(detalle.turnoIds??TURNOS).map(t=><span key={t}>{t}</span>)}</div><small>Grados (Secundaria)</small><div className="m2p-detalle-tags">{gradosActivos.filter(g=>(detalle.gradoIds??gradosActivos.map(x=>x.id)).includes(g.id)).map(g=><span key={g.id}>{g.denominacion}</span>)}</div></section><section><h3>Aprobación del calendario</h3><dl className="m2p-detalle-grid">{[['N.° de resolución directoral',detalle.aprobacion==='Pendiente de aprobación'?'Aprobación pendiente':detalle.acta],['Fecha de aprobación',detalle.fechaAprobacion||'Pendiente'],['Documento fuente',detalle.documento||'Pendiente']].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section></div>
+      <section><h3>Feriados del periodo</h3><table className="m2p-reg-etapas"><thead><tr><th>Fecha</th><th>Descripción</th></tr></thead><tbody>{(detalle.feriados??[]).map(f=><tr key={f.fecha}><td>{deIso(f.fecha)}</td><td>{f.descripcion}</td></tr>)}{!detalle.feriados?.length&&<tr><td colSpan={2}>Sin feriados registrados.</td></tr>}</tbody></table></section>
+    </div>:<section className="m2p-periodo-ficha" aria-label={'Periodo lectivo ' + datos.anio}>
       <div className="m2p-periodo-resumen">
         <span className="m2p-periodo-icono"><Icono nombre="calendario" tam={20} grosor={1.7} color="#102d8a" /></span>
         <h2>Periodo lectivo {datos.anio}</h2>
@@ -218,7 +192,7 @@ export default function PeriodoLectivo() {
                 {lista.map(item => <option key={item.id} value={item.id}>{item.anio} · {item.estado}</option>)}
               </select>
             </label>
-            {campoOpciones('nombre', 'Nombre del periodo lectivo', datos.nombre, '1fr')}
+            <label className="m2p-periodo-campo" style={{flex:1}}><span className="m2p-periodo-etiqueta">Nombre del periodo lectivo</span><input className="m2p-periodo-valor m2p-periodo-select" value={datos.nombre} onChange={e=>cambiar({nombre:e.target.value})}/></label>
           </div>
           <div className="m2p-periodo-fila">
             {campoFecha('inicio', 'Inicio del calendario escolar', datos.inicio, '1fr')}
@@ -249,7 +223,7 @@ export default function PeriodoLectivo() {
         {pestana === 'fuente' && <>
           <div className="m2p-periodo-fila">
             {campoOpciones('entidad', 'Entidad que comunica el calendario', detalle.entidad, '440px')}
-            {campoOpciones('documento', 'Documento fuente', detalle.documento, '1fr')}
+            <label className="m2p-periodo-campo" style={{flex:1}}><span className="m2p-periodo-etiqueta">Documento fuente</span><input className="m2p-periodo-valor m2p-periodo-select" value={detalle.documento} onChange={e=>cambiarDetalle({documento:e.target.value})}/></label>
           </div>
           <div className="m2p-periodo-fila">
             {campoFecha('fechaDocumento', 'Fecha del documento fuente', detalle.fechaDocumento, '440px')}
@@ -257,7 +231,7 @@ export default function PeriodoLectivo() {
           </div>
           <div className="m2p-periodo-fila">{campoOpciones('adecuaciones', 'Adecuaciones aprobadas para el colegio', detalle.adecuaciones, '1fr')}</div>
           <div className="m2p-periodo-fila">
-            {campoOpciones('acta', 'Documento de aprobación de Dirección', detalle.acta, '700px')}
+            <label className="m2p-periodo-campo" style={{flex:1}}><span className="m2p-periodo-etiqueta">Documento de aprobación de Dirección</span><input className="m2p-periodo-valor m2p-periodo-select" value={detalle.acta} onChange={e=>cambiarDetalle({acta:e.target.value})}/></label>
             {campoFecha('fechaAprobacion', 'Fecha de aprobación', detalle.fechaAprobacion, '1fr')}
           </div>
         </>}
@@ -269,7 +243,7 @@ export default function PeriodoLectivo() {
         <p>{textoAccion}</p>
         {editando && <button type="button" className="m2p-periodo-cancelar" onClick={cancelar}>Cancelar edición</button>}
         <button type="button" className="m2p-periodo-boton m2p-periodo-principal" onClick={accionPrincipal} disabled={periodo.estado==='Cerrado'}>
-          {modo === 'ver' ? 'Editar periodo' : 'Guardar cambios'}
+          Guardar cambios
         </button>
       </div>
     </section>}
@@ -287,7 +261,6 @@ export default function PeriodoLectivo() {
       onAplicar={fecha => aplicarFecha(modal.campo, fecha)} onCerrar={() => setModal(null)} />}
     {modal?.tipo === 'confirmar' && <ModalConfirmacion onCerrar={() => setModal(null)}
       onConfirmar={() => { cambiar({ estado: 'Cerrado' }); setModal(null) }} />}
-    {modal?.tipo === 'registrar' && <RegistrarAnio registrados={lista.map(item => item.anio)} disponibles={disponibles} onGuardar={guardarNuevo} onCerrar={() => setModal(null)} />}
   </div>
 }
 
@@ -323,28 +296,3 @@ function TablaEtapas({ etapas, activa, onFecha }: {
   </table>
 }
 
-/** Figma: "M2 · Periodo · 2029 registrado" (81:788). Confirmación tras "Guardar año"; "Volver a periodos" regresa a la ficha. */
-function PeriodoRegistrado({ periodo, onVolver }: { periodo: Periodo; onVolver: () => void }) {
-  const campos: [string, string, string][] = [
-    ['Año', String(periodo.anio), 'm2p-registrado-anio'],
-    ['Nombre del periodo lectivo', periodo.nombre, 'm2p-registrado-nombre'],
-    ['Inicio del calendario escolar', deIso(periodo.fechaInicio), ''],
-    ['Fin del calendario escolar', deIso(periodo.fechaFin), ''],
-    ['Estado del periodo', periodo.estado, 'm2p-registrado-completo'],
-  ]
-  return <section className="m2p-registrado" aria-label={'Periodo lectivo ' + periodo.anio + ' registrado'}>
-    <div className="m2p-registrado-titulo">
-      <h2>Periodo lectivo {periodo.anio}</h2>
-      <span>{periodo.estado}</span>
-    </div>
-    <span className="m2p-registrado-pestana">Datos generales</span>
-    <dl className="m2p-registrado-campos">
-      {campos.map(([etiqueta, valor, clase]) => <div key={etiqueta} className={clase}><dt>{etiqueta}</dt><dd>{valor}</dd></div>)}
-    </dl>
-    <div className="m2p-registrado-aviso" role="status">
-      <strong>{periodo.nombre} registrado</strong>
-      <small>Se conserva como Programado. La apertura de matrícula requiere la configuración y aprobación correspondientes.</small>
-    </div>
-    <button type="button" className="m2p-registrado-volver" onClick={onVolver}>Volver a periodos</button>
-  </section>
-}

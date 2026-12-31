@@ -48,7 +48,8 @@ const de = (entregable: string, titulo: string, extra: Partial<DefinicionRuta> =
 export const CATALOGO_M2: Record<RutaM2, RutaCatalogo> = {
   acceso: de('M2-01', 'Iniciar sesión', { sinMenu: true, perfiles: ['coordinador', 'docente'] }),
   panel: de('M2-01', 'Panel académico'),
-  periodos: de('M2-02', 'Periodo lectivo'),
+  periodos: de('M2-02', 'Periodos lectivos'),
+  'periodos/calendario': de('M2-02', 'Calendario escolar'),
   'niveles-grados': de('M2-03', 'Niveles y grados'),
   secciones: de('M2-03', 'Secciones y apertura'),
   infraestructura: de('M2-04', 'Aulas'),
@@ -114,7 +115,7 @@ export interface EntradaMenu {
 /** Menú del coordinador tal como está en Figma (C2N · Navegación local). */
 const MENU_COORDINADOR: EntradaMenu[] = [
   { id: 'panel', titulo: 'Panel de inicio', icono: 'panel', ruta: 'panel' },
-  { id: 'periodo', titulo: 'Periodo lectivo', icono: 'periodo', ruta: 'periodos' },
+  { id: 'periodo', titulo: 'Periodo lectivo', icono: 'periodo', ruta: 'periodos', hijos: [{ ruta: 'periodos', titulo: 'Periodos lectivos' }, { ruta: 'periodos/calendario', titulo: 'Calendario escolar' }] },
   {
     id: 'niveles', titulo: 'Niveles, Grados', tituloLinea2: 'y Secciones', icono: 'niveles', ruta: 'niveles-grados',
     hijos: [
