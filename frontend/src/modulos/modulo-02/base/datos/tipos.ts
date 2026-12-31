@@ -180,8 +180,11 @@ export interface Programacion {
 /** Cambio autorizado de una programación (historial). */
 export interface CambioHorario {
   id: string
-  programacionId: string
-  tipo: 'Día' | 'Bloque' | 'Docente' | 'Sección' | 'Aula'
+  programacionId?: string
+  horarioId?: string
+  periodoId?: string
+  seccionId?: string
+  tipo: 'Día' | 'Bloque' | 'Docente' | 'Sección' | 'Aula' | 'Estado'
   antes: string
   despues: string
   motivo: string

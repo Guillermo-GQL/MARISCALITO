@@ -1,7 +1,8 @@
-import { DIAS, periodos, secciones, horarios, bloques, programaciones, asignaciones, aulas, docentes, cursos, planCursos, seSuperponen, type Bloque, type Horario, type Programacion, type DiaSemana } from '../../base/datos'
+import { DIAS, periodos, secciones, horarios, bloques, programaciones, asignaciones, aulas, docentes, cursos, planCursos, cambiosHorario, seSuperponen, type Bloque, type Horario, type Programacion, type DiaSemana, type CambioHorario } from '../../base/datos'
 export interface Solicitud { periodoId:string; seccionId:string; dia:DiaSemana; inicio:string; fin:string; asignacionId:string; aulaId:string; editarId?:string }
 export type Cruce = { tipo:'Docente'|'Salón'|'Sección'; bloque:Bloque; programacion?:Programacion; seccionId:string }
-export const franjas = [['08:00','08:45'],['08:45','09:30'],['09:45','10:30'],['10:30','11:15'],['11:30','12:15']] as const
+export const franjas = [['08:00','08:45'],['08:45','09:30'],['09:30','10:15'],['10:35','11:20'],['11:20','12:05']] as const
+export const recreo = { inicio:'10:15', fin:'10:35' } as const
 export const minutos = (h:string) => Number(h.slice(0,2))*60+Number(h.slice(3,5))
 export const idNuevo = (p:string) => `${p}-${crypto.randomUUID()}`
 export function rangoValido(s:Pick<Solicitud,'dia'|'inicio'|'fin'>) { return DIAS.includes(s.dia) && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.inicio) && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.fin) && minutos(s.inicio)<minutos(s.fin) }
@@ -14,9 +15,12 @@ export function comprobar(s:Solicitud) {
  if(!periodo||periodo.estado==='Cerrado') errores.push('Periodo cerrado o inexistente: solo consulta.')
  if(!sec||sec.estado!=='Abierta') errores.push('Selecciona una sección abierta.')
  if(h?.estado==='Inactivo') errores.push('El horario está inactivo.')
+ if(h?.estado==='Publicado'&&!s.editarId) errores.push('El horario activo no admite nuevos bloques sin modificar y autorizar el horario.')
  if(!rangoValido(s)) errores.push('Selecciona un día y una franja válidos.')
+ else { if((minutos(s.fin)-minutos(s.inicio))%45!==0) errores.push('La duración debe ser un múltiplo de 45 minutos pedagógicos.')
+  if(s.inicio<recreo.fin&&recreo.inicio<s.fin) errores.push('El bloque se superpone con el recreo institucional (10:15–10:35).') }
  if(s.editarId&&(!previa||!bloquePrevio)) errores.push('La programación original ya no existe.')
- if(bloquePrevio){const origen=horarios.leer().find(x=>x.id===bloquePrevio.horarioId);if(!origen||origen.periodoId!==s.periodoId||origen.estado==='Inactivo'||periodos.leer().find(p=>p.id===origen.periodoId)?.estado==='Cerrado') errores.push('No se permite modificar un bloque inactivo o de otro periodo.');if(rangoValido(s)&&minutos(s.fin)-minutos(s.inicio)!==minutos(bloquePrevio.fin)-minutos(bloquePrevio.inicio)) errores.push('El cambio autorizado debe conservar la duración del bloque.')}
+ if(bloquePrevio){const origen=horarios.leer().find(x=>x.id===bloquePrevio.horarioId);const asignAnterior=asignaciones.leer().find(a=>a.id===previa?.asignacionId);if((origen?.estado==='Publicado'||h?.estado==='Publicado')&&(origen?.seccionId!==s.seccionId||asignAnterior?.cursoId!==asign?.cursoId))errores.push('Desactiva y reactiva como borrador antes de cambiar la carga curricular de un horario activo.');if(!origen||origen.periodoId!==s.periodoId||origen.estado==='Inactivo'||periodos.leer().find(p=>p.id===origen.periodoId)?.estado==='Cerrado') errores.push('No se permite modificar un bloque inactivo o de otro periodo.');if(rangoValido(s)&&minutos(s.fin)-minutos(s.inicio)!==minutos(bloquePrevio.fin)-minutos(bloquePrevio.inicio)) errores.push('El cambio autorizado debe conservar la duración del bloque.')}
  if(!asign||asign.estado!=='Vigente'||asign.periodoId!==s.periodoId||asign.seccionId!==s.seccionId) errores.push('Selecciona una asignación docente vigente de la sección.')
  if(asign&&(!docentes.leer().some(d=>d.id===asign.docenteId&&d.estado==='Activo')||!cursos.leer().some(c=>c.id===asign.cursoId&&c.estado==='Activo'))) errores.push('El docente o curso no está activo.')
  if(!aula||aula.estado!=='Activo'||!aula.aforoAprobado||(sec?.matriculados??0)>aula.aforo) errores.push('Selecciona un salón activo con aforo aprobado y suficiente.')
@@ -52,5 +56,34 @@ export function horasPorCurso(h:Horario) {
  const plan=planCursos.leer().filter(p=>p.periodoId===h.periodoId&&p.gradoId===sec?.gradoId&&p.horasSemanales>0)
  return plan.map(p=>({cursoId:p.cursoId,aprobadas:p.horasSemanales,programadas:programaciones.leer().reduce((n,x)=>{const b=bloques.leer().find(b=>b.id===x.bloqueId&&b.horarioId===h.id);const a=asignaciones.leer().find(a=>a.id===x.asignacionId&&a.cursoId===p.cursoId);return n+(b&&a?(minutos(b.fin)-minutos(b.inicio))/45:0)},0)}))
 }
-export function publicarHorario(h:Horario) { const carga=horasPorCurso(h);if(!carga.length||carga.some(c=>c.aprobadas!==c.programadas))return false; const ps=programaciones.leer().filter(p=>bloques.leer().some(b=>b.id===p.bloqueId&&b.horarioId===h.id));if(!ps.length||ps.some(p=>{const s=solicitudDe(p);return !s||!comprobar(s).valido}))return false;horarios.guardar(xs=>xs.map(x=>x.id===h.id?{...x,estado:'Publicado'}:x));return true }
+/** Revisión derivada de las asignaciones, los bloques y el plan curricular, no de valores visuales fijos. */
+export function revisarHorario(h:Horario) {
+ const carga=horasPorCurso(h)
+ const ps=programaciones.leer().filter(p=>bloques.leer().some(b=>b.id===p.bloqueId&&b.horarioId===h.id))
+ const cuentas={Docente:new Set<string>(),Salón:new Set<string>(),Sección:new Set<string>()}
+ const errores=new Set<string>()
+ for(const p of ps){const s=solicitudDe(p);if(!s){errores.add('Hay un bloque sin referencia válida.');continue}const v=comprobar(s);v.errores.forEach(e=>errores.add(e));v.cruces.forEach(c=>cuentas[c.tipo].add([p.bloqueId,c.bloque.id].sort().join('|')))}
+ const cruces={Docente:cuentas.Docente.size,Salón:cuentas.Salón.size,Sección:cuentas.Sección.size}
+ const aprobadas=carga.reduce((n,c)=>n+c.aprobadas,0),programadas=carga.reduce((n,c)=>n+c.programadas,0)
+ const periodo=periodos.leer().find(p=>p.id===h.periodoId),seccion=secciones.leer().find(s=>s.id===h.seccionId&&s.periodoId===h.periodoId)
+ const valido=!!periodo&&periodo.estado!=='Cerrado'&&seccion?.estado==='Abierta'&&h.estado!=='Inactivo'&&ps.length>0&&carga.length>0&&carga.every(c=>c.aprobadas===c.programadas)&&!Object.values(cruces).some(Boolean)&&!errores.size
+ return {carga,aprobadas,programadas,cruces,errores:[...errores],valido}
+}
+export function publicarHorario(h:Horario) {
+ const actual=horarios.leer().find(x=>x.id===h.id)
+ if(!actual||actual.estado!=='Borrador'||!revisarHorario(actual).valido)return false
+ horarios.guardar(xs=>xs.map(x=>x.id===actual.id?{...x,estado:'Publicado'}:x))
+ return true
+}
+/** Cambio de estado autorizado con trazabilidad, sin eliminar bloques ni matrículas. */
+export function cambiarEstadoHorario(id:string, destino:'Inactivo'|'Borrador', motivo:string, responsable:string, autorizacion:string) {
+ const h=horarios.leer().find(x=>x.id===id)
+ if(!h||!periodos.leer().some(p=>p.id===h.periodoId&&p.estado!=='Cerrado')||!secciones.leer().some(s=>s.id===h.seccionId&&s.periodoId===h.periodoId&&s.estado==='Abierta'))return 'El periodo o sección no permite cambios.'
+ if((destino==='Inactivo'&&h.estado==='Inactivo')||(destino==='Borrador'&&h.estado!=='Inactivo'))return 'Cambio de estado no permitido.'
+ if(motivo.trim().length<10||motivo.trim().length>255||!responsable.trim()||!autorizacion.trim())return 'Registra el motivo (10 a 255 caracteres), responsable y autorización.'
+ const cambio:CambioHorario={id:idNuevo('CH'),horarioId:h.id,periodoId:h.periodoId,seccionId:h.seccionId,tipo:'Estado',antes:h.estado,despues:destino,motivo:motivo.trim(),responsable:responsable.trim(),autorizacion:autorizacion.trim(),fecha:new Date().toLocaleDateString('sv-SE')}
+ horarios.guardar(xs=>xs.map(x=>x.id===id?{...x,estado:destino}:x))
+ cambiosHorario.guardar(xs=>[...xs,cambio])
+ return null
+}
 export const parametros = (s:Solicitud):Record<string,string>=>Object.fromEntries(Object.entries(s).filter(([,v])=>v!==undefined))
