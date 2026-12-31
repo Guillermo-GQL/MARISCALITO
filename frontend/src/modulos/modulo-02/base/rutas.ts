@@ -114,17 +114,17 @@ export interface EntradaMenu {
 
 /** Menú del coordinador tal como está en Figma (C2N · Navegación local). */
 const MENU_COORDINADOR: EntradaMenu[] = [
-  { id: 'panel', titulo: 'Panel de inicio', icono: 'panel', ruta: 'panel' },
+  { id: 'panel', titulo: 'Panel principal', icono: 'panel', ruta: 'panel' },
   { id: 'periodo', titulo: 'Periodo lectivo', icono: 'periodo', ruta: 'periodos', hijos: [{ ruta: 'periodos', titulo: 'Periodos lectivos' }, { ruta: 'periodos/calendario', titulo: 'Calendario escolar' }] },
+  { id: 'infraestructura', titulo: 'Infraestructura', icono: 'infraestructura', ruta: 'infraestructura', hijos: [{ruta:'infraestructura/pabellones',titulo:'Pabellones'},{ruta:'infraestructura/pisos',titulo:'Pisos'},{ruta:'infraestructura',titulo:'Aulas'}] },
   {
-    id: 'niveles', titulo: 'Niveles, Grados', tituloLinea2: 'y Secciones', icono: 'niveles', ruta: 'niveles-grados',
+    id: 'niveles', titulo: 'Niveles, grados y secciones', icono: 'niveles', ruta: 'niveles-grados',
     hijos: [
       { ruta: 'niveles-grados', titulo: 'Niveles y grados' },
       { ruta: 'secciones', titulo: 'Secciones y apertura' },
       { ruta: 'horarios', titulo: 'Horarios por sección' },
     ],
   },
-  { id: 'infraestructura', titulo: 'Infraestructura', icono: 'infraestructura', ruta: 'infraestructura', hijos: [{ruta:'infraestructura/pabellones',titulo:'Pabellones'},{ruta:'infraestructura/pisos',titulo:'Pisos'},{ruta:'infraestructura',titulo:'Aulas'}] },
   {
     id: 'cursos', titulo: 'Cursos', icono: 'cursos', ruta: 'cursos',
     hijos: [
@@ -147,7 +147,6 @@ const MENU_COORDINADOR: EntradaMenu[] = [
       { ruta: 'reportes/secciones', titulo: 'Consulta de secciones' },
       { ruta: 'consulta-docente', titulo: 'Consulta por docente' },
       { ruta: 'horario-docente', titulo: 'Horario por docente' },
-      { ruta: 'reportes/resumen', titulo: 'Resumen académico' },
     ],
   },
 ]
