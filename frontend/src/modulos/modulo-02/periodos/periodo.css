@@ -232,3 +232,35 @@
 .m2p-detalle-tags span { background:#e7edfc; border:1px solid #bbc8ed; color:#172a84; padding:4px 9px; font-size:12px; border-radius:5px; }
 .m2p-listado-botones label { display:flex; align-items:center; gap:6px; white-space:nowrap; font-size:13px; }
 @media(max-width:850px){.m2p-detalle-grid,.m2p-detalle-dos {grid-template-columns:1fr 1fr;}.m2p-detalle-dos .m2p-detalle-grid {grid-template-columns:1fr;}}
+
+/* Calendario escolar: composición de solo lectura, según Stitch. */
+.m2p-calendario-stitch { min-height:calc(100vh - 105px); gap:14px; padding:20px 0 16px; }
+.m2p-cal-cabecera { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.m2p-cal-cabecera > .m2p-listado-boton { padding:8px 10px; flex:none; }
+.m2p-cal-identidad { flex:1; min-width:250px; }
+.m2p-cal-titulo { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.m2p-cal-titulo h1 { font-size:24px; font-weight:650; line-height:1.25; }
+.m2p-cal-titulo small { font-size:12px; color:#64748b; background:white; border-radius:6px; padding:4px 8px; }
+.m2p-cal-identidad p { color:#64748b; font-size:13px; margin-top:4px; }
+.m2p-cal-acciones { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.m2p-cal-acciones label { display:flex; align-items:center; gap:8px; color:#64748b; font-size:13px; }
+.m2p-cal-acciones select { background:white; border:1px solid #e2e8f0; color:#1e293b; border-radius:6px; height:36px; padding:0 10px; font:inherit; }
+.m2p-calendario-stitch .m2p-detalle-stitch { gap:14px; }
+.m2p-calendario-stitch .m2p-detalle-stitch section { padding:16px; }
+.m2p-calendario-stitch .m2p-detalle-stitch h3 { margin:0 0 9px; border-bottom:1px solid #edf1f5; padding-bottom:8px; }
+.m2p-calendario-stitch .m2p-detalle-grid { gap:14px 24px; }
+.m2p-calendario-stitch .m2p-detalle-grid dd { margin:4px 0 0; }
+.m2p-calendario-stitch .m2p-cal-tabla { padding:0!important; overflow:hidden; }
+.m2p-calendario-stitch .m2p-cal-tabla .m2p-detalle-titulo { background:#f1f5f9; padding:12px 16px; }
+.m2p-calendario-stitch .m2p-cal-tabla h3 { padding:0; margin:0; border:0; }
+.m2p-calendario-stitch .m2p-cal-tabla table { table-layout:fixed; font-size:13px; }
+.m2p-calendario-stitch .m2p-cal-tabla th { color:#64748b; font-weight:500; background:#f8fafc; }
+.m2p-calendario-stitch .m2p-cal-tabla th,.m2p-calendario-stitch .m2p-cal-tabla td { padding:9px 16px; }
+.m2p-calendario-stitch .m2p-cal-tabla:last-child th:first-child { width:39%; }
+.m2p-calendario-stitch .m2p-detalle-dos { gap:14px; }
+.m2p-calendario-stitch .m2p-detalle-dos section { min-height:170px; }
+.m2p-calendario-stitch .m2p-pie { margin-top:auto; border-top:1px solid #e2e8f0; padding-top:12px; }
+.m2p-registrar-stitch.m2p-editar-stitch .m2p-registrar-pie { display:flex; flex-direction:column; align-items:flex-start; gap:12px; padding-top:12px; border-top:1px solid #e2e8f0; }
+.m2p-registrar-stitch.m2p-editar-stitch .m2p-registrar-pie > div { justify-content:flex-start; }
+.m2p-editar-stitch .m2p-registrar-campo input[readonly] { cursor:default; }
+@media(max-width:900px){.m2p-cal-identidad{min-width:200px}.m2p-calendario-stitch .m2p-detalle-dos{grid-template-columns:1fr}.m2p-calendario-stitch .m2p-detalle-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.m2p-calendario-stitch .m2p-detalle-dos .m2p-detalle-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

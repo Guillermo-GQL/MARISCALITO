@@ -3,6 +3,7 @@ import { periodos, type PeriodoLectivo, type EstadoPeriodo } from '../base/datos
 import { catalogoAnios, detallesPeriodo, detalleInicial, periodoSeleccionado, deIso, aIso } from './datos'
 import { RegistrarAnio, type NuevoAnio } from './RegistrarAnio'
 import { Icono } from './Iconos'
+import { guardarEdicionPeriodo } from './modeloPeriodo'
 import './periodo.css'
 
 export default function ListadoPeriodos() {
@@ -14,6 +15,8 @@ export default function ListadoPeriodos() {
   const [estado,setEstado] = useState('')
   const [catalogoAbierto,setCatalogoAbierto] = useState(false)
   const [registro,setRegistro] = useState(false)
+  const [editandoId,setEditandoId] = useState<string|null>(null)
+  const editando=lista.find(p=>p.id===editandoId&&p.estado!=='Cerrado')
   const [nuevoAnio,setNuevoAnio] = useState('')
   const [denominacion,setDenominacion] = useState('')
   const [mensaje,setMensaje] = useState('')
@@ -25,7 +28,8 @@ export default function ListadoPeriodos() {
     (p.nombre+' Año Escolar '+p.anio+' Secundaria').toLocaleLowerCase().includes(nombre.trim().toLocaleLowerCase()))
   function abrir(p: PeriodoLectivo, editar=false) {
     periodoSeleccionado.guardar(p.id)
-    location.hash='#academico/periodos/calendario'+(editar&&p.estado!=='Cerrado'?'?editar=1':'')
+    if(editar&&p.estado!=='Cerrado'){setMensaje('');setEditandoId(p.id);return}
+    location.hash='#academico/periodos/calendario'
   }
   function guardar(nuevo: NuevoAnio) {
     if (periodos.leer().some(p=>p.anio===nuevo.anio)) { setRegistro(false);setMensaje('El año ya tiene un periodo registrado.');return }
@@ -61,6 +65,7 @@ export default function ListadoPeriodos() {
       {!filas.length&&<tr><td colSpan={8}>No se encontraron periodos con los filtros seleccionados.</td></tr>}
     </tbody></table></div>
     <footer className="m2p-pie"><span>I.E. Mariscal Castilla · Sistema de Gestión de Matrículas y Asistencias<br/>Datos de demostración · {vigente?.anio}</span><span>Última actualización: {vigente?.actualizado??'—'}</span></footer>
+    {editando&&<RegistrarAnio key={editando.id} registrados={lista.map(p=>p.anio)} disponibles={disponibles} edicion={{periodo:editando,detalle:detalles[editando.id]??detalleInicial(editando.anio),denominacion:catalogo.find(a=>a.anio===editando.anio)?.denominacion??''}} onGuardar={nuevo=>{const error=guardarEdicionPeriodo(editando.id,nuevo);if(error)return error;setEditandoId(null);setMensaje('Periodo lectivo '+nuevo.anio+' actualizado.')}} onCerrar={()=>setEditandoId(null)}/>}
     {registro&&<RegistrarAnio registrados={lista.map(p=>p.anio)} disponibles={disponibles} onGuardar={guardar} onCerrar={()=>setRegistro(false)}/>}
   </section>
 }

@@ -2,68 +2,69 @@ import { useState } from 'react'
 import { Superposicion } from './Ventanas'
 import { Icono } from './Iconos'
 import { aIso, deIso, detalleInicial, etapasDelAnio, ORGANIZACIONES, type DetallePeriodo } from './datos'
-import { grados, TURNOS } from '../base/datos'
+import { grados, TURNOS, type PeriodoLectivo } from '../base/datos'
+import { validarPeriodo, ESTADOS, type DatosPeriodo, type TabPeriodo } from './modeloPeriodo'
 import { errorFechasEscolares, limitesEscolares } from './reglasFechas'
 
-export interface NuevoAnio { anio: number; nombre: string; inicio: string; fin: string; detalle: DetallePeriodo }
-type Tab = 'Datos generales'|'Calendario'|'Turnos y grados'|'Feriados'|'Aprobación'
+export type NuevoAnio = DatosPeriodo
+type Tab = TabPeriodo
 const TABS: Tab[]=['Datos generales','Calendario','Turnos y grados','Feriados','Aprobación']
 type Catalogo = {anio:number;denominacion:string}
 
-export function RegistrarAnio({ registrados, disponibles, onGuardar, onCerrar }: {
-  registrados: number[]; disponibles: Catalogo[]; onGuardar: (nuevo: NuevoAnio) => void; onCerrar: () => void
+export function RegistrarAnio({ registrados, disponibles, edicion, onGuardar, onCerrar }: {
+  registrados: number[]; disponibles: Catalogo[]; edicion?: {periodo:PeriodoLectivo;detalle:DetallePeriodo;denominacion:string}; onGuardar: (nuevo: NuevoAnio) => void|string; onCerrar: () => void
 }) {
-  const sugerido = disponibles[0]?.anio ?? Math.max(...registrados)+1
+  const sugerido = edicion?.periodo.anio ?? disponibles[0]?.anio ?? Math.max(...registrados)+1
+  const titulo=edicion?'Editar periodo lectivo · '+sugerido:'Registrar periodo lectivo'
   const activos=grados.usar().filter(g=>g.estado==='Activo'&&g.nivelId==='SEC')
   const inicial=(a:number):DetallePeriodo=>({...detalleInicial(a),organizacion:'Bimestres · 4 etapas',turnoIds:[...TURNOS],gradoIds:activos.map(g=>g.id),feriados:[],documento:'Sin documento',aprobacion:'Pendiente de aprobación',acta:'Sin constancia',fechaAprobacion:'',fechaDocumento:'',adecuaciones:'Adecuaciones pendientes de aprobación'})
   const [tab,setTab]=useState<Tab>('Datos generales')
   const [anio,setAnio]=useState(sugerido)
-  const [nombre,setNombre]=useState('Año Escolar '+sugerido+' — Secundaria')
+  const [nombre,setNombre]=useState(edicion?.periodo.nombre??('Año Escolar '+sugerido+' — Secundaria'))
   const [nombreEditado,setNombreEditado]=useState(false)
-  const [inicio,setInicio]=useState('16/03/'+sugerido)
-  const [fin,setFin]=useState('18/12/'+sugerido)
-  const [detalle,setDetalle]=useState(()=>inicial(sugerido))
+  const [inicio,setInicio]=useState(edicion?deIso(edicion.periodo.fechaInicio):'16/03/'+sugerido)
+  const [fin,setFin]=useState(edicion?deIso(edicion.periodo.fechaFin):'18/12/'+sugerido)
+  const [estado,setEstado]=useState(edicion?.periodo.estado??'Programado')
+  const [detalle,setDetalle]=useState(()=>edicion?{...edicion.detalle,turnoIds:edicion.detalle.turnoIds??[...TURNOS],gradoIds:edicion.detalle.gradoIds??activos.map(g=>g.id),feriados:edicion.detalle.feriados??[]}:inicial(sugerido))
   const [error,setError]=useState('')
   const cambiar=(d:Partial<DetallePeriodo>)=>{setDetalle(a=>({...a,...d}));setError('')}
   const clave=detalle.organizacion.startsWith('Bimestres')?'bimestres':'trimestres'
   const etapas=detalle[clave]
   const errorFechas=errorFechasEscolares(anio,inicio,fin)
-  const cambiarAnio=(a:number)=>{setAnio(a);if(!nombreEditado)setNombre('Año Escolar '+a+' — Secundaria');setInicio('16/03/'+a);setFin('18/12/'+a);setDetalle(d=>({...d,...etapasDelAnio(a),feriados:[],fechaAprobacion:'',fechaDocumento:''}));setError('')}
+  const cambiarAnio=(a:number)=>{setAnio(a);if(!nombreEditado)setNombre('Año Escolar '+a+' — Secundaria');setInicio('16/03/'+a);setFin('18/12/'+a);setDetalle(d=>({...d,...etapasDelAnio(a),feriados:[],fechaAprobacion:'',fechaDocumento:'',pdfAprobacion:undefined}));setError('')}
   const fallo=(t:Tab,m:string)=>{setTab(t);setError(m)}
   const guardar=()=>{
-    if(!disponibles.some(a=>a.anio===anio)||registrados.includes(anio)||nombre.trim().length<5||nombre.trim().length>100)return fallo('Datos generales','Selecciona un año disponible y un nombre de 5 a 100 caracteres.')
-    if(errorFechas)return fallo('Calendario',errorFechas)
-    let previo=''
-    for(const e of etapas){const i=aIso(e.inicio),f=aIso(e.fin);if(errorFechasEscolares(anio,e.inicio,e.fin)||i<aIso(inicio)||f>aIso(fin)||(previo&&i<=previo))return fallo('Calendario','Las etapas deben estar dentro del periodo, sin superposición y con fecha final posterior.');previo=f}
-    if(!detalle.turnoIds?.length||!detalle.gradoIds?.length)return fallo('Turnos y grados','Selecciona al menos un turno y un grado.')
-    const feriados=detalle.feriados??[]
-    if(feriados.some(f=>!f.fecha||!f.descripcion.trim()||f.fecha<aIso(inicio)||f.fecha>aIso(fin))||new Set(feriados.map(f=>f.fecha)).size!==feriados.length)return fallo('Feriados','Los feriados requieren fecha única dentro del periodo y descripción.')
-    if(detalle.aprobacion==='Aprobada por Dirección · Secundaria'&&(!detalle.acta.trim()||detalle.acta==='Sin constancia'||!detalle.fechaAprobacion||!detalle.documento.trim()||detalle.documento==='Sin documento'||!detalle.fechaDocumento||detalle.adecuaciones==='Adecuaciones pendientes de aprobación'))return fallo('Aprobación','Completa el documento fuente, la constancia, las fechas y las adecuaciones aprobadas.')
-    onGuardar({anio,nombre:nombre.trim(),inicio,fin,detalle})
+    if(!edicion&&!disponibles.some(a=>a.anio===anio))return fallo('Datos generales','Selecciona un año disponible del catálogo.')
+    const datos={anio,nombre:nombre.trim(),estado,inicio,fin,detalle}
+    const problema=validarPeriodo(datos,edicion?.periodo.id)
+    if(problema)return fallo(problema.tab,problema.mensaje)
+    if(edicion&&estado==='Cerrado'&&!window.confirm('¿Cerrar el periodo? Después solo podrás consultarlo.'))return
+    const mensaje=onGuardar(datos)
+    if(mensaje)setError(mensaje)
   }
   const fecha=(lado:'inicio'|'fin',etiqueta:string,valor:string,set:(v:string)=>void)=>{
     const l=limitesEscolares(anio,lado,inicio,fin)
     return <label className="m2p-registrar-campo"><span>{etiqueta}</span><input type="date" value={aIso(valor)} min={aIso(l.minimo)} max={aIso(l.maximo)} onChange={e=>{set(deIso(e.target.value));setError('')}} aria-invalid={Boolean(errorFechas)}/></label>
   }
   const toggle=(xs:string[],v:string)=>xs.includes(v)?xs.filter(x=>x!==v):[...xs,v]
-  return <Superposicion titulo="Registrar periodo lectivo" onCerrar={onCerrar} className="m2p-registrar m2p-registrar-stitch">
-    <div className="m2p-reg-titulo"><h2>Registrar periodo lectivo</h2><span>Nivel: Secundaria</span><small>Datos de demostración</small></div>
-    <p className="m2p-registrar-sub">Dirección aprueba el calendario escolar; Coordinación académica registra los datos y el sustento.</p>
+  return <Superposicion titulo={titulo} onCerrar={onCerrar} className={"m2p-registrar m2p-registrar-stitch"+(edicion?" m2p-editar-stitch":"")}>
+    <div className="m2p-reg-titulo"><h2>{titulo}</h2><span>Nivel: Secundaria</span><small>Datos de demostración</small></div>
+    <p className="m2p-registrar-sub">Dirección aprueba el calendario escolar; Coordinación académica {edicion?'actualiza':'registra'} los datos y el sustento.</p>
     <button type="button" className="m2p-registrar-x" aria-label="Cerrar" onClick={onCerrar}><Icono nombre="cerrar"/></button>
     <nav className="m2p-reg-tabs" role="tablist" aria-label="Registro del periodo">{TABS.map(t=><button key={t} type="button" role="tab" aria-selected={t===tab} onClick={()=>{setTab(t);setError('')}}>{t}</button>)}</nav>
     <section className="m2p-reg-contenido" role="tabpanel">
       <header><h3>{tab}</h3><small>Campos obligatorios *</small></header>
       {tab==='Datos generales'&&<>
         <div className="m2p-reg-grid tres">
-          <label className="m2p-registrar-campo"><span>Año desde catálogo *</span><select value={anio} onChange={e=>cambiarAnio(Number(e.target.value))}>{disponibles.map(a=><option key={a.anio} value={a.anio}>{a.anio}</option>)}</select></label>
+          <label className="m2p-registrar-campo"><span>{edicion?'Año del periodo':'Año desde catálogo *'}</span>{edicion?<><input value={anio} readOnly/><small>El año del periodo no se modifica al editar.</small></>:<select value={anio} onChange={e=>cambiarAnio(Number(e.target.value))}>{disponibles.map(a=><option key={a.anio} value={a.anio}>{a.anio}</option>)}</select>}</label>
           <label className="m2p-registrar-campo"><span>Nivel institucional *</span><select value="Secundaria" onChange={()=>{}}><option>Secundaria</option></select></label>
-          <label className="m2p-registrar-campo"><span>Estado inicial</span><input value="Programado" readOnly/></label>
+          <label className="m2p-registrar-campo"><span>{edicion?'Estado *':'Estado inicial'}</span>{edicion?<select value={estado} onChange={e=>{setEstado(e.target.value as DatosPeriodo['estado']);setError('')}}>{ESTADOS.map(v=><option key={v}>{v}</option>)}</select>:<input value="Programado" readOnly/>}</label>
         </div>
         <div className="m2p-reg-grid dos">
-          <label className="m2p-registrar-campo"><span>Nombre del periodo *</span><input value={nombre} onChange={e=>{setNombre(e.target.value);setNombreEditado(true);setError('')}}/><small>Generado automáticamente según año y nivel.</small></label>
-          <label className="m2p-registrar-campo"><span>Denominación oficial del año (opcional)</span><input value={disponibles.find(a=>a.anio===anio)?.denominacion??''} placeholder="Pendiente de definir (para informes y boletas)" readOnly/><small>Vinculada al año del catálogo; puede completarse después.</small></label>
+          <label className="m2p-registrar-campo"><span>Nombre del periodo *</span><input value={nombre} onChange={e=>{setNombre(e.target.value);setNombreEditado(true);setError('')}}/><small>{edicion?'Generado según año y nivel; editable si requiere ajuste.':'Generado automáticamente según año y nivel.'}</small></label>
+          <label className="m2p-registrar-campo"><span>Denominación oficial del año (opcional)</span><input value={edicion?.denominacion??disponibles.find(a=>a.anio===anio)?.denominacion??''} placeholder="Pendiente de definir (para informes y boletas)" readOnly/><small>Vinculada al año del catálogo; puede completarse después.</small></label>
         </div>
-        <div className="m2p-reg-nota"><span><Icono nombre="calendario" tam={16}/> Fechas del periodo: configúralas en la pestaña Calendario.</span><button onClick={()=>setTab('Calendario')}>Ir a Calendario</button></div>
+        <div className="m2p-reg-nota"><span><Icono nombre="calendario" tam={16}/> {edicion?'Fechas del periodo: '+inicio+' al '+fin+' ('+detalle.organizacion+')':'Fechas del periodo: configúralas en la pestaña Calendario.'}</span><button onClick={()=>setTab('Calendario')}>Ir a Calendario</button></div>
       </>}
       {tab==='Calendario'&&<>
         <div className="m2p-reg-grid dos">{fecha('inicio','Inicio del calendario escolar *',inicio,setInicio)}{fecha('fin','Fin del calendario escolar *',fin,setFin)}</div>
@@ -81,9 +82,10 @@ export function RegistrarAnio({ registrados, disponibles, onGuardar, onCerrar }:
         <label className="m2p-registrar-campo"><span>Resolución directoral</span><input value={detalle.acta==='Sin constancia'?'':detalle.acta} onChange={e=>cambiar({acta:e.target.value})}/></label>
         <label className="m2p-registrar-campo"><span>Fecha de aprobación</span><input type="date" value={aIso(detalle.fechaAprobacion)} onChange={e=>cambiar({fechaAprobacion:deIso(e.target.value)})}/></label>
         <label className="m2p-registrar-campo"><span>Adecuaciones</span><select value={detalle.adecuaciones} onChange={e=>cambiar({adecuaciones:e.target.value})}>{['Adecuaciones pendientes de aprobación','Adecuaciones aprobadas para secundaria','Sin adecuaciones'].map(v=><option key={v}>{v}</option>)}</select></label>
+        <label className="m2p-registrar-campo"><span>PDF adjunto (opcional, demostración local)</span><input type="file" accept="application/pdf,.pdf" onChange={e=>{const f=e.target.files?.[0];if(!f)return;if(!f.name.toLowerCase().endsWith('.pdf')||f.size>10*1024*1024){setError('Selecciona un PDF de hasta 10 MB.');e.target.value='';return}cambiar({pdfAprobacion:f})}}/>{detalle.pdfAprobacion&&<small>{detalle.pdfAprobacion.name} · <button type="button" onClick={()=>cambiar({pdfAprobacion:undefined})}>Quitar adjunto</button></small>}</label>
       </div>}
       {error&&<p className="m2p-reg-error" role="alert">{error}</p>}
     </section>
-    <footer className="m2p-registrar-pie"><small>El periodo registrado será consultado por los demás módulos sin duplicar registros.</small><div><button className="m2p-registrar-cancelar" onClick={onCerrar}>Cancelar</button><button className="m2p-registrar-guardar" onClick={guardar}><Icono nombre="documento" tam={16}/> Guardar periodo</button></div></footer>
+    <footer className="m2p-registrar-pie"><small>{edicion?'El calendario de este periodo funciona como registro único compartido para los demás módulos.':'El periodo registrado será consultado por los demás módulos sin duplicar registros.'}</small><div><button className="m2p-registrar-cancelar" onClick={onCerrar}>Cancelar</button><button className="m2p-registrar-guardar" onClick={guardar}><Icono nombre="documento" tam={16}/> {edicion?'Guardar cambios':'Guardar periodo'}</button></div></footer>
   </Superposicion>
 }

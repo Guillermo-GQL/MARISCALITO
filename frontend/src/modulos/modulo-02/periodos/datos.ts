@@ -12,6 +12,8 @@ export interface Etapa { nombre: string; inicio: string; fin: string } // fechas
 
 export const catalogoAnios=crearAlmacen([...periodos.leer().map(p=>({anio:p.anio,denominacion:''})), {anio:Math.max(...periodos.leer().map(p=>p.anio))+1,denominacion:''}])
 export interface DetallePeriodo {
+  /** Adjunto local de demostración; no se sube a un backend. */
+  pdfAprobacion?: File
   turnoIds?: string[]
   gradoIds?: string[]
   feriados?: {fecha:string;descripcion:string}[]
@@ -43,8 +45,9 @@ export const etapasDelAnio = (anio: number) => ({
 })
 
 export const detalleInicial = (anio: number): DetallePeriodo => ({
-  organizacion: 'Trimestres · 3 etapas',
+  organizacion: anio===2026?'Bimestres · 4 etapas':'Trimestres · 3 etapas',
   ...etapasDelAnio(anio),
+  ...(anio===2026?{bimestres:[{nombre:'I Bimestre',inicio:'16/03/2026',fin:'15/05/2026'},{nombre:'II Bimestre',inicio:'25/05/2026',fin:'24/07/2026'},{nombre:'III Bimestre',inicio:'10/08/2026',fin:'09/10/2026'},{nombre:'IV Bimestre',inicio:'19/10/2026',fin:'18/12/2026'}],feriados:[{fecha:'2026-05-01',descripcion:'Día del Trabajo'},{fecha:'2026-07-28',descripcion:'Fiestas Patrias'},{fecha:'2026-08-30',descripcion:'Santa Rosa de Lima'},{fecha:'2026-10-08',descripcion:'Combate de Angamos'}]}:{}),
   entidad: 'UGEL',
   documento: 'CAL-EJ-' + anio + ' · Demostración',
   fechaDocumento: '10/03/' + anio,
@@ -56,7 +59,7 @@ export const detalleInicial = (anio: number): DetallePeriodo => ({
 
 /** Detalle de cada periodo lectivo, por id de periodo (P2025...). */
 export const detallesPeriodo = crearAlmacen<Record<string, DetallePeriodo>>(
-  Object.fromEntries([2025, 2026, 2027, 2028].map(anio => ['P' + anio, detalleInicial(anio)])),
+  Object.fromEntries(periodos.leer().map(p => {const d=detalleInicial(p.anio);for(const etapas of [d.trimestres,d.bimestres]){etapas[0].inicio=p.fechaInicio.split('-').reverse().join('/');etapas[etapas.length-1].fin=p.fechaFin.split('-').reverse().join('/')}return [p.id,d]})),
 )
 
 /** Periodo que se muestra al entrar en Periodo lectivo (Figma: 2028). */
