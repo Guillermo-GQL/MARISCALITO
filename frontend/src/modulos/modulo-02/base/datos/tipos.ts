@@ -101,6 +101,7 @@ export interface PlanCurso {
 
 export interface Especialidad {
   id: string // ESP-MAT
+  codigo?: string // código institucional; id permanece estable
   nombre: string
   areaCurricular: string
   /** Cursos del catálogo que puede dictar quien tiene esta especialidad. */
@@ -197,5 +198,3 @@ export interface CambioHorario {
   fecha: string // ISO yyyy-mm-dd
   autorizacion?: string
 }
-
-

@@ -1,214 +1,81 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { BotonM2 } from '../base/componentes/Boton'
-import { CerrarModal, ModalM2 } from '../base/componentes/Modal'
-import { cursos, docentes, especialidades, nombreDocente, usePeriodoVigente, type Docente, type Especialidad } from '../base/datos'
-import { irM2, parametrosRuta, rutaDesdeHash, useHashM2 } from '../base/rutas'
-import { validarNombreEspecialidad, validarCompatibilidad, registrarHistorial } from './modelo'
+import {useState,type FormEvent} from 'react'
+import {BotonM2} from '../base/componentes/Boton'
+import {CerrarModal,ModalM2} from '../base/componentes/Modal'
+import {cursos,docentes,especialidades,nombreDocente,type Especialidad} from '../base/datos'
+import {irM2,parametrosRuta,rutaDesdeHash,useHashM2} from '../base/rutas'
+import {codigoEspecialidad,coincideEspecialidad,guardarEspecialidad,guardarDocentesEspecialidad,validarCodigoEspecialidad,validarNombreEspecialidad,type EspecialidadEditable} from './modelo'
+import {codigoDocente,documentoOculto} from '../docentes/modelo'
 import RelacionarCurso from './RelacionarCurso'
 import './especialidades.css'
 
-type EspecialidadEditable = Especialidad & { observacion?: string }
-type Dialogo = { modo: 'editor'; id?: string } | { modo: 'gestionar'; id: string } | null
-const OTRA_AREA = 'Otra área (especificar)'
-const AREAS_PRIORITARIAS = ['Comunicación', 'Matemática', 'Ciencia y Tecnología', 'Educación Física']
-
-/** Figma: M2 · Coordinador · 05 · Especialidades (1:14681). */
-export default function Especialidades() {
-  const hash = useHashM2()
-  const ruta = rutaDesdeHash(hash)
-  const lista: EspecialidadEditable[] = especialidades.usar()
-  const profesores = docentes.usar()
-  const periodo = usePeriodoVigente()
-  const [busqueda, setBusqueda] = useState('')
-  const [estado, setEstado] = useState('')
-  const [dialogo, setDialogo] = useState<Dialogo>(null)
-  const [aviso, setAviso] = useState<{ titulo: string; texto: string } | null>(null)
-  const seleccionado = lista.find(e => e.id === dialogo?.id)
-  const relacion = lista.find(e => e.id === parametrosRuta().id)
-  const filas = lista.filter(e => e.nombre.toLocaleLowerCase('es').includes(busqueda.trim().toLocaleLowerCase('es')) && (!estado || e.estado === estado))
-  const contar = (id: string) => profesores.filter(d => d.especialidadIds.includes(id)).length
-
-  if (ruta === 'especialidades/relacionar') {
-    if (!relacion) return <section className="m2e-pagina"><p>La especialidad solicitada no existe.</p><BotonM2 variante="secundario" onClick={() => irM2('especialidades')}>Volver</BotonM2></section>
-    return <RelacionarCurso key={relacion.id} especialidad={relacion} volver={() => irM2('especialidades')} />
-  }
-
-  function guardarEspecialidad(datos: Omit<EspecialidadEditable, 'id' | 'cursoIds'>, id?: string) {
-    const nueva: EspecialidadEditable = { ...datos, id: id ?? 'ESP-' + crypto.randomUUID(), cursoIds: [] }
-    registrarHistorial()
-    especialidades.guardar(actual => id ? actual.map(e => e.id === id ? { ...e, ...datos } : e) : [...actual, nueva])
-    setDialogo(id ? { modo: 'gestionar', id } : null)
-    setAviso({ titulo: id ? 'Especialidad actualizada' : 'Especialidad registrada', texto: 'Registro confirmado, datos y listado actualizados.' })
-  }
-
-  return <section className="m2e-pagina">
-    <header className="m2e-encabezado"><div><h1>Especialidades</h1>
-      <p>Registra especialidades y relaciónalas con los docentes y cursos correspondientes.</p></div>
-      {periodo && <span className="m2e-pill m2e-periodo">Periodo lectivo {periodo.anio} · {periodo.estado}</span>}</header>
-    <div className="m2e-filtros">
-      <label className="m2e-campo">Buscar especialidad<input type="search" placeholder="Buscar por nombre" value={busqueda} onChange={e => setBusqueda(e.target.value)} /></label>
-      <label className="m2e-campo">Estado<select value={estado} onChange={e => setEstado(e.target.value)}>
-        <option value="">Todas las especialidades</option><option value="Activo">Activa</option><option value="Inactivo">Inactiva</option></select></label>
-      <BotonM2 className="m2e-primario" onClick={() => setDialogo({ modo: 'editor' })}>+ Nueva especialidad</BotonM2>
-    </div>
-    <div className="m2e-archivo">
-      <div><h2>Archivo de especialidades</h2><p>Consulta, actualiza y asigna especialidades a los docentes registrados.</p></div>
-      <span>{filas.length} especialidades registradas</span>
-    </div>
-    <div className="m2e-listado">
-      <div className="m2e-scroll"><table className="m2e-tabla">
-        <thead><tr>{['Especialidad', 'Docentes asignados', 'Cursos relacionados', 'Estado', 'Acción'].map(t => <th scope="col" key={t}>{t}</th>)}</tr></thead>
-        <tbody>{filas.map(e => <tr key={e.id}>
-          <th scope="row"><span className="m2e-nombre"><span className={'m2e-letra' + (e.estado === 'Inactivo' ? ' m2e-letra-inactiva' : '')} aria-hidden="true">{e.nombre.charAt(0).toLocaleUpperCase('es')}</span>{e.nombre}</span></th>
-          <td>{contar(e.id)} docentes</td><td>{e.cursoIds.length} cursos</td>
-          <td><EstadoEspecialidad estado={e.estado} /></td>
-          <td><BotonM2 className="m2e-gestionar" variante="secundario" aria-label={'Gestionar ' + e.nombre}
-            onClick={() => setDialogo({ modo: 'gestionar', id: e.id })}>Gestionar</BotonM2></td>
-        </tr>)}
-        {!filas.length && <tr><td colSpan={5}>No se encontraron especialidades con los filtros seleccionados.</td></tr>}</tbody>
-      </table></div>
-    </div>
-    <aside className="m2e-nota"><strong>Control de asignación</strong><p>Una misma especialidad no puede asignarse dos veces al mismo docente.</p></aside>
-    <footer className="m2e-pie"><span>I.E. Mariscal Castilla · Gestión Académica</span><span>Última actualización: 14 oct 2026 · 09:20</span></footer>
-    {dialogo?.modo === 'editor' && <EditorEspecialidad especialidad={seleccionado}
-      cerrar={() => setDialogo(seleccionado ? { modo: 'gestionar', id: seleccionado.id } : null)} guardar={guardarEspecialidad} />}
-    {dialogo?.modo === 'gestionar' && seleccionado && <GestionarEspecialidad key={seleccionado.id} especialidad={seleccionado}
-      profesores={profesores} cerrar={() => setDialogo(null)} editar={() => setDialogo({ modo: 'editor', id: seleccionado.id })}
-      confirmar={() => { setDialogo(null); setAviso({ titulo: 'Cambios guardados', texto: 'Se actualizaron las relaciones de la especialidad.' }) }} />}
-    {aviso && <AvisoEspecialidad {...aviso} cerrar={() => setAviso(null)} />}
-  </section>
+type Dialogo={modo:'editor'|'cursos'|'docentes';id?:string}
+export default function Especialidades(){
+ const hash=useHashM2(),ruta=rutaDesdeHash(hash),lista=especialidades.usar(),profesores=docentes.usar(),catalogo=cursos.usar()
+ const [busqueda,setBusqueda]=useState(''),[dialogo,setDialogo]=useState<Dialogo|null>(null),[aviso,setAviso]=useState('')
+ const desdeRuta=ruta==='especialidades/relacionar'
+ const actual=desdeRuta?{modo:'cursos' as const,id:parametrosRuta().id}:dialogo
+ const seleccionado=lista.find(e=>e.id===actual?.id)
+ const filas=lista.filter(e=>coincideEspecialidad(e,busqueda))
+ const cerrar=()=>{setDialogo(null);if(desdeRuta)irM2('especialidades')}
+ const confirmar=(texto:string)=>{cerrar();setAviso(texto)}
+ function abrir(modo:Dialogo['modo'],id?:string){setAviso('');setDialogo({modo,id})}
+ return <section className="m2e-pagina">
+  <header className="m2e-encabezado"><div><h1>Especialidades</h1><p>Catálogo de especialidades docentes y su vinculación con cursos del catálogo institucional (datos de demostración).</p></div><BotonM2 className="m2e-primario" onClick={()=>abrir('editor')}>＋ Nueva especialidad</BotonM2></header>
+  {aviso&&<p className="m2e-exito" role="status">{aviso}</p>}
+  <div className="m2e-filtros"><label className="m2e-busqueda"><span aria-hidden="true">⌕</span><input aria-label="Buscar por código o nombre" placeholder="Buscar por código o nombre..." type="search" value={busqueda} onChange={e=>setBusqueda(e.target.value)}/></label><small>{filas.length} especialidades registradas</small></div>
+  <div className="m2e-listado"><table className="m2e-tabla"><thead><tr>{['Código','Nombre de especialidad','Cursos relacionados','Docentes vinculados','Acciones'].map(t=><th key={t} scope="col">{t}</th>)}</tr></thead><tbody>{filas.map(e=>{
+    const relacionados=e.cursoIds.map(id=>catalogo.find(c=>c.id===id)).filter(c=>!!c)
+    const cantidad=profesores.filter(d=>d.especialidadIds.includes(e.id)).length
+    const textoCursos=e.cursoIds.length===1?'1 curso':e.cursoIds.length+' cursos'
+    return <tr key={e.id}><td><b>{codigoEspecialidad(e)}</b></td><th scope="row"><button type="button" className="m2e-enlace" title="Editar datos de especialidad" onClick={()=>abrir('editor',e.id)}>{e.nombre}</button>{e.estado==='Inactivo'&&<small className="m2e-inactivo">Inactiva</small>}</th>
+      <td><button type="button" className="m2e-enlace m2e-suave" title="Gestionar cursos relacionados" onClick={()=>abrir('cursos',e.id)}>{textoCursos}{relacionados.length?' ('+relacionados.map(c=>c.codigo+' '+c.nombre).join(', ')+')':''}</button></td>
+      <td><button type="button" className="m2e-enlace" title="Gestionar docentes vinculados" onClick={()=>abrir('docentes',e.id)}>{cantidad} {cantidad===1?'docente':'docentes'}</button></td>
+      <td><BotonM2 variante="secundario" aria-label={'Editar cursos de '+e.nombre} onClick={()=>abrir('cursos',e.id)}>✎ Editar</BotonM2></td></tr>
+  })}{!filas.length&&<tr><td colSpan={5} className="m2e-vacio">No se encontraron especialidades.</td></tr>}</tbody></table></div>
+  {actual?.modo==='editor'&&<EditorEspecialidad key={actual.id??'nuevo'} especialidad={seleccionado} cerrar={cerrar} guardado={()=>confirmar(seleccionado?'Especialidad actualizada.':'Especialidad registrada correctamente.')}/>}
+  {actual?.modo==='cursos'&&seleccionado&&<RelacionarCurso key={seleccionado.id} especialidad={seleccionado} volver={cerrar} guardado={()=>confirmar('Relaciones de cursos guardadas.')} cambiar={id=>desdeRuta?irM2('especialidades/relacionar',{id}):setDialogo({modo:'cursos',id})}/>}
+  {actual?.modo==='docentes'&&seleccionado&&<GestionarDocentes key={seleccionado.id} especialidad={seleccionado} cerrar={cerrar} guardado={()=>confirmar('Docentes vinculados actualizados.')}/>}
+  {desdeRuta&&!seleccionado&&<div className="m2e-error" role="alert">La especialidad solicitada no existe. <BotonM2 variante="secundario" onClick={cerrar}>Volver</BotonM2></div>}
+ </section>
 }
 
-function EstadoEspecialidad({ estado }: { estado: Especialidad['estado'] }) {
-  return <span className={'m2e-pill ' + (estado === 'Activo' ? 'm2e-activa' : 'm2e-inactiva')}>{estado === 'Activo' ? 'Activa' : 'Inactiva'}</span>
+function EditorEspecialidad({especialidad,cerrar,guardado}:{especialidad?:EspecialidadEditable;cerrar:()=>void;guardado:()=>void}){
+ const [codigo,setCodigo]=useState(especialidad?codigoEspecialidad(especialidad):''),[nombre,setNombre]=useState(especialidad?.nombre??'')
+ const [area,setArea]=useState(especialidad?.areaCurricular??''),[estado,setEstado]=useState(especialidad?.estado??'Activo'),[observacion,setObservacion]=useState(especialidad?.observacion??'')
+ const [error,setError]=useState(''),[tocadoCodigo,setTocadoCodigo]=useState(false)
+ const problemaCodigo=validarCodigoEspecialidad(codigo,especialidad?.id)
+ const problemaNombre=nombre.trim()?validarNombreEspecialidad(nombre,especialidad?.id):'El nombre de la especialidad es obligatorio.'
+ const titulo=especialidad?'Editar especialidad':'Nueva especialidad'
+ function enviar(e:FormEvent<HTMLFormElement>){
+  e.preventDefault()
+  const r=guardarEspecialidad({codigo,nombre,...(especialidad?{areaCurricular:area,estado,observacion}:{})},especialidad?.id)
+  if(r.error){setError(r.error);return}
+  guardado()
+ }
+ return <ModalM2 titulo={titulo} onCerrar={cerrar} className="m2e-modal m2e-editor">
+  <CerrarModal onClick={cerrar}/><header><h2>{titulo}</h2><p>Registra o actualiza una especialidad docente con código único.</p></header>
+  <div className="m2e-franja"><span className="m2e-pill">{especialidad?'Edición de catálogo':'Alta en catálogo'}</span><span className="m2e-demo">● Datos de demostración</span></div>
+  <form onSubmit={enviar} className="m2e-form">
+   <label className="m2e-campo">Código único <span>*</span><input required maxLength={30} placeholder="Ej. ESP-05" value={codigo} onBlur={()=>setTocadoCodigo(true)} onChange={e=>{setCodigo(e.target.value.toUpperCase());setError('');setTocadoCodigo(true)}} aria-invalid={tocadoCodigo&&!!problemaCodigo}/>{tocadoCodigo&&problemaCodigo&&<small className="m2e-campo-error">{problemaCodigo}</small>}</label>
+   <label className="m2e-campo">Nombre de especialidad <span>*</span><input required maxLength={100} placeholder="Ej. Inglés" value={nombre} onChange={e=>{setNombre(e.target.value);setError('')}} aria-invalid={!!problemaNombre}/>{problemaNombre&&<small className="m2e-campo-error">{problemaNombre}</small>}</label>
+   {especialidad&&<details className="m2e-avanzado"><summary>Área curricular y estado</summary><div className="m2e-dos"><label className="m2e-campo">Área curricular<input required value={area} onChange={e=>{setArea(e.target.value);setError('')}}/></label><label className="m2e-campo">Estado<select value={estado} onChange={e=>{setEstado(e.target.value as Especialidad['estado']);setError('')}}><option>Activo</option><option>Inactivo</option></select></label></div><label className="m2e-campo">Observación (opcional)<textarea value={observacion} onChange={e=>setObservacion(e.target.value)}/></label></details>}
+   {error&&<p className="m2e-error" role="alert">{error}</p>}
+   <footer><BotonM2 variante="secundario" onClick={cerrar}>Cancelar</BotonM2><BotonM2 className="m2e-dorado" type="submit" disabled={!!problemaCodigo||!!problemaNombre||!!especialidad&&!area.trim()}>{especialidad?'Guardar cambios':'Guardar especialidad'}</BotonM2></footer>
+  </form>
+ </ModalM2>
 }
 
-/** Figma: M2 · Especialidades · Modal nueva (1:14990) y Selector área curricular (1:15059). */
-function EditorEspecialidad({ especialidad, cerrar, guardar }: {
-  especialidad?: EspecialidadEditable; cerrar: () => void
-  guardar: (datos: Omit<EspecialidadEditable, 'id' | 'cursoIds'>, id?: string) => void
-}) {
-  const catalogo = cursos.usar()
-  const areas = AREAS_PRIORITARIAS.filter(area => catalogo.some(c => c.nombre === area && c.estado === 'Activo'))
-  const [nombre, setNombre] = useState(especialidad?.nombre ?? '')
-  const [area, setArea] = useState(especialidad?.areaCurricular ?? '')
-  const [personalizada, setPersonalizada] = useState(Boolean(area && !areas.includes(area)))
-  const [observacion, setObservacion] = useState(especialidad?.observacion ?? '')
-  const [estado, setEstado] = useState<Especialidad['estado']>(especialidad?.estado ?? 'Activo')
-  const [selector, setSelector] = useState(false)
-  const [error, setError] = useState('')
-  const titulo = especialidad ? 'Editar especialidad' : 'Nueva especialidad'
-
-  function enviar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault()
-    if (!nombre.trim() || !area.trim()) { setError('Nombre y área obligatorios. Pulsa el campo para elegir un valor.'); return }
-    const problema=validarNombreEspecialidad(nombre,especialidad?.id)
-    if(problema){setError(problema);return}
-    if(especialidad){
-      const problema=validarCompatibilidad(docentes.leer(),especialidades.leer().map(e=>e.id===especialidad.id?{...e,estado}:e))
-      if(problema){setError(problema);return}
-    }
-    guardar({ nombre: nombre.trim(), areaCurricular: area.trim(), estado, observacion: observacion.trim() }, especialidad?.id)
-  }
-
-  return <ModalM2 titulo={titulo} onCerrar={cerrar} className="m2e-modal m2e-editor">
-    <CerrarModal onClick={cerrar} />
-    <h2>{titulo}</h2><p className="m2e-subtitulo">Registra una especialidad para asignarla posteriormente a docentes y cursos.</p>
-    <form onSubmit={enviar}>
-      <label className="m2e-campo">Nombre de la especialidad<input required value={nombre} onChange={e => setNombre(e.target.value)} /></label>
-      <div className="m2e-doble">
-        <label className="m2e-campo">Estado inicial<select value={estado} onChange={e => setEstado(e.target.value as Especialidad['estado'])}>
-          <option value="Activo">Activa</option><option value="Inactivo">Inactiva</option></select></label>
-        <div className="m2e-campo m2e-area"><span id="m2e-area-label">Área curricular</span>
-          <button type="button" className="m2e-elegir-area" aria-labelledby="m2e-area-label" aria-expanded={selector} onClick={() => setSelector(!selector)}>{personalizada ? OTRA_AREA : area}</button>
-          {selector && <div role="group" aria-label="Opciones de área curricular" className="m2e-opciones">
-            {[...areas, OTRA_AREA].map(opcion => <button type="button" key={opcion} onClick={() => {
-              setPersonalizada(opcion === OTRA_AREA)
-              setArea(opcion === OTRA_AREA ? '' : opcion)
-              setSelector(false)
-            }}>{opcion}</button>)}
-          </div>}
-        </div>
-      </div>
-      {personalizada && <label className="m2e-campo">Especificar área curricular<input required value={area} onChange={e => setArea(e.target.value)} /></label>}
-      <label className="m2e-campo">Observación (opcional)<textarea placeholder="Agrega una nota interna sobre esta especialidad." value={observacion} onChange={e => setObservacion(e.target.value)} /></label>
-      <p className={'m2e-ayuda' + (error ? ' m2e-ayuda-error' : '')} role={error ? 'alert' : undefined}>{error || 'Nombre y área obligatorios. Pulsa el campo para elegir un valor.'}</p>
-      <div className="m2e-acciones"><BotonM2 variante="secundario" onClick={cerrar}>Cancelar</BotonM2>
-        <BotonM2 className="m2e-primario" type="submit">Guardar especialidad</BotonM2></div>
-    </form>
-  </ModalM2>
-}
-
-/** Figma: M2 · Especialidades · Gestionar (1:15079). */
-function GestionarEspecialidad({ especialidad, profesores, cerrar, editar, confirmar }: {
-  especialidad: EspecialidadEditable; profesores: Docente[]; cerrar: () => void; editar: () => void; confirmar: () => void
-}) {
-  const catalogo = cursos.usar()
-  const vinculados = catalogo.filter(c => especialidad.cursoIds.includes(c.id))
-  const [asignados, setAsignados] = useState(() => profesores.filter(d => d.especialidadIds.includes(especialidad.id)).map(d => d.id))
-  const [retirar, setRetirar] = useState(false)
-  const [retirados, setRetirados] = useState<string[]>([])
-  const [agregar, setAgregar] = useState(false)
-  const [docente, setDocente] = useState('')
-  const [errorGestion,setErrorGestion]=useState('')
-  const disponibles = profesores.filter(d => d.estado === 'Activo' && !asignados.includes(d.id))
-  const visibles = vinculados.filter(c => !retirados.includes(c.id))
-  const tieneCambios = retirados.length > 0 || profesores.some(p => asignados.includes(p.id) !== p.especialidadIds.includes(especialidad.id))
-
-  function guardar() {
-    const siguientes=docentes.leer().map(d => {
-      if (asignados.includes(d.id)) return d.especialidadIds.includes(especialidad.id) ? d : { ...d, especialidadIds: [...d.especialidadIds, especialidad.id] }
-      return d.especialidadIds.includes(especialidad.id) ? { ...d, especialidadIds: d.especialidadIds.filter(id => id !== especialidad.id) } : d
-    })
-    const catalogoNuevo=especialidades.leer().map(e => e.id === especialidad.id ? {...e,cursoIds:e.cursoIds.filter(id=>!retirados.includes(id))}:e)
-    const problema=validarCompatibilidad(siguientes,catalogoNuevo)
-    if(problema){setErrorGestion(problema);return}
-    if(siguientes.some(d=>d.estado==='Activo'&&d.especialidadIds.length===0&&docentes.leer().find(x=>x.id===d.id)?.especialidadIds.length)){setErrorGestion('Un docente activo debe conservar al menos una especialidad.');return}
-    registrarHistorial()
-    docentes.guardar(siguientes)
-    especialidades.guardar(catalogoNuevo)
-    confirmar()
-  }
-
-  return <ModalM2 titulo="Gestionar especialidad" onCerrar={cerrar} className="m2e-modal m2e-modal-gestionar">
-    <CerrarModal onClick={cerrar} /><h2>Gestionar especialidad</h2><p className="m2e-subtitulo">Consulta sus asignaciones y mantén la información actualizada.</p>
-    <div className="m2e-ficha"><button type="button" aria-label={'Editar ' + especialidad.nombre} onClick={editar}
-      disabled={tieneCambios} title="Editar especialidad"><strong>{especialidad.nombre}</strong><span>{especialidad.areaCurricular}</span></button><EstadoEspecialidad estado={especialidad.estado} /></div>
-    <section><h3>Docentes asignados</h3><BotonM2 variante="secundario" onClick={() => setAgregar(!agregar)}>Añadir docente</BotonM2>
-      {agregar && <div className="m2e-herramientas">
-        <select aria-label="Docente disponible" value={docente} onChange={e => setDocente(e.target.value)}>
-          <option value="">Seleccionar docente</option>{disponibles.map(d => <option key={d.id} value={d.id}>{nombreDocente(d)}</option>)}</select>
-        <BotonM2 disabled={!disponibles.some(d => d.id === docente)} onClick={() => {
-          setAsignados(actual => actual.includes(docente) ? actual : [...actual, docente]); setDocente(''); setAgregar(false)
-        }}>Añadir</BotonM2>
-      </div>}
-      <div className="m2e-relacion-lista m2e-docentes">
-        {profesores.filter(d => asignados.includes(d.id)).map(d => <div className="m2e-relacion-item" key={d.id}>
-          <div><strong>{nombreDocente(d)}</strong><span>DNI {d.dni}</span></div>
-          <button type="button" className="m2e-retiro-docente" onClick={() => setAsignados(actual => actual.filter(id => id !== d.id))} aria-label={'Retirar a ' + nombreDocente(d)}>Retirar</button></div>)}
-        {!asignados.length && <p>Sin docentes asignados.</p>}
-      </div>
-    </section>
-    <section><h3>Cursos relacionados</h3><div className="m2e-herramientas">
-      <BotonM2 variante="secundario" disabled={tieneCambios} onClick={() => irM2('especialidades/relacionar', { id: especialidad.id })}>Vincular curso</BotonM2>
-      <BotonM2 disabled={!visibles.length} onClick={() => setRetirar(!retirar)}>Retirar vínculo</BotonM2>
-    </div><div className="m2e-relacion-lista"><strong>{visibles.length} cursos</strong>
-      {visibles.map(c => retirar ? <button type="button" key={c.id} className="m2e-retiro-curso" onClick={() => setRetirados(actual => [...actual, c.id])}>
-        Retirar {c.codigo} · {c.nombre}</button> : <span key={c.id}>{c.codigo} · {c.nombre}</span>)}
-      {!visibles.length && <p>Sin cursos relacionados.</p>}
-    </div></section>
-    {errorGestion&&<p className="m2e-error" role="alert">{errorGestion}</p>}<div className="m2e-gestionar-pie"><div><p>Añade o retira docentes; pulsa Guardar para confirmar las relaciones.</p>
-      <p>No se permite repetir el vínculo especialidad–docente ni especialidad–curso.</p></div>
-      <BotonM2 className="m2e-primario" onClick={guardar}>Guardar</BotonM2></div>
-  </ModalM2>
-}
-
-/** Figma: M2 · Especialidades · Especialidad creada (1:15071). */
-function AvisoEspecialidad({ titulo, texto, cerrar }: { titulo: string; texto: string; cerrar: () => void }) {
-  useEffect(() => {
-    const timer = window.setTimeout(cerrar, 7000)
-    return () => window.clearTimeout(timer)
-  }, [cerrar])
-  return <aside className="m2e-toast" role="status"><span aria-hidden="true">✓</span><div><strong>{titulo}</strong><p>{texto}</p></div>
-    <button type="button" onClick={cerrar} aria-label="Cerrar aviso">Listo</button></aside>
+function GestionarDocentes({especialidad,cerrar,guardado}:{especialidad:Especialidad;cerrar:()=>void;guardado:()=>void}){
+ const lista=docentes.usar()
+ const [inicial]=useState(()=>lista.filter(d=>d.especialidadIds.includes(especialidad.id)).map(d=>d.id))
+ const [ids,setIds]=useState(inicial),[docente,setDocente]=useState(''),[error,setError]=useState('')
+ const disponibles=lista.filter(d=>d.estado==='Activo'&&!ids.includes(d.id))
+ const vinculados=lista.filter(d=>ids.includes(d.id))
+ function guardar(){const problema=guardarDocentesEspecialidad(especialidad.id,ids,inicial);if(problema){setError(problema);return}guardado()}
+ return <ModalM2 titulo="Docentes vinculados" onCerrar={cerrar} className="m2e-modal m2e-relacion"><CerrarModal onClick={cerrar}/><header><h2>Docentes vinculados con especialidad</h2><p>{codigoEspecialidad(especialidad)} · {especialidad.nombre}</p></header>
+ <div className="m2e-form"><label className="m2e-campo">Agregar docente registrado</label><div className="m2e-agregar"><select aria-label="Docente disponible" value={docente} onChange={e=>{setDocente(e.target.value);setError('')}}><option value="">Selecciona docente...</option>{disponibles.map(d=><option key={d.id} value={d.id}>{codigoDocente(d)} · {nombreDocente(d)}</option>)}</select><BotonM2 className="m2e-dorado" disabled={especialidad.estado!=='Activo'||!disponibles.some(d=>d.id===docente)} onClick={()=>{setIds(xs=>[...new Set([...xs,docente])]);setDocente('');setError('')}}>＋ Agregar</BotonM2></div>
+ <div className="m2e-listado m2e-mini"><table className="m2e-tabla"><thead><tr><th>Código</th><th>Docente</th><th>Documento</th><th>Acción</th></tr></thead><tbody>{vinculados.map(d=><tr key={d.id}><td>{codigoDocente(d)}</td><td>{nombreDocente(d)}</td><td>{documentoOculto(d.dni,d.tipoDocumento??'DNI')}</td><td><BotonM2 variante="secundario" className="m2e-retirar" onClick={()=>{setIds(xs=>xs.filter(id=>id!==d.id));setError('')}}>Retirar relación</BotonM2></td></tr>)}{!vinculados.length&&<tr><td colSpan={4} className="m2e-vacio">Sin docentes vinculados.</td></tr>}</tbody></table></div>
+ {error&&<p className="m2e-error" role="alert">{error}</p>}
+ <footer><BotonM2 variante="secundario" onClick={cerrar}>Cancelar</BotonM2><BotonM2 className="m2e-dorado" onClick={guardar}>Guardar cambios</BotonM2></footer></div>
+ </ModalM2>
 }
