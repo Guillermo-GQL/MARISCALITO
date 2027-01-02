@@ -1,0 +1,66 @@
+/* Catálogo de cursos Stitch. Solo esta pantalla y su modal; no modifica otros estilos M2. */
+.m2cc,.m2cc-modal{box-sizing:border-box;color:#182438;font-family:'Inter Variable',Inter,Arial,sans-serif}
+.m2cc *,.m2cc-modal *{box-sizing:border-box}
+.m2cc{padding:14px 0 24px}
+.m2cc h1,.m2cc p,.m2cc-modal h2,.m2cc-modal p{margin:0}
+.m2cc-cabecera{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.m2cc-cabecera h1{font-size:25px;line-height:1.35;font-weight:700}
+.m2cc-cabecera p{font-size:13px;color:#64748b;line-height:1.5;margin-top:3px}
+.m2cc .m2-boton,.m2cc-modal .m2-boton{height:34px;width:auto;min-width:0;padding:0 12px!important;border-radius:5px!important;font-size:12px!important;white-space:nowrap}
+.m2cc .m2-boton-principal{background:#1d2996;border-color:#1d2996!important}
+.m2cc .m2-boton-principal:hover{background:#142071}
+.m2cc .m2-boton-secundario,.m2cc-modal .m2-boton-secundario{border-color:#e5eaf0!important;color:#334155;background:white}
+.m2cc-filtros{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:white;border:1px solid #e5eaf0;border-radius:7px 7px 0 0;padding:12px;margin-top:16px}
+.m2cc-busqueda{display:flex;align-items:center;gap:7px;border:1px solid #dce3e9;border-radius:5px;padding:0 9px;height:34px;flex:0 1 245px;min-width:160px;color:#64748b}
+.m2cc-busqueda span{font-size:20px;line-height:1}
+.m2cc-busqueda input{min-width:0;width:100%;border:0;outline:none;background:transparent;font:inherit;font-size:12px;color:#334155}
+.m2cc-filtros select,.m2cc-form input:not([type=checkbox]),.m2cc-form select{border:1px solid #dce3e9;border-radius:5px;background:white;color:#334155;font:inherit;font-size:12px;height:34px;padding:0 10px;min-width:0}
+.m2cc-filtros select{width:150px;max-width:100%}
+.m2cc-contador{margin-left:auto;font-size:12px;color:#64748b;white-space:nowrap}
+.m2cc-lista{border:1px solid #e5eaf0;border-top:0;border-radius:0 0 7px 7px;overflow:auto;background:white}
+.m2cc-tabla{width:100%;min-width:650px;border-collapse:collapse;text-align:left;font-size:12px}
+.m2cc-tabla th,.m2cc-tabla td{padding:9px 13px;border-bottom:1px solid #edf1f5;line-height:1.35;vertical-align:middle;text-align:left}
+.m2cc-tabla thead th{height:38px;background:#f1f6fa;color:#64748b;font-weight:500;white-space:nowrap}
+.m2cc-tabla tbody th{font-weight:500;color:#182438}
+.m2cc-tabla tbody td{color:#475569;height:50px}
+.m2cc-tabla tbody td:first-child{color:#182438}
+.m2cc-tabla tbody td:first-child strong{font-weight:600}
+.m2cc-tabla th:nth-child(2){width:35%}
+.m2cc-tabla th:last-child,.m2cc-tabla td:last-child{text-align:right}
+.m2cc-tabla tbody tr:last-child td,.m2cc-tabla tbody tr:last-child th{border-bottom:0}
+.m2cc .m2cc-tabla .m2-boton{height:28px;font-size:11px!important;padding:0 9px!important}
+.m2cc-estado,.m2cc-demo{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border-radius:12px;padding:3px 7px;font-size:11px;font-weight:500;background:#f8fafc;border:1px solid #edf1f5}
+.m2cc-estado:before,.m2cc-demo:before{content:'';width:6px;height:6px;border-radius:100%;background:currentColor}
+.m2cc-activo{color:#15803d}.m2cc-inactivo{color:#64748b}
+.m2cc-demo{color:#64748b;vertical-align:middle}.m2cc-demo:before{background:#e7ac35}
+.m2cc-tabla .m2cc-sin-datos{text-align:center;padding:24px;color:#64748b}
+.m2cc-aviso{margin-top:10px!important;padding:9px 12px;border-radius:5px;background:#ecfdf5;color:#166534;font-size:13px}
+.m2-superposicion:has(.m2cc-modal){background:rgba(28,37,120,.60);backdrop-filter:none}
+.m2cc-modal{width:640px;max-width:100%;max-height:calc(100dvh - 48px);overflow:auto;padding:20px;border-radius:8px!important}
+.m2cc-modal .m2-modal-x{top:16px;right:17px;width:30px;height:30px;line-height:26px;text-align:center;background:white;border-radius:5px!important}
+.m2cc-modal-cabecera{padding:0 32px 14px 0;border-bottom:1px solid #edf1f5}
+.m2cc-modal h2{font-size:17px;line-height:1.5;font-weight:650}
+.m2cc-modal-cabecera p{font-size:12px;color:#64748b;line-height:1.5;margin-top:3px}
+.m2cc-form{display:grid;gap:14px;padding:16px 0 13px}
+.m2cc-form-fila{display:grid;gap:14px}
+.m2cc-form-nombre{grid-template-columns:1fr 2.1fr}
+.m2cc-form-tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+.m2cc-form label{display:block;min-width:0;font-size:12px;color:#334155;font-weight:550}
+.m2cc-form input:not([type=checkbox]),.m2cc-form select{display:block;width:100%;margin-top:6px;font-weight:400}
+.m2cc-form input[aria-invalid=true]{border-color:#dc2626}
+.m2cc-form small{display:block;font-size:11px;color:#b91c1c;margin-top:4px}
+.m2cc-grados{border:0;margin:0;padding:0;min-width:0}
+.m2cc-grados legend{padding:0;font-size:12px;font-weight:550;color:#334155;margin-bottom:5px}
+.m2cc-grados>div{display:flex;align-items:center;gap:15px;flex-wrap:wrap;padding:10px;border:1px solid #e5eaf0;border-radius:5px;background:#f1f6fa}
+.m2cc-grados label{display:inline-flex;align-items:center;gap:5px;font-weight:400}
+.m2cc-grados input{width:15px;height:15px;margin:0;accent-color:#1d2996}
+.m2cc-modal-pie{border-top:1px solid #edf1f5;padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.m2cc-modal-acciones{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.m2cc-modal .m2cc-eliminar{color:#b91c1c!important;border-color:#e6a2a2!important;background:#fff}
+.m2cc-modal .m2cc-dorado{background:#e9ab32!important;border-color:#e9ab32!important;color:#182438!important}
+.m2cc-modal .m2cc-dorado:disabled{opacity:.55;cursor:not-allowed}
+.m2cc-error,.m2cc-confirmar{border:1px solid #f1bbbb;border-radius:5px;background:#fff7f7;color:#b91c1c;padding:9px;font-size:12px;line-height:1.5}
+.m2cc-confirmar>div{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.m2cc :focus-visible,.m2cc-modal :focus-visible{outline:2px solid #253d9c;outline-offset:2px}
+.m2cc-busqueda:focus-within{outline:2px solid #253d9c;outline-offset:1px}
+@media(max-width:760px){.m2cc-cabecera{flex-wrap:wrap}.m2cc-filtros>*{flex:1 1 145px}.m2cc-contador{margin-left:0}.m2cc-form-nombre,.m2cc-form-tres{grid-template-columns:minmax(0,1fr)}.m2cc-modal{padding:16px}.m2cc-grados>div{gap:12px}}

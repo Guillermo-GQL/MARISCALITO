@@ -1,65 +1,53 @@
 import { useState } from 'react'
 import { BotonM2 } from '../base/componentes/Boton'
 import { cursos, grados } from '../base/datos'
-import { irM2 } from '../base/rutas'
-import {
-  BLOQUE_GENERAL, IconoCurso, LIMITE_PAGINA, Paginacion, PieCursos, SelectorCursos,
-  gradosCurso, ordenarCursos, tipoCurso, type CursoCatalogo,
-} from './elementosCursos'
-import comunicacion from './recursos/comunicacion.svg'
-import buscar from './recursos/buscar.svg'
-import editar from './recursos/editar.svg'
-import informacion from './recursos/informacion.svg'
-import './cursos.css'
+import { irM2, rutaDesdeHash, useHashM2 } from '../base/rutas'
+import FormularioCurso from './FormularioCurso'
+import { ordenarCursos, tipoCurso, type CursoCatalogo } from './elementosCursos'
+import { filtrarCursos, textoGradosCurso } from './modelo'
+import './catalogo-stitch.css'
 
-/** Figma: M2 · Coordinador · NUEVO · 04 · Catálogo de cursos (1:10866). */
+const FILTRO_VACIO = { busqueda: '', grado: '', tipo: '' }
+
+/** Listado Stitch: mismo catálogo compartido, sin cambiar datos ni identificadores. */
 export default function CatalogoCursos() {
   const catalogo: CursoCatalogo[] = cursos.usar()
   const listaGrados = grados.usar()
-  const [filtro, setFiltro] = useState({ curso: '', tipo: '', grado: '' })
-  const [pagina, setPagina] = useState(0)
-  const [selector, setSelector] = useState(false)
-  const filtrados = catalogo.filter(c => (!filtro.curso || c.id === filtro.curso)
-    && (!filtro.tipo || c.tipo === filtro.tipo) && (!filtro.grado || c.gradoIds.includes(filtro.grado))).sort(ordenarCursos)
-  const paginaActual = Math.min(pagina, Math.max(0, Math.ceil(filtrados.length / LIMITE_PAGINA) - 1))
-  const filas = filtrados.slice(paginaActual * LIMITE_PAGINA, (paginaActual + 1) * LIMITE_PAGINA)
+  const ruta = rutaDesdeHash(useHashM2())
+  const [filtro, setFiltro] = useState(FILTRO_VACIO)
+  const [aviso, setAviso] = useState('')
+  const filas = filtrarCursos(catalogo, filtro).sort(ordenarCursos)
+  const editar = ruta === 'cursos/editar' || ruta === 'cursos/nuevo'
+  const cambiar = (campo: keyof typeof filtro, valor: string) => setFiltro(actual => ({ ...actual, [campo]: valor }))
+  const cerrar = () => irM2('cursos')
+  const guardado = (mensaje: string) => { setAviso(mensaje); cerrar() }
 
-  function filtrar(campo: keyof typeof filtro, valor: string) {
-    setFiltro(actual => ({ ...actual, [campo]: valor }))
-    setPagina(0)
-    setSelector(false)
-  }
-  return <section className="m2c-pagina m2c-catalogo">
-    <header className="m2c-encabezado"><div><h1>Catálogo de cursos</h1><p>Registra y actualiza los cursos y áreas curriculares.</p></div>
-      <BotonM2 className="m2c-boton m2c-nuevo" onClick={() => irM2('cursos/nuevo')}>+ Nuevo curso</BotonM2>
+  return <section className="m2cc">
+    <header className="m2cc-cabecera">
+      <div><h1>Catálogo de cursos</h1><p>Registro maestro de cursos y áreas curriculares de Secundaria (ejemplos de demostración, no plan oficial de la I.E.).</p></div>
+      <BotonM2 onClick={() => { setAviso(''); irM2('cursos/nuevo') }}>＋ Nuevo curso o área</BotonM2>
     </header>
-    <div className="m2c-tarjeta m2c-filtros">
-      <div className="m2c-campo"><span id="m2c-filtro-curso">Curso</span>
-        <BotonM2 variante="secundario" className="m2c-filtro-curso" onClick={() => setSelector(true)} aria-labelledby="m2c-filtro-curso m2c-curso-elegido">
-          <img src={buscar} alt="" /><span id="m2c-curso-elegido">{catalogo.find(c => c.id === filtro.curso)?.nombre ?? 'Todos los cursos'}</span>
-        </BotonM2>
-      </div>
-      <label className="m2c-campo">Tipo<select value={filtro.tipo} onChange={e => filtrar('tipo', e.target.value)}><option value="">Todos los tipos</option><option>Área curricular</option><option value="Taller">Curso</option></select></label>
-      <label className="m2c-campo">Grado<select value={filtro.grado} onChange={e => filtrar('grado', e.target.value)}><option value="">Todos los grados</option>
-        {listaGrados.map(g => <option value={g.id} key={g.id}>{g.denominacion}</option>)}</select></label>
-      <BotonM2 className="m2c-boton m2c-limpiar" variante="secundario" onClick={() => { setFiltro({ curso: '', tipo: '', grado: '' }); setPagina(0) }}>Limpiar filtros</BotonM2>
-    </div>
-    <article className="m2c-tarjeta m2c-listado">
-      <div className="m2c-listado-cabecera"><span className="m2c-icono"><img alt="" src={comunicacion} /></span><h2>Cursos registrados</h2>
-        <span className="m2c-contador"><strong>{filtrados.length}</strong> cursos</span></div>
-      <div className="m2c-tabla-contenedor"><table className="m2c-tabla">
-        <thead><tr>{['Código', 'Curso o área curricular', 'Tipo', 'Grados', 'Bloque', 'Acciones'].map(t => <th key={t} scope="col">{t}</th>)}</tr></thead>
-        <tbody>{filas.map(c => <tr key={c.id}><td>{c.codigo}</td><th scope="row"><span className="m2c-curso-nombre"><IconoCurso curso={c} />{c.nombre}</span></th>
-          <td><span className="m2c-etiqueta">{tipoCurso(c.tipo)}</span></td><td><span className="m2c-etiqueta m2c-etiqueta-azul">{gradosCurso(c, listaGrados)}</span></td>
-          <td>{c.bloque ?? BLOQUE_GENERAL}</td><td><BotonM2 aria-label={'Editar ' + c.nombre} className="m2c-editar" variante="secundario" onClick={() => irM2('cursos/editar', { id: c.id })}>
-            <img alt="" src={editar} />Editar</BotonM2></td></tr>)}
-          {!filas.length && <tr><td colSpan={6}>No se encontraron cursos con los filtros seleccionados.</td></tr>}</tbody>
-      </table></div>
-      <Paginacion total={filtrados.length} pagina={paginaActual} cambiar={setPagina} />
-    </article>
-    <aside className="m2c-nota"><img alt="" src={informacion} /><p>Datos para revisar el flujo de gestión.</p></aside>
-    <PieCursos />
-    {selector && <SelectorCursos opciones={[{ id: '', texto: 'Todos los cursos' }, ...[...catalogo].sort(ordenarCursos).map(c => ({ id: c.id, texto: c.nombre }))]}
-      onCerrar={() => setSelector(false)} elegir={id => filtrar('curso', id)} />}
+    {aviso && <p className="m2cc-aviso" role="status">{aviso}</p>}
+    <section className="m2cc-filtros" aria-label="Filtros del catálogo">
+      <label className="m2cc-busqueda"><span aria-hidden="true">⌕</span><input type="search" aria-label="Buscar por código o nombre" placeholder="Buscar por código o nombre..." value={filtro.busqueda} onChange={e => cambiar('busqueda', e.target.value)} /></label>
+      <select aria-label="Grado" value={filtro.grado} onChange={e => cambiar('grado', e.target.value)}>
+        <option value="">Todos los grados</option>{listaGrados.map(g => <option key={g.id} value={g.id}>{g.denominacion}</option>)}
+      </select>
+      <select aria-label="Tipo" value={filtro.tipo} onChange={e => cambiar('tipo', e.target.value)}>
+        <option value="">Todos los tipos</option><option>Área curricular</option><option value="Taller">Curso</option>
+      </select>
+      <BotonM2 variante="secundario" onClick={() => setFiltro(FILTRO_VACIO)}>Limpiar</BotonM2>
+      <span className="m2cc-contador" aria-live="polite">{filas.length === catalogo.length ? catalogo.length+' cursos en catálogo (demo)' : filas.length+' de '+catalogo.length+' cursos (demo)'}</span>
+    </section>
+    <div className="m2cc-lista"><table className="m2cc-tabla">
+      <thead><tr>{['Código', 'Curso o área', 'Tipo', 'Grados', 'Estado', 'Acciones'].map(t => <th key={t} scope="col">{t}</th>)}</tr></thead>
+      <tbody>{filas.map(c => <tr key={c.id}>
+        <td><strong>{c.codigo}</strong></td><th scope="row">{c.nombre}</th><td>{tipoCurso(c.tipo)}</td><td>{textoGradosCurso(c, listaGrados)}</td>
+        <td><span className={'m2cc-estado '+(c.estado === 'Activo' ? 'm2cc-activo' : 'm2cc-inactivo')}>{c.estado}</span></td>
+        <td><BotonM2 aria-label={'Editar '+c.nombre} variante="secundario" onClick={() => { setAviso(''); irM2('cursos/editar',{id:c.id}) }}>✎ Editar</BotonM2></td>
+      </tr>)}
+      {!filas.length && <tr><td className="m2cc-sin-datos" colSpan={6}>No se encontraron cursos con los filtros seleccionados.</td></tr>}</tbody>
+    </table></div>
+    {editar && <FormularioCurso onCerrar={cerrar} onGuardado={guardado}/>}
   </section>
 }
