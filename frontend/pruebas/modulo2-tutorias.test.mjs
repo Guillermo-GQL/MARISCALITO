@@ -1,0 +1,66 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {tutorias,secciones,docentes,periodos} from '../src/modulos/modulo-02/base/datos'
+import {crearTutoria,editarTutoria,fechaValida,finalizarTutoria,historialCambiosTutoria,observaciones,rangoTutoria,registrarTutoria,reemplazarTutoria,tutorActivoDeSeccion,validarTutoria} from '../src/modulos/modulo-02/tutorias/datos'
+const conDatos=fn=>{const stores=[tutorias,secciones,docentes,periodos,historialCambiosTutoria,observaciones],antes=stores.map(s=>s.leer());try{fn()}finally{stores.forEach((s,i)=>s.guardar(antes[i]))}}
+const f=(extra={})=>({periodoId:'P2026',gradoId:'SEC-2',seccionId:'2A',docenteId:'D03',desde:'2026-10-15',hasta:'2026-12-18',observacion:'Reasignación',...extra})
+test('Fecha: válida, dentro del periodo, orden cronológico y docente activo',()=>conDatos(()=>{
+ const nueva=f({seccionId:'3B',gradoId:'SEC-3'})
+ for(const invalida of [{desde:''},{desde:'2026-02-30'},{desde:'2026-12-19'},{hasta:'2026-10-14'},{hasta:'2027-01-01'},{docenteId:'NO-EXISTE'},{periodoId:'P2025'}])assert.ok(validarTutoria({...nueva,...invalida}))
+ assert.equal(fechaValida('2026-02-29'),false)
+ assert.ok(validarTutoria(f({seccionId:'2B'})))
+ assert.ok(validarTutoria(f({seccionId:'5A',gradoId:'SEC-5'})))
+ assert.equal(validarTutoria(nueva),null)
+}))
+test('Alta: una sección sin tutor, no duplicados ni operación sobre sección propuesta',()=>conDatos(()=>{
+ const datos=f({seccionId:'3B',gradoId:'SEC-3'})
+ const r=registrarTutoria(datos);assert.ok(r.tutoria)
+ assert.equal(tutorActivoDeSeccion('P2026','3B').id,r.tutoria.id)
+ assert.ok(secciones.leer().find(s=>s.id==='3B').tutor)
+ assert.ok(registrarTutoria({...datos,docenteId:'D02'}).error)
+ assert.throws(()=>crearTutoria(f({seccionId:'2B'})))
+ assert.equal(historialCambiosTutoria.leer().length,1)
+}))
+test('Reemplazo: confirmación obligatoria, docente distinto y fecha dentro del tramo anterior',()=>conDatos(()=>{
+ const t=tutorActivoDeSeccion('P2026','2A'),antes=tutorias.leer()
+ assert.ok(reemplazarTutoria(t.id,f(),false).error)
+ assert.ok(reemplazarTutoria(t.id,f({docenteId:t.docenteId}),true).error)
+ assert.ok(reemplazarTutoria(t.id,f({desde:'2026-03-16'}),true).error)
+ assert.ok(reemplazarTutoria(t.id,f({desde:'2026-12-19',hasta:'2026-12-19'}),true).error)
+ assert.deepEqual(tutorias.leer(),antes)
+}))
+test('Reemplazo: cierre al día previo, conserva tramo, sincroniza sección y auditoría',()=>conDatos(()=>{
+ const anterior=tutorActivoDeSeccion('P2026','2A'),r=reemplazarTutoria(anterior.id,f(),true)
+ assert.ok(r.tutoria);assert.notEqual(r.tutoria.id,anterior.id)
+ const cerrado=tutorias.leer().find(t=>t.id===anterior.id)
+ assert.equal(cerrado.estado,'Inactivo');assert.equal(cerrado.hasta,'2026-10-14')
+ assert.equal(cerrado.docenteId,anterior.docenteId);assert.equal(cerrado.desde,'2026-03-16')
+ assert.equal(r.tutoria.desde,'2026-10-15');assert.equal(r.tutoria.hasta,'2026-12-18')
+ assert.equal(tutorias.leer().filter(t=>t.periodoId==='P2026'&&t.seccionId==='2A'&&t.estado==='Activo').length,1)
+ assert.equal(secciones.leer().find(s=>s.id==='2A').tutor,'María Quispe')
+ assert.equal(historialCambiosTutoria.leer()[0].antes.id,anterior.id)
+ assert.equal(historialCambiosTutoria.leer().at(-1).despues.motivo,'Reasignación')
+}))
+test('Edición y finalización: no reescribe tramo finalizado, no cambia tutor, no solapa historial',()=>conDatos(()=>{
+ const t=tutorActivoDeSeccion('P2026','2A'),n=reemplazarTutoria(t.id,f(),true).tutoria
+ assert.ok(editarTutoria(t.id,f({docenteId:t.docenteId})).error)
+ assert.ok(editarTutoria(n.id,f({docenteId:'D04'})).error)
+ assert.ok(editarTutoria(n.id,f({desde:'2026-10-14'})).error)
+ const r=editarTutoria(n.id,f({observacion:'Nota corregida',hasta:'2026-12-10'}))
+ assert.ok(r.tutoria);assert.equal(r.tutoria.id,n.id)
+ assert.equal(historialCambiosTutoria.leer().at(-1).antes.hasta,'2026-12-18')
+ assert.ok(finalizarTutoria(n.id,'2026-12-01',false))
+ assert.equal(finalizarTutoria(n.id,'2026-12-01',true),null)
+ assert.equal(tutorActivoDeSeccion('P2026','2A'),undefined)
+ assert.equal(secciones.leer().find(s=>s.id==='2A').tutor,undefined)
+ assert.ok(registrarTutoria(f({desde:'2026-12-01'})).error)
+ assert.ok(registrarTutoria(f({desde:'2026-12-02'})).tutoria)
+}))
+test('Registros previos toman fechas del periodo; periodos cerrados no permiten mutaciones',()=>conDatos(()=>{
+ const t=tutorActivoDeSeccion('P2026','2A')
+ assert.deepEqual(rangoTutoria(t),{desde:'2026-03-16',hasta:'2026-12-18'})
+ periodos.guardar(xs=>xs.map(p=>p.id==='P2026'?{...p,estado:'Cerrado'}:p))
+ assert.ok(reemplazarTutoria(t.id,f(),true).error)
+ assert.ok(editarTutoria(t.id,f({docenteId:t.docenteId})).error)
+ assert.ok(finalizarTutoria(t.id,'2026-12-18',true))
+}))

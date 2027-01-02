@@ -145,6 +145,9 @@ export interface Asignacion {
 
 export interface Tutoria {
   id: string
+  tipo?: 'Asignación' | 'Reemplazo' | 'Edición'
+  motivo?: string
+  responsable?: string
   desde?: string
   hasta?: string
   periodoId: string
