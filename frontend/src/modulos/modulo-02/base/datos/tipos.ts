@@ -114,6 +114,8 @@ export type TipoDocumentoDocente = 'DNI' | 'Carné de extranjería' | 'Pasaporte
 
 export interface Docente {
   tipoDocumento?: TipoDocumentoDocente
+  /** Identidad de Módulo 1, cuando la ficha se ha vinculado a ella. */
+  personaId?: string
   id: string // D01
   dni: string
   nombres: string
@@ -195,4 +197,5 @@ export interface CambioHorario {
   fecha: string // ISO yyyy-mm-dd
   autorizacion?: string
 }
+
 

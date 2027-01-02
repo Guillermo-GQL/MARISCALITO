@@ -1,87 +1,112 @@
-import { useState, type ReactNode } from 'react'
-import { docentes, especialidades, asignaciones, tutorias, periodos, cursos, secciones, nombreDocente, nombreSeccion, periodoVigente, type Docente } from '../base/datos'
-import { BotonM2 } from '../base/componentes/Boton'
-import { ModalM2, CerrarModal } from '../base/componentes/Modal'
-import { irM2, parametrosRuta } from '../base/rutas'
-import { buscarPersonaM1, buscarDni, documentoValido, guardarDocente, nuevoDocente, historialDocente, type BorradorDocente } from './modelo'
+import {useState,type ReactNode} from 'react'
+import {docentes,especialidades,asignaciones,tutorias,periodos,cursos,secciones,nombreDocente,nombreSeccion,periodoVigente,type Docente,type CondicionDocente} from '../base/datos'
+import {BotonM2} from '../base/componentes/Boton'
+import {ModalM2,CerrarModal} from '../base/componentes/Modal'
+import {parametrosRuta} from '../base/rutas'
+import {celularOculto,codigoDocente,coincideBusqueda,consultarPersonasM1,docenteDePersona,documentoOculto,guardarDocente,historialDocente,registrarDocenteM1,siguienteIdDocente,type BorradorDocente} from './modelo'
+import type {Usuario} from '../../modulo-01/usuarios/datosUsuarios'
 import './docentes.css'
 
-const especialidadTexto = (d: Docente) => especialidades.leer().filter(e => d.especialidadIds.includes(e.id)).map(e => e.nombre).join(', ') || 'Sin especialidad'
-const nombrePeriodo = (id: string) => { const p=periodos.leer().find(p=>p.id===id); return p ? p.anio+' · '+p.estado : 'Sin periodo' }
-const estadoVisible=(e:Docente['estado'])=>e==='Activo'?'Activo':'Inactivo'
-export function AvisoDoc({ tipo='info', children }: {tipo?:'info'|'ok'|'error'|'neutral'; children: ReactNode}) {return <div className={'m2d-aviso '+tipo} role={tipo==='error'?'alert':'status'}>{children}</div>}
-function Avatar({d}:{d:Docente}) {return <span className="m2d-avatar" aria-hidden="true">{d.nombres.charAt(0)}</span>}
-function Pie(){return <footer className="m2d-pie"><span>I.E. Mariscal Castilla · Gestión Académica</span><span>Datos de demostración</span></footer>}
+const LIMITE=10
+const tiposDoc=(d:Docente)=>d.tipoDocumento??'DNI'
+const especialidadTexto=(d:Docente,lista=especialidades.leer())=>lista.filter(e=>d.especialidadIds.includes(e.id)).map(e=>e.nombre).join(', ')||'Sin especialidad'
+export function AvisoDoc({tipo='info',children}:{tipo?:'info'|'ok'|'error'|'neutral';children:ReactNode}){return <div className={'m2d-aviso '+tipo} role={tipo==='error'?'alert':'status'}>{children}</div>}
 function Campo({t,children}:{t:string;children:ReactNode}){return <label className="m2d-campo">{t}{children}</label>}
-function ResumenAsignaciones({d,pid}:{d:Docente;pid:string}){const aa=asignaciones.usar(),cc=cursos.usar(),ss=secciones.usar(),tt=tutorias.usar();const lista=aa.filter(a=>a.docenteId===d.id&&a.periodoId===pid&&a.estado==='Vigente');const tut=tt.filter(t=>t.docenteId===d.id&&t.periodoId===pid&&t.estado==='Activo');const sec=(id:string)=>{const s=ss.find(s=>s.id===id&&s.periodoId===pid);return s?nombreSeccion(s):id};return <AvisoDoc><b>Asignación vigente · Periodo {periodos.leer().find(p=>p.id===pid)?.anio}</b>{lista.length?lista.map(a=><p key={a.id}>{cc.find(c=>c.id===a.cursoId)?.nombre??a.cursoId} · {sec(a.seccionId)} · {a.horasSemanales} h semanales</p>):<p>Sin asignaciones vigentes.</p>}{tut.length>0&&<p>Tutoría: {tut.map(t=>sec(t.seccionId)).join(', ')}</p>}</AvisoDoc>}
+function ResumenAsignaciones({d,pid}:{d:Docente;pid:string}){
+ const aa=asignaciones.usar(),cc=cursos.usar(),ss=secciones.usar(),tt=tutorias.usar()
+ const lista=aa.filter(a=>a.docenteId===d.id&&a.periodoId===pid&&a.estado==='Vigente')
+ const tut=tt.filter(t=>t.docenteId===d.id&&t.periodoId===pid&&t.estado==='Activo')
+ const sec=(id:string)=>{const s=ss.find(s=>s.id===id&&s.periodoId===pid);return s?nombreSeccion(s):id}
+ return <AvisoDoc><b>Asignación vigente · Periodo {periodos.leer().find(p=>p.id===pid)?.anio}</b>{lista.length?lista.map(a=><p key={a.id}>{cc.find(c=>c.id===a.cursoId)?.nombre??a.cursoId} · {sec(a.seccionId)} · {a.horasSemanales} h semanales</p>):<p>Sin asignaciones vigentes.</p>}{tut.length>0&&<p>Tutoría: {tut.map(t=>sec(t.seccionId)).join(', ')}</p>}</AvisoDoc>
+}
 
-/** Figma 1:13654, 1:14011, 1:14357 · PDF 37, 41, 42. */
-export default function RegistroDocentes(){
+export default function RegistroDocentes({inicialId=''}:{inicialId?:string}={}){
  const ds=docentes.usar(),es=especialidades.usar(),pp=periodos.usar()
- const [busca,setBusca]=useState(''),[cond,setCond]=useState(''),[estado,setEstado]=useState(''),[pagina,setPagina]=useState(0)
- const [modal,setModal]=useState<'nuevo'|'ficha'|'editar'|null>(null),[id,setId]=useState(''),[aviso,setAviso]=useState(''),[actualizado,setActualizado]=useState(false)
+ const [busca,setBusca]=useState(''),[cond,setCond]=useState(''),[especialidad,setEspecialidad]=useState(''),[pagina,setPagina]=useState(0)
+ const [modal,setModal]=useState<'nuevo'|'ficha'|'editar'|null>(inicialId?'ficha':null),[id,setId]=useState(inicialId),[aviso,setAviso]=useState('')
+ const [retornoBusqueda,setRetornoBusqueda]=useState(false)
  const pid=periodoVigente(pp)?.id??''
- const filtrados=ds.filter(d=>(!cond||d.condicion===cond)&&(!estado||d.estado===estado)&&(nombreDocente(d)+' '+d.dni).toLocaleLowerCase('es').includes(busca.trim().toLocaleLowerCase('es')))
- const page=Math.min(pagina,Math.max(0,Math.ceil(filtrados.length/4)-1))
- const sel=ds.find(d=>d.id===id)
- const abrir=(d:Docente,m:'ficha'|'editar')=>{setId(d.id);setModal(m)}
- const cerrar=()=>setModal(null)
- return <div className="m2d-page">
-   <header className="m2d-titulo"><div><h1>Registro de docentes</h1><p>Administra los datos de los docentes y evita registros duplicados por documento.</p></div><span className="m2d-etiqueta">Periodo lectivo {nombrePeriodo(pid)}</span></header>
-   {aviso&&<div className="m2d-toast" role="status"><span className="m2d-check">✓</span><div><b>{aviso}</b><p>La ficha se ha actualizado en el archivo de docentes.</p><BotonM2 variante="secundario" onClick={()=>setAviso('')}>Continuar</BotonM2></div></div>}
-   <div className="m2d-filtros"><Campo t="Buscar docente"><input placeholder="Buscar por DNI o nombres" value={busca} onChange={e=>{setBusca(e.target.value);setPagina(0)}}/></Campo><Campo t="Condición"><select value={cond} onChange={e=>{setCond(e.target.value);setPagina(0)}}><option value="">Todas las condiciones</option><option>Nombrado</option><option>Contratado</option></select></Campo><Campo t="Estado"><select value={estado} onChange={e=>{setEstado(e.target.value);setPagina(0)}}><option value="">Todos los estados</option><option>Activo</option><option>Inactivo</option></select></Campo><BotonM2 className="m2d-primario" onClick={()=>setModal('nuevo')}>+ Registrar docente</BotonM2></div>
-   <div className="m2d-titulo-seccion"><div><h2>Archivo de docentes</h2><p>Organizado por año lectivo, condición, estado y datos de contacto.</p></div><small>{ds.length} docentes registrados</small></div>
-   <section className="m2d-card m2d-archivo"><div className="m2d-scroll"><table className="m2d-tabla"><thead><tr>{['Docente','Condición','Especialidad','Contacto','Estado','Acción'].map(t=><th key={t}>{t}</th>)}</tr></thead><tbody>{filtrados.slice(page*4,page*4+4).map(d=><tr key={d.id}><td><button className="m2d-identidad" onClick={()=>abrir(d,'ficha')}><Avatar d={d}/><span><b>{nombreDocente(d)}</b><small>{d.tipoDocumento??'DNI'}: {d.dni}</small></span></button></td><td>{d.condicion}</td><td>{es.filter(e=>d.especialidadIds.includes(e.id)).map(e=>e.nombre).join(', ')||'—'}</td><td className="m2d-contacto">{d.correo}<small>{d.celular}</small></td><td><span className={'m2d-estado '+(d.estado==='Activo'?'activo':'inactivo')}>{estadoVisible(d.estado)}</span></td><td><BotonM2 variante="secundario" className="m2d-mini" onClick={()=>abrir(d,actualizado?'ficha':'editar')}>{actualizado?'Ver':'Editar'}</BotonM2></td></tr>)}</tbody></table></div>
-   {!filtrados.length&&<p className="m2d-vacio">No se encontraron docentes con estos filtros.</p>}
-   <div className="m2d-paginacion"><small>Consulta todos los docentes mediante búsqueda y filtros.</small>{filtrados.length>4&&<div><BotonM2 variante="secundario" className="m2d-mini" disabled={page===0} onClick={()=>setPagina(page-1)}>Anterior</BotonM2><small>{page+1}/{Math.ceil(filtrados.length/4)}</small><BotonM2 variante="secundario" className="m2d-mini" disabled={(page+1)*4>=filtrados.length} onClick={()=>setPagina(page+1)}>Siguiente</BotonM2></div>}</div></section>
-   <AvisoDoc><b>Antes de registrar un docente</b><p>Busca primero por DNI. Si la persona ya existe, recupera sus datos y actualízalos; no crees un registro duplicado.</p></AvisoDoc><Pie/>
-   {(modal==='nuevo'||modal==='editar'&&sel)&&<FormularioDocente key={modal==='nuevo'?'nuevo':sel?.id} original={modal==='editar'?sel:undefined} cerrar={cerrar} guardado={(d)=>{setId(d.id);setActualizado(true);setAviso(modal==='nuevo'?'Docente creado correctamente':'Archivo de docentes actualizado');cerrar()}}/>}
-   {modal==='ficha'&&sel&&<FichaDocente d={sel} pid={pid} cerrar={cerrar} editar={()=>setModal('editar')}/>}
- </div>
+ const filtrados=ds.filter(d=>(!cond||d.condicion===cond)&&(!especialidad||(especialidad==='sin'?d.especialidadIds.length===0:d.especialidadIds.includes(especialidad)))&&coincideBusqueda([nombreDocente(d),d.dni,codigoDocente(d),d.id,documentoOculto(d.dni,tiposDoc(d))],busca))
+ const totalPaginas=Math.max(1,Math.ceil(filtrados.length/LIMITE))
+ const page=Math.min(pagina,totalPaginas-1),sel=ds.find(d=>d.id===id)
+ const abrir=(d:Docente,m:'ficha'|'editar',desdeBusqueda=false)=>{setId(d.id);setRetornoBusqueda(desdeBusqueda);setModal(m)}
+ const cerrar=()=>{setModal(null);setRetornoBusqueda(false)}
+ const cerrarFicha=()=>{if(retornoBusqueda){setModal('nuevo');setRetornoBusqueda(false)}else cerrar()}
+ return <section className="m2d-page">
+  <header className="m2d-titulo"><div><h1>Registro de docentes</h1><p>Registra como docentes a personas ya inscritas en el sistema.</p></div><BotonM2 className="m2d-primario" onClick={()=>{setAviso('');setModal('nuevo')}}>♙ Registrar docente</BotonM2></header>
+  {aviso&&<AvisoDoc tipo="ok">{aviso}</AvisoDoc>}
+  <div className="m2d-filtros">
+    <label className="m2d-busqueda"><span aria-hidden="true">⌕</span><input aria-label="Buscar nombre, documento o código" placeholder="Buscar nombre, documento o código..." value={busca} onChange={e=>{setBusca(e.target.value);setPagina(0)}}/></label>
+    <select aria-label="Condición laboral" value={cond} onChange={e=>{setCond(e.target.value);setPagina(0)}}><option value="">Todas las condiciones</option><option>Nombrado</option><option>Contratado</option></select>
+    <select aria-label="Especialidad" value={especialidad} onChange={e=>{setEspecialidad(e.target.value);setPagina(0)}}><option value="">Todas las especialidades</option>{es.map(e=><option key={e.id} value={e.id}>{e.nombre}</option>)}<option value="sin">Sin especialidad</option></select>
+    <small className="m2d-contador">{filtrados.length} docentes registrados</small>
+  </div>
+  <div className="m2d-listado"><div className="m2d-scroll"><table className="m2d-tabla"><thead><tr>{['Código','Docente','Documento','Condición','Especialidad(es)','Contacto (demo)','Acciones'].map(t=><th key={t} scope="col">{t}</th>)}</tr></thead>
+  <tbody>{filtrados.slice(page*LIMITE,(page+1)*LIMITE).map(d=><tr key={d.id}><td><b>{codigoDocente(d)}</b></td><td><button className="m2d-identidad" onClick={()=>abrir(d,'ficha')}>{nombreDocente(d)}</button>{d.estado==='Inactivo'&&<small className="m2d-inactivo">Inactivo</small>}</td><td className="m2d-suave">{documentoOculto(d.dni,tiposDoc(d))}</td><td><span className={'m2d-condicion '+(d.condicion==='Nombrado'?'nombrado':'contratado')}>{d.condicion}</span></td><td>{especialidadTexto(d,es)}</td><td className="m2d-suave">{d.correo||'Sin correo'} · {celularOculto(d.celular)}</td><td><BotonM2 variante="secundario" className="m2d-mini" onClick={()=>abrir(d,'editar')}>✎ Editar</BotonM2></td></tr>)}
+  {!filtrados.length&&<tr><td colSpan={7} className="m2d-vacio">No se encontraron docentes con estos filtros.</td></tr>}</tbody></table></div>
+  <div className="m2d-paginacion"><small>Página {page+1} de {totalPaginas} · Catálogo local.</small><div><BotonM2 variante="secundario" disabled={page===0} onClick={()=>setPagina(page-1)}>Anterior</BotonM2><span className="m2d-pagina-actual" aria-current="page">{page+1}</span><BotonM2 variante="secundario" disabled={page+1>=totalPaginas} onClick={()=>setPagina(page+1)}>Siguiente</BotonM2></div></div></div>
+  {modal==='nuevo'&&<AltaDocente pid={pid} cerrar={cerrar} verFicha={d=>abrir(d,'ficha',true)} guardado={d=>{cerrar();setBusca('');setCond('');setEspecialidad('');setPagina(Math.floor(ds.length/LIMITE));setAviso(codigoDocente(d)+' registrado correctamente.')}}/>}
+  {modal==='editar'&&sel&&<EditarDocente key={sel.id} original={sel} pidInicial={pid} cerrar={cerrarFicha} guardado={()=>{cerrarFicha();setAviso('Ficha docente actualizada correctamente.')}}/>}
+  {modal==='ficha'&&sel&&<FichaDocente d={sel} pid={pid} cerrar={cerrarFicha} editar={()=>setModal('editar')}/>}
+ </section>
 }
 
-/** Figma 1:13963, 1:14310 · PDF 38–39. */
-function FormularioDocente({original,cerrar,guardado}:{original?:Docente;cerrar:()=>void;guardado:(d:Docente)=>void}){
- const pp=periodos.usar(),ee=especialidades.usar()
- const [b,setB]=useState<BorradorDocente>(original?{...original,especialidadIds:[...original.especialidadIds]}:nuevoDocente)
- const [pid,setPid]=useState(periodoVigente(pp)?.id??''),[validado,setValidado]=useState(original?.dni??''),[error,setError]=useState('')
+/** El alta consulta el catálogo real del M1 local; las cinco fichas históricas se muestran aparte. */
+function AltaDocente({pid,cerrar,verFicha,guardado}:{pid:string;cerrar:()=>void;verFicha:(d:Docente)=>void;guardado:(d:Docente)=>void}){
+ const ds=docentes.usar()
+ const [consulta,setConsulta]=useState(consultarPersonasM1),[paso,setPaso]=useState<1|2>(1)
+ const [q,setQ]=useState(''),[tipo,setTipo]=useState(''),[seleccion,setSeleccion]=useState(''),[cond,setCond]=useState<CondicionDocente|''>(''),[error,setError]=useState('')
+ const persona=consulta.personas.find(p=>p.id===seleccion)
+ const vinculada=persona?docenteDePersona(persona,ds):undefined
+ const coincide=(p:Usuario)=>coincideBusqueda(tipo==='documento'?[p.dni,documentoOculto(p.dni)]:tipo==='codigo'?[p.codigo,p.id]:[p.nombres,p.apellidos,p.dni,p.codigo,p.id,documentoOculto(p.dni)],q)
+ const locales=ds.filter(d=>!consulta.personas.some(p=>docenteDePersona(p,ds)?.id===d.id)).filter(d=>coincideBusqueda(tipo==='documento'?[d.dni,documentoOculto(d.dni,tiposDoc(d))]:tipo==='codigo'?[codigoDocente(d),d.id]:[nombreDocente(d),d.dni,codigoDocente(d),documentoOculto(d.dni,tiposDoc(d))],q))
+ function continuar(){
+  const nueva=consultarPersonasM1();setConsulta(nueva)
+  const p=nueva.personas.find(p=>p.id===seleccion)
+  if(!p||docenteDePersona(p,ds)){setError(nueva.error||'Selecciona una persona disponible de Módulo 1.');return}
+  setError('');setPaso(2)
+ }
+ if(paso===2&&persona)return <ModalM2 titulo="Registrar docente (Paso 2 de 2)" className="m2d-modal m2d-modal-alta" onCerrar={cerrar}>
+  <CerrarModal onClick={cerrar}/><header className="m2d-modal-cabecera"><h2>Registrar docente (Paso 2 de 2)</h2><p>Ficha de persona reutilizada desde Módulo 1 (registro único, sin duplicar persona).</p></header>
+  <div className="m2d-franja"><span className="m2d-paso">Alta desde Módulo 1</span><span className="m2d-demo">● Datos de demostración</span></div>
+  <form className="m2d-form" onSubmit={e=>{e.preventDefault();const r=registrarDocenteM1(persona.id,cond,pid);if(r.docente)guardado(r.docente);else setError(r.errores.join(' '))}}>
+   <section className="m2d-identidad-recuperada"><div className="m2d-linea"><b>Identidad recuperada de Módulo 1 (solo lectura)</b><span>{persona.codigo||persona.id}</span></div><div className="m2d-tres"><Campo t="Tipo y N.º documento"><input readOnly value={documentoOculto(persona.dni)}/></Campo><Campo t="Nombres"><input readOnly value={persona.nombres}/></Campo><Campo t="Apellidos"><input readOnly value={persona.apellidos}/></Campo></div></section>
+   <div className="m2d-dos"><Campo t="Correo institucional / contacto"><input readOnly value={persona.correo||'Sin dato'}/><small>Actualizable solo según permisos de Módulo 1.</small></Campo><Campo t="Celular (enmascarado)"><input readOnly value={celularOculto(persona.telefono)}/></Campo></div>
+   <div className="m2d-dos"><Campo t="Código de docente"><input readOnly value={codigoDocente({id:siguienteIdDocente(ds)})}/><small>Código asignado automáticamente en M2.</small></Campo><Campo t="Condición laboral *"><select required value={cond} onChange={e=>{setCond(e.target.value as CondicionDocente|'');setError('')}}><option value="">Selecciona condición...</option><option>Nombrado</option><option>Contratado</option></select>{!cond&&<small className="m2d-requerido">Campo obligatorio: selecciona Nombrado o Contratado para guardar.</small>}</Campo></div>
+   {error&&<AvisoDoc tipo="error">{error}</AvisoDoc>}
+   <footer className="m2d-modal-pie"><BotonM2 variante="secundario" onClick={()=>{setPaso(1);setError('')}}>Volver</BotonM2><div><BotonM2 variante="secundario" onClick={cerrar}>Cancelar</BotonM2><BotonM2 className="m2d-dorado" type="submit" disabled={!cond||!!vinculada}>Guardar docente</BotonM2></div></footer>
+  </form>
+ </ModalM2>
+ return <ModalM2 titulo="Buscar persona en Módulo 1" className="m2d-modal m2d-modal-buscar" onCerrar={cerrar}>
+  <CerrarModal onClick={cerrar}/><header className="m2d-modal-cabecera"><span className="m2d-paso">Paso 1 de 2 · Consulta Módulo 1</span><h2>Buscar persona en Módulo 1</h2><p>Selecciona una persona ya registrada en Módulo 1 para incorporarla como docente. No crea personas ni cuentas nuevas.</p></header>
+  <div className="m2d-franja m2d-filtros-modal"><select aria-label="Buscar por tipo" value={tipo} onChange={e=>setTipo(e.target.value)}><option value="">Todos (DNI / Código)</option><option value="documento">Documento</option><option value="codigo">Código</option></select><label className="m2d-busqueda"><span aria-hidden="true">⌕</span><input aria-label="Buscar persona" placeholder="Buscar por documento, código o nombre..." value={q} onChange={e=>setQ(e.target.value)}/></label><span className="m2d-demo">● Demo M1</span></div>
+  <div className="m2d-personas">
+   {consulta.error&&<AvisoDoc tipo="error">{consulta.error}</AvisoDoc>}
+   {consulta.personas.filter(coincide).map(p=>{const d=docenteDePersona(p,ds);return <div className={'m2d-persona '+(seleccion===p.id?'seleccionada':'')+(d?' registrada':'')} key={p.id}><label><input type="radio" name="persona" checked={seleccion===p.id} disabled={!!d} onChange={()=>{setSeleccion(p.id);setError('')}}/><span><b>{p.nombres} {p.apellidos}</b> <small>{p.codigo||p.id}</small>{d&&<span className="m2d-ya">Ya registrada como {codigoDocente(d)}</span>}<small className="m2d-persona-contacto">{documentoOculto(p.dni)} · {p.correo||'Sin correo'} · Celular {celularOculto(p.telefono)}</small></span></label>{d?<BotonM2 variante="secundario" onClick={()=>verFicha(d)}>◉ Ver ficha</BotonM2>:<span className="m2d-elegible">● Elegible</span>}</div>})}
+   {locales.length>0&&<><p className="m2d-locales">Fichas locales previas (sin coincidencia en Módulo 1)</p>{locales.map(d=><div key={d.id} className="m2d-persona registrada"><label><input type="radio" disabled/><span><b>{nombreDocente(d)}</b> <span className="m2d-ya">Ya registrada como {codigoDocente(d)}</span><small className="m2d-persona-contacto">{documentoOculto(d.dni,tiposDoc(d))} · {d.correo||'Sin correo'} · Celular {celularOculto(d.celular)}</small></span></label><BotonM2 variante="secundario" onClick={()=>verFicha(d)}>◉ Ver ficha</BotonM2></div>)}</>}
+   {!consulta.personas.some(coincide)&&!locales.length&&<p className="m2d-vacio">No hay coincidencias. Registra a la persona primero en Módulo 1.</p>}
+  </div>
+  {error&&<AvisoDoc tipo="error">{error}</AvisoDoc>}
+  <footer className="m2d-modal-pie"><small>Seleccionado: <b>{persona?.codigo||persona?.id||'—'}</b></small><div><BotonM2 variante="secundario" onClick={cerrar}>Cancelar</BotonM2><BotonM2 className="m2d-dorado" disabled={!persona||!!vinculada||!!consulta.error} onClick={continuar}>Continuar →</BotonM2></div></footer>
+ </ModalM2>
+}
+
+/** Mantiene las operaciones académicas existentes en edición, sin modificar la identidad M1. */
+function EditarDocente({original,pidInicial,cerrar,guardado}:{original:Docente;pidInicial:string;cerrar:()=>void;guardado:()=>void}){
+ const ee=especialidades.usar(),pp=periodos.usar()
+ const [b,setB]=useState<BorradorDocente>({...original,especialidadIds:[...original.especialidadIds]})
+ const [pid,setPid]=useState(pidInicial),[error,setError]=useState('')
  const patch=(p:Partial<BorradorDocente>)=>{setB(x=>({...x,...p}));setError('')}
- const tipo=b.tipoDocumento??'DNI'
- const [recuperada,setRecuperada]=useState(!!original)
- const buscar=()=>{setError('');if(!documentoValido(tipo,b.dni)){setError('Documento inválido según el tipo elegido.');setValidado('');return}const d=buscarDni(b.dni,tipo);if(d&&!original){cerrar();irM2('docentes/validar-persona',{id:d.id});return}const p=tipo==='DNI'?buscarPersonaM1(b.dni):undefined;setRecuperada(!!p);if(p)patch({dni:p.dni,nombres:p.nombres,apellidos:p.apellidos,correo:p.correo,celular:p.telefono});setValidado(b.dni.trim())}
- return <ModalM2 titulo={original?'Editar docente':'Registrar nuevo docente'} onCerrar={cerrar} className="m2d-modal m2d-registro-modal"><CerrarModal onClick={cerrar}/><h1>{original?'Editar docente':'Registrar nuevo docente'}</h1><p>Primero verifica el documento. Luego registra o completa los datos del docente.</p>
- <form onSubmit={e=>{e.preventDefault();if(validado!==b.dni.trim()){setError('Primero verifica el documento.');return}const r=guardarDocente(b,pid,original?.id);if(r.docente)guardado(r.docente);else setError(r.errores.join(' '))}}>
- <h3 className="m2d-paso">1. Validar identidad</h3><Campo t="Tipo de documento"><select disabled={!!original} value={tipo} onChange={e=>{patch({tipoDocumento:e.target.value as Docente['tipoDocumento'],dni:'',nombres:'',apellidos:'',correo:'',celular:''});setValidado('');setRecuperada(false)}}><option>DNI</option><option>Carné de extranjería</option><option>Pasaporte</option></select></Campo><Campo t="Documento de identidad"><div className="m2d-buscar"><input aria-label="Documento" inputMode={tipo==='DNI'?'numeric':'text'} maxLength={tipo==='DNI'?8:12} readOnly={!!original} value={b.dni} placeholder="Número de documento" onChange={e=>{patch({dni:e.target.value.toUpperCase().replace(tipo==='DNI'?/\D/g:/[^A-Z0-9]/g,'')});setValidado('');setRecuperada(false)}}/><BotonM2 variante="secundario" onClick={buscar}>Buscar</BotonM2></div></Campo>
- <AvisoDoc tipo={validado&&validado===b.dni?'ok':'info'}>{original?'Identidad recuperada. Actualiza la misma ficha.':validado&&validado===b.dni?recuperada?'Identidad recuperada. Completa los datos de contacto y laborales.':'Sin coincidencia. Registro local de demostración; integración de persona pendiente.':'Ingresa el documento y presiona Buscar para verificar si la persona ya está registrada.'}</AvisoDoc>
- <h2>Datos personales</h2><div className="m2d-form"><Campo t="Nombres"><input required readOnly={recuperada||!validado} value={b.nombres} placeholder="María del Pilar" onChange={e=>patch({nombres:e.target.value})}/></Campo><Campo t="Apellidos"><input required readOnly={recuperada||!validado} value={b.apellidos} placeholder="García Quispe" onChange={e=>patch({apellidos:e.target.value})}/></Campo><Campo t="Correo electrónico"><input required type="email" readOnly={!validado} value={b.correo} placeholder="m.garcia@mariscal.edu.pe" onChange={e=>patch({correo:e.target.value})}/></Campo><Campo t="Celular"><input required type="tel" readOnly={!validado} value={b.celular} placeholder="987 654 321" onChange={e=>patch({celular:e.target.value})}/></Campo></div>
- <h2>Datos académicos</h2><div className="m2d-form"><Campo t="Condición laboral"><select value={b.condicion} onChange={e=>patch({condicion:e.target.value as Docente['condicion']})}><option>Nombrado</option><option>Contratado</option></select></Campo><Campo t="Especialidad"><select required value={b.especialidadIds[0]??''} onChange={e=>patch({especialidadIds:e.target.value?[e.target.value,...b.especialidadIds.slice(1).filter(x=>x!==e.target.value)]:[]})}><option value="">Seleccionar especialidad</option>{ee.filter(e=>e.estado==='Activo'||b.especialidadIds.includes(e.id)).map(e=><option key={e.id} value={e.id}>{e.nombre}</option>)}</select></Campo><Campo t="Estado inicial"><select value={b.estado} onChange={e=>patch({estado:e.target.value as Docente['estado']})}><option>Activo</option><option>Inactivo</option></select></Campo><Campo t="Año lectivo"><select value={pid} onChange={e=>setPid(e.target.value)}>{pp.map(p=><option key={p.id} value={p.id}>{p.anio} · {p.estado}</option>)}</select></Campo></div>
- {original&&<fieldset className="m2d-especialidades"><legend>Vincular o retirar especialidades</legend>{ee.filter(e=>e.estado==='Activo'||b.especialidadIds.includes(e.id)).map(e=><label key={e.id}><input type="checkbox" checked={b.especialidadIds.includes(e.id)} onChange={ev=>patch({especialidadIds:ev.target.checked?[...new Set([...b.especialidadIds,e.id])]:b.especialidadIds.filter(x=>x!==e.id)})}/>{e.nombre}</label>)}</fieldset>}
- <AvisoDoc tipo="neutral">La cuenta de acceso se asignará según el rol y permisos definidos por TI.</AvisoDoc>{error&&<AvisoDoc tipo="error">{error}</AvisoDoc>}
- <div className="m2d-acciones"><BotonM2 variante="secundario" onClick={cerrar}>Cancelar</BotonM2><BotonM2 className="m2d-primario" type="submit" disabled={!validado||validado!==b.dni.trim()}>{original?'Guardar cambios':'Guardar docente'}</BotonM2></div></form></ModalM2>
+ return <ModalM2 titulo="Editar docente" className="m2d-modal m2d-modal-alta" onCerrar={cerrar}><CerrarModal onClick={cerrar}/><header className="m2d-modal-cabecera"><h2>Editar docente · {codigoDocente(original)}</h2><p>Actualiza la condición laboral y el vínculo académico sin cambiar la identidad registrada.</p></header><form className="m2d-form" onSubmit={e=>{e.preventDefault();const r=guardarDocente(b,pid,original.id);if(r.docente)guardado();else setError(r.errores.join(' '))}}>
+ <section className="m2d-identidad-recuperada"><b>Identidad registrada (solo lectura)</b><div className="m2d-tres"><Campo t="Documento"><input readOnly value={documentoOculto(b.dni,b.tipoDocumento??'DNI')}/></Campo><Campo t="Nombres"><input readOnly value={b.nombres}/></Campo><Campo t="Apellidos"><input readOnly value={b.apellidos}/></Campo></div></section>
+ <div className="m2d-dos"><Campo t="Correo"><input readOnly value={b.correo||'Sin dato'}/></Campo><Campo t="Celular"><input readOnly value={celularOculto(b.celular)}/></Campo></div>
+ <div className="m2d-tres"><Campo t="Condición laboral *"><select value={b.condicion} onChange={e=>patch({condicion:e.target.value as CondicionDocente})}><option>Nombrado</option><option>Contratado</option></select></Campo><Campo t="Estado"><select value={b.estado} onChange={e=>patch({estado:e.target.value as Docente['estado']})}><option>Activo</option><option>Inactivo</option></select></Campo><Campo t="Periodo lectivo"><select value={pid} onChange={e=>setPid(e.target.value)}>{pp.map(p=><option key={p.id} value={p.id}>{p.anio} · {p.estado}</option>)}</select></Campo></div>
+ <fieldset className="m2d-especialidades"><legend>Especialidades</legend>{ee.filter(e=>e.estado==='Activo'||b.especialidadIds.includes(e.id)).map(e=><label key={e.id}><input type="checkbox" checked={b.especialidadIds.includes(e.id)} onChange={ev=>patch({especialidadIds:ev.target.checked?[...new Set([...b.especialidadIds,e.id])]:b.especialidadIds.filter(x=>x!==e.id)})}/>{e.nombre}</label>)}</fieldset>
+ {error&&<AvisoDoc tipo="error">{error}</AvisoDoc>}<footer className="m2d-modal-pie"><div><BotonM2 variante="secundario" onClick={cerrar}>Cancelar</BotonM2><BotonM2 className="m2d-dorado" type="submit">Guardar cambios</BotonM2></div></footer></form></ModalM2>
 }
-
-/** Figma 1:14649 · PDF 43. */
 function FichaDocente({d,pid,cerrar,editar}:{d:Docente;pid:string;cerrar:()=>void;editar:()=>void}){
- const hist=historialDocente.usar().filter(x=>x.docenteId===d.id)
- return <ModalM2 titulo="Ficha del docente" className="m2d-modal m2d-ficha" onCerrar={cerrar}><CerrarModal onClick={cerrar}/><h1>Ficha del docente</h1><p>Información académica y datos de contacto registrados.</p><div className="m2d-perfil"><Avatar d={d}/><div><b>{nombreDocente(d)}</b><small>{d.tipoDocumento??'DNI'}: {d.dni}</small></div><span className={'m2d-estado '+(d.estado==='Activo'?'activo':'inactivo')}>{d.estado}</span></div><section className="m2d-card"><h2>Datos personales</h2><div className="m2d-form"><div><small>Correo</small><div>{d.correo}</div></div><div><small>Celular</small><div>{d.celular}</div></div></div></section><section className="m2d-card"><h2>Datos académicos</h2><div className="m2d-form"><div><small>Condición laboral</small><div>{d.condicion}</div></div><div><small>Especialidad</small><div>{especialidadTexto(d)}</div></div></div></section><ResumenAsignaciones d={d} pid={pid}/><div className="m2d-acciones"><small>Los cambios se registran en el historial del docente ({hist.length}).</small><BotonM2 variante="secundario" className="m2d-mini" onClick={editar}>Editar</BotonM2><BotonM2 variante="secundario" className="m2d-mini" onClick={cerrar}>Cerrar</BotonM2></div></ModalM2>
+ const hist=historialDocente.usar().filter(x=>x.docenteId===d.id),ee=especialidades.usar()
+ return <ModalM2 titulo="Ficha del docente" className="m2d-modal m2d-modal-alta" onCerrar={cerrar}><CerrarModal onClick={cerrar}/><header className="m2d-modal-cabecera"><h2>Ficha del docente · {codigoDocente(d)}</h2><p>{nombreDocente(d)} · {d.estado}</p></header><div className="m2d-form"><section className="m2d-identidad-recuperada"><b>Datos personales</b><p>{documentoOculto(d.dni,tiposDoc(d))} · {d.correo||'Sin correo'} · {celularOculto(d.celular)}</p></section><section className="m2d-identidad-recuperada"><b>Datos académicos</b><p>{d.condicion} · {especialidadTexto(d,ee)}</p></section><ResumenAsignaciones d={d} pid={pid}/><small>Historial de cambios: {hist.length} registros.</small></div><footer className="m2d-modal-pie"><BotonM2 variante="secundario" onClick={editar}>Editar</BotonM2><BotonM2 variante="secundario" onClick={cerrar}>Cerrar</BotonM2></footer></ModalM2>
 }
-
-/** Figma 1:5445 · PDF 40. Recupera una identidad existente, sin duplicarla. */
-export function PersonaRecuperada(){
- const ds=docentes.usar();const pp=periodos.usar(),ee=especialidades.usar()
- const [id,setId]=useState(parametrosRuta().id??''),d=ds.find(x=>x.id===id)
- const [tipo,setTipo]=useState<NonNullable<Docente['tipoDocumento']>>(d?.tipoDocumento??'DNI')
- const [dni,setDni]=useState(d?.dni??''),[b,setB]=useState<BorradorDocente>(d?{...d}:nuevoDocente)
- const [pid,setPid]=useState(periodoVigente(pp)?.id??''),[error,setError]=useState(''),[ficha,setFicha]=useState(false),[editar,setEditar]=useState(false),[exito,setExito]=useState(false)
- const patch=(p:Partial<BorradorDocente>)=>{setB(x=>({...x,...p}));setError('');setExito(false)}
- const buscar=()=>{setExito(false);const r=buscarDni(dni,tipo);if(!documentoValido(tipo,dni)||!r){setError('No existe una persona registrada con ese documento. Vuelve al registro para crear una ficha.');return}setId(r.id);setB({...r});setError('')}
- return <div className="m2d-page"><header className="m2d-titulo"><div><h1>Persona recuperada</h1><p>La búsqueda encontró una persona y un registro docente existentes. No se creará un duplicado.</p></div><span className="m2d-etiqueta">{d?'Identidad verificada':'Identidad pendiente'}</span></header>
- <section className="m2d-card m2d-bloque"><h2>1. Validar identidad</h2><div className="m2d-form"><Campo t="Tipo de documento"><select value={tipo} onChange={e=>{setTipo(e.target.value as NonNullable<Docente["tipoDocumento"]>);setDni("");setExito(false)}}><option>DNI</option><option>Carné de extranjería</option><option>Pasaporte</option></select></Campo><Campo t="Número de documento"><div className="m2d-buscar"><input inputMode={tipo==='DNI'?'numeric':'text'} maxLength={tipo==='DNI'?8:12} value={dni} onChange={e=>{setDni(e.target.value.toUpperCase().replace(tipo==='DNI'?/\D/g:/[^A-Z0-9]/g,''));setExito(false)}}/><BotonM2 variante="secundario" onClick={buscar}>Buscar</BotonM2></div></Campo></div>{error&&<AvisoDoc tipo="error">{error}</AvisoDoc>}{d&&<AvisoDoc tipo="ok"><b>Persona encontrada · {nombreDocente(d)}</b><p>{d.tipoDocumento??'DNI'} {d.dni} · Ya cuenta con ficha docente. Se reutiliza la misma persona; no se registra otra identidad.</p></AvisoDoc>}</section>
- {d&&<><div className="m2d-dos"><div><section className="m2d-card m2d-bloque"><h2>2. Datos personales recuperados</h2><div className="m2d-form"><Campo t="Nombres"><input readOnly value={d.nombres}/></Campo><Campo t="Apellidos"><input readOnly value={d.apellidos}/></Campo><Campo t="Correo electrónico"><input readOnly value={d.correo}/></Campo><span/><Campo t="Celular"><input readOnly value={d.celular}/></Campo><Campo t="Documento"><input readOnly value={(d.tipoDocumento??'DNI')+' '+d.dni}/></Campo></div><p>Datos recuperados del archivo de personas. Para corregirlos, abre la ficha existente; la identidad no se vuelve a crear.</p></section>
- <section className="m2d-card m2d-bloque"><h2>3. Vínculo docente existente</h2><div className="m2d-form"><Campo t="Condición laboral"><select value={b.condicion} onChange={e=>patch({condicion:e.target.value as Docente['condicion']})}><option>Nombrado</option><option>Contratado</option></select></Campo><Campo t="Periodo lectivo"><select value={pid} onChange={e=>{setPid(e.target.value);setExito(false)}}>{pp.map(p=><option key={p.id} value={p.id}>{p.anio} · {p.estado}</option>)}</select></Campo></div><p>Opciones de condición: Nombrado / Contratado. Se conserva la condición registrada.</p><div className="m2d-form"><Campo t="Especialidades"><select value={b.especialidadIds[0]??''} onChange={e=>patch({especialidadIds:e.target.value?[e.target.value,...b.especialidadIds.slice(1).filter(x=>x!==e.target.value)]:[]})}><option value="">Seleccionar especialidad</option>{ee.filter(e=>e.estado==='Activo'||b.especialidadIds.includes(e.id)).map(e=><option key={e.id} value={e.id}>{e.nombre}</option>)}</select></Campo><Campo t="Estado del vínculo"><select value={b.estado} onChange={e=>patch({estado:e.target.value as Docente['estado']})}><option>Activo</option><option>Inactivo</option></select></Campo></div></section></div>
- <aside><section className="m2d-card m2d-bloque"><h2>Ficha docente encontrada</h2><div className="m2d-perfil"><Avatar d={d}/><div><b>{nombreDocente(d)}</b><small>Docente {d.estado.toLowerCase()}</small></div></div><p>{d.condicion} · {especialidadTexto(d)}</p><ResumenAsignaciones d={d} pid={pid}/><BotonM2 className="m2d-oscuro" onClick={()=>setFicha(true)}>Abrir ficha existente</BotonM2></section><AvisoDoc><b>Una persona, una ficha docente</b><p>Actualiza el vínculo existente en lugar de crear otro registro. Tampoco se repite el par especialidad–docente.</p></AvisoDoc></aside></div>
- {exito&&<AvisoDoc tipo="ok">Vínculo actualizado correctamente.</AvisoDoc>}<p className="m2d-nota">Se actualizará únicamente el vínculo de la persona recuperada. Los cambios quedarán en el historial docente.</p>
- <div className="m2d-acciones"><BotonM2 variante="secundario" onClick={()=>irM2('docentes')}>Volver</BotonM2><BotonM2 variante="secundario" disabled>Crear otro docente</BotonM2><BotonM2 className="m2d-oscuro" disabled={dni!==d.dni||tipo!==(d.tipoDocumento??'DNI')} onClick={()=>{const r=guardarDocente(b,pid,d.id);if(r.docente){setB({...r.docente});setExito(true);setError('')}else setError(r.errores.join(' '))}}>Actualizar vínculo</BotonM2></div>
- {ficha&&<FichaDocente d={d} pid={pid} cerrar={()=>setFicha(false)} editar={()=>{setFicha(false);setEditar(true)}}/>}{editar&&<FormularioDocente original={d} cerrar={()=>setEditar(false)} guardado={r=>{setB({...r});setEditar(false);setExito(true)}}/>}</>}
- <Pie/></div>
-}
+/** Conserva la antigua subruta para enlaces existentes, mostrando la ficha sin duplicar registros. */
+export function PersonaRecuperada(){return <RegistroDocentes inicialId={parametrosRuta().id??''}/>}

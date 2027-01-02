@@ -76,7 +76,7 @@ test('RF-12: código, nombre único y grados activos',()=>{
  assert.ok(validarCatalogoCurso('QAB','Curso QA',[],g.nivelId))
  assert.equal(validarCatalogoCurso('QAB','Curso QA',[g.id],g.nivelId),'')
 })
-test('RF-14: documentos y datos de contacto requeridos',()=>{
+test('RF-14: formatos de documento y registro exclusivo desde Módulo 1',()=>{
  assert.ok(documentoValido('DNI','12345678'))
  assert.ok(!documentoValido('DNI','1234567'))
  assert.ok(documentoValido('Pasaporte','QATEST123'))
@@ -84,12 +84,10 @@ test('RF-14: documentos y datos de contacto requeridos',()=>{
  assert.ok(!documentoValido('Pasaporte','1234567890123'))
  const id=especialidades.leer().find(e=>e.estado==='Activo').id
  const b={tipoDocumento:'Pasaporte',dni:'QATEST123',nombres:'Docente',apellidos:'Prueba',correo:'qa@example.test',celular:'987654321',condicion:'Contratado',especialidadIds:[id],estado:'Activo'}
- assert.ok(guardarDocente({...b,celular:''},'P2026').errores.length)
  const antes=docentes.leer()
- try{
-  assert.ok(guardarDocente(b,'P2026').docente)
-  assert.ok(guardarDocente(b,'P2026').errores.length)
- }finally{docentes.guardar(antes)}
+ assert.ok(guardarDocente({...b,celular:''},'P2026').errores.length)
+ assert.ok(guardarDocente(b,'P2026').errores.length)
+ assert.deepEqual(docentes.leer(),antes)
 })
 test('RF-15: especialidades únicas y nombre válido',()=>{
  assert.ok(validarNombreEspecialidad(especialidades.leer()[0].nombre))
@@ -115,3 +113,4 @@ test('RF-13: habilitar periodo, asignar grado, retirar grado sin quitar curso de
   assert.equal(retirarCurso(p,c),'')
  }finally{planCursos.guardar(antes);cursosPeriodo.guardar(hab)}
 })
+
