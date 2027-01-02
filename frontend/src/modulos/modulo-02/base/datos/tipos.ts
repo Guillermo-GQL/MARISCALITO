@@ -92,6 +92,9 @@ export interface PlanCurso {
   gradoId: string
   cursoId: string
   horasSemanales: number
+  versionCuadroHoras?: string
+  fechaAprobacion?: string
+  documentoSustento?: string
 }
 
 /* ── Especialidades y docentes (M2-06, M2-07) ── */
@@ -192,3 +195,4 @@ export interface CambioHorario {
   fecha: string // ISO yyyy-mm-dd
   autorizacion?: string
 }
+
